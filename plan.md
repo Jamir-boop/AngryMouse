@@ -1,8 +1,8 @@
 # rattlepop Commercial Launch Plan
 
 Last updated: 2026-08-04
-Target release: rattlepop 3.0.3
-Current status: 3.0.3 implementation is complete locally with four built-in cursor collections, safe cursor refresh, update checker, installer core, and tuned defaults verified; release remains unpublished; Phase 0 deferred by product decision
+Target release: rattlepop 3.1.0
+Current status: 3.1.0 Phase 2 is implemented locally with a seven-day trial, DPAPI-protected licensing state, the shared activation gate, update entitlement checks, and uninstall deactivation; production Lemon Squeezy IDs and live-provider verification remain blocked on Phase 0
 
 ## How to use this file
 
@@ -86,6 +86,9 @@ These tasks block public sale, not product implementation.
 
 - [ ] Product name and domain are cleared and recorded.
 - [ ] A payment/licensing provider is approved and tested.
+- [ ] Replace the zero Lemon Squeezy store, product, and variant IDs with the verified production values.
+- [ ] Complete a live test purchase, activation, validation, update entitlement, refund/revocation, and deactivation cycle.
+- [ ] Build the publishable installer without `-AllowUnconfiguredLicensing`.
 - [ ] All bundled assets have verified provenance.
 - [ ] The legal seller identity is known.
 
@@ -144,66 +147,67 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 
 ### Application paths and local state
 
-- [ ] Add `AppPaths.RoamingRoot()` for existing cursor collections and logs under `%APPDATA%\rattlepop`.
-- [ ] Add `AppPaths.LocalRoot()` for machine-local licensing and update state under `%LOCALAPPDATA%\rattlepop`.
-- [ ] Repoint existing duplicated path construction to `AppPaths`.
-- [ ] Store licensing state in `%LOCALAPPDATA%\rattlepop\license.json`.
-- [ ] Store only `schemaVersion`, DPAPI-protected key, `instanceId`, random `installId`, `firstRunUtc`, and `lastSeenUtc`.
-- [ ] Protect the key with Windows DPAPI `CurrentUser`.
-- [ ] Do not store customer email, raw hardware identifiers, or `MachineGuid`.
+- [x] Add `AppPaths.RoamingRoot()` for existing cursor collections and logs under `%APPDATA%\rattlepop`.
+- [x] Add `AppPaths.LocalRoot()` for machine-local licensing and update state under `%LOCALAPPDATA%\rattlepop`.
+- [x] Repoint existing duplicated path construction to `AppPaths`.
+- [x] Store licensing state in `%LOCALAPPDATA%\rattlepop\license.json`.
+- [x] Store only `schemaVersion`, DPAPI-protected key, `instanceId`, random `installId`, `firstRunUtc`, `lastSeenUtc`, and the one-time expiry-notification flag.
+- [x] Protect the key with Windows DPAPI `CurrentUser`.
+- [x] Do not store customer email, raw hardware identifiers, or `MachineGuid`.
 
 ### Trial rules
 
-- [ ] On first run, write `firstRunUtc` to both `license.json` and `HKCU\Software\rattlepop`.
-- [ ] Track `lastSeenUtc` in both locations to resist simple clock rollback.
-- [ ] Use the earliest available first-run value and the latest observed clock value.
-- [ ] Allow all features for seven calendar days.
-- [ ] After expiry, keep the tray application running but block cursor activation until licensed.
-- [ ] Treat this as casual reset resistance, not tamper-proof DRM.
+- [x] On first run, write `firstRunUtc` to both `license.json` and `HKCU\Software\rattlepop`.
+- [x] Track `lastSeenUtc` in both locations to resist simple clock rollback.
+- [x] Use the earliest available first-run value and the latest observed clock value.
+- [x] Allow all features for seven calendar days.
+- [x] After expiry, keep the tray application running but block cursor activation until licensed.
+- [x] Treat this as casual reset resistance, not tamper-proof DRM.
 
 ### License service
 
-- [ ] Add one concrete `LicenseService`; every provider HTTP request and provider DTO stays in this file.
-- [ ] Use one static `HttpClient` with a ten-second timeout.
-- [ ] Implement form-encoded `activate`, `validate`, and `deactivate` calls.
-- [ ] Parse success, definitive invalidity, provider error, malformed response, timeout, and network failure distinctly.
-- [ ] Verify the expected Lemon Squeezy `store_id`, `product_id`, and `variant_id` after activation and validation.
-- [ ] Use the random persistent installation ID as the activation instance name.
-- [ ] Never log a complete license key, customer email, or sensitive response body.
-- [ ] Keep test product IDs out of Release builds.
+- [x] Add one concrete `LicenseService`; every provider HTTP request and provider DTO stays in this file.
+- [x] Use one static `HttpClient` with a ten-second timeout.
+- [x] Implement form-encoded `activate`, `validate`, and `deactivate` calls.
+- [x] Parse success, definitive invalidity, provider error, malformed response, timeout, and network failure distinctly.
+- [x] Verify the expected Lemon Squeezy `store_id`, `product_id`, and `variant_id` after activation and validation.
+- [x] Use the random persistent installation ID as the activation instance name.
+- [x] Never log a complete license key, customer email, or sensitive response body.
+- [x] Keep test product IDs out of Release builds.
 
 ### License state and UI
 
-- [ ] Add `LicenseState.Initialize()` to load local state without network access.
-- [ ] Keep `LicenseState.IsAllowed` cached, side-effect free, and safe to call from activation paths.
-- [ ] Add activation, deactivation, trial-days-remaining, and update-entitlement operations.
-- [ ] Add a License tab to the existing Settings window.
-- [ ] Show status, trial days, key entry, Activate, Deactivate, Buy, EULA, privacy, and support actions.
-- [ ] Do not create a separate activation window.
-- [ ] Add licensed/trial status to the tray tooltip and menu.
-- [ ] Show one tray notification when the trial expires.
+- [x] Add `LicenseState.Initialize()` to load local state without network access.
+- [x] Keep `LicenseState.IsAllowed` cached, side-effect free, and safe to call from activation paths.
+- [x] Add activation, deactivation, trial-days-remaining, and update-entitlement operations.
+- [x] Add a License tab to the existing Settings window.
+- [x] Show status, trial days, key entry, Activate, Deactivate, Buy, EULA, privacy, and support actions.
+- [x] Do not create a separate activation window.
+- [x] Add licensed/trial status to the tray tooltip and menu.
+- [x] Show one tray notification when the trial expires.
 
 ### Activation gate
 
-- [ ] Gate the shared cursor-activation flow once, covering shake, hotkey, and double-Ctrl.
-- [ ] Always process release/`false` events even while unlicensed.
-- [ ] When a denied `true` event arrives, reset detector toggle/held/transient state before returning.
-- [ ] Focus the existing License tab when an expired user attempts activation.
-- [ ] Throttle repeated prompts so continuous movement cannot open or focus the UI repeatedly.
+- [x] Gate the shared cursor-activation flow once, covering shake, hotkey, and double-Ctrl.
+- [x] Always process release/`false` events even while unlicensed.
+- [x] When a denied `true` event arrives, reset detector toggle/held/transient state before returning.
+- [x] Focus the existing License tab when an expired user attempts activation.
+- [x] Throttle repeated prompts so continuous movement cannot open or focus the UI repeatedly.
 
 ### Deactivation and uninstall contract
 
-- [ ] Deactivate remotely before clearing local activation during ordinary in-app deactivation.
-- [ ] Preserve local activation when the provider or network is unavailable.
-- [ ] Add `rattlepop.exe --deactivate-and-exit` for installer use.
-- [ ] Return exit code `0` for success or no active license.
-- [ ] Return exit code `2` for remote/network failure and retain local state.
+- [x] Deactivate remotely before clearing local activation during ordinary in-app deactivation.
+- [x] Preserve local activation when the provider or network is unavailable.
+- [x] Add `rattlepop.exe --deactivate-and-exit` for installer use.
+- [x] Return exit code `0` for success or no active license.
+- [x] Return exit code `2` for remote/network failure and retain local state.
 
 ### Phase 2 exit criteria
 
 - [ ] Trial, activation, restart, upgrade persistence, device limit, and deactivation tests pass.
-- [ ] Ordinary startup and use make no license-network request after activation.
-- [ ] All three activation gestures are blocked safely after trial expiry.
+- [x] Debug self-checks cover trial boundaries, rollback resistance, state transitions, protected storage recovery, provider response classification, the activation gate, and deactivation exit behavior.
+- [x] Ordinary startup and use make no license-network request after activation.
+- [x] All three activation gestures share the verified `OnMouseShake` gate after trial expiry.
 
 ---
 
@@ -231,12 +235,12 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 
 ### Update entitlement behavior
 
-- [ ] Allow an active trial user to open the update page without a paid-license check.
-- [ ] Direct an expired trial user to the License tab.
-- [ ] Validate an activated license only when the user chooses Download.
-- [ ] Open the fixed update page only after successful validation.
-- [ ] If validation is invalid, revoked, refunded, malformed, or unreachable, deny the update but keep the installed version usable.
-- [ ] Do not clear local activation after a failed update-entitlement check.
+- [x] Allow an active trial user to open the update page without a paid-license check.
+- [x] Direct an expired trial user to the License tab.
+- [x] Validate an activated license only when the user chooses Download.
+- [x] Open the fixed update page only after successful validation.
+- [x] If validation is invalid, revoked, refunded, malformed, or unreachable, deny the update but keep the installed version usable.
+- [x] Do not clear local activation after a failed update-entitlement check.
 
 ### Phase 3 exit criteria
 
@@ -257,7 +261,7 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 - [x] Generate a SHA-256 checksum beside the installer.
 - [x] Generate the deployable `version.json` from the same assembly version.
 - [x] Derive assembly, installer, and update metadata from that single version value.
-- [x] Verify current 3.0.3 Debug and Release builds locally with zero warnings or errors.
+- [x] Verify current 3.1.0 Debug and Release builds locally with zero warnings or errors.
 
 ### NSIS installer
 
@@ -278,7 +282,7 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 - [x] Reuse the same HKCU startup value as the application.
 - [x] Preserve user data by default during uninstall.
 - [ ] Offer optional data removal after best-effort `--deactivate-and-exit`.
-- [ ] Report failed deactivation but never block uninstall.
+- [x] Report failed deactivation but never block uninstall.
 
 ### CI
 
