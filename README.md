@@ -1,7 +1,7 @@
 # rattlepop
 
 <p align="center">
-  <img src="icon.png" alt="rattlepop icon" width="100" height="100">
+  <img src="rattlepop/Resources/IconPng.png" alt="rattlepop icon" width="100" height="100">
 </p>
 
 rattlepop is a Windows utility that makes the pointer grow when you shake the mouse, similar to macOS “shake to locate”.

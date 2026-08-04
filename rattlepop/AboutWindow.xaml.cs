@@ -49,9 +49,5 @@ namespace rattlepop
 
         [DllImport("gdi32.dll", SetLastError = true)]
         private static extern bool DeleteObject(IntPtr hObject);
-
-        private void Github_OnClick(object sender, RoutedEventArgs e)
-        {
-        }
     }
 }

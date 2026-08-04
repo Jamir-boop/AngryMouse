@@ -10,7 +10,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -32,9 +31,6 @@ namespace rattlepop
         private bool _needsCollectionUiAvailabilityUpdate;
         private bool _needsPrewarmRestart;
         private bool _settingsSaveErrorShown;
-        private readonly Dictionary<Slider, ToolTip> _sliderValueToolTips = new Dictionary<Slider, ToolTip>();
-        private readonly Dictionary<Slider, string> _sliderValueToolTipFormats = new Dictionary<Slider, string>();
-        private readonly HashSet<Slider> _activeSliderValueToolTips = new HashSet<Slider>();
         private readonly HashSet<string> _recordingHotkeyModifiers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private bool _recordingHotkey;
         private bool _suppressNextAltGrControlKeyUp;
@@ -73,7 +69,6 @@ namespace rattlepop
                 Interval = TimeSpan.FromMilliseconds(100)
             };
             _debounceTimer.Tick += DebounceTimer_Tick;
-            ConfigureSliderValueToolTips();
         }
 
         /// <summary>
@@ -1548,209 +1543,6 @@ namespace rattlepop
             }
 
             SaveSettings();
-        }
-
-        private void ConfigureSliderValueToolTips()
-        {
-            ConfigureSliderValueToolTip(SizeSlider, "0");
-            ConfigureSliderValueToolTip(AnimationLengthSlider, "0");
-            ConfigureSliderValueToolTip(VisibleDurationSlider, "0");
-            ConfigureSliderValueToolTip(ShakeTrackingIntervalSlider, "0");
-            ConfigureSliderValueToolTip(ShakeMinimumSpeedSlider, "0.0");
-            ConfigureSliderValueToolTip(ShakeMinimumTurnsSlider, "0");
-        }
-
-        private void ConfigureSliderValueToolTip(Slider slider, string valueFormat)
-        {
-            slider.AutoToolTipPlacement = AutoToolTipPlacement.None;
-
-            var textBlock = new TextBlock
-            {
-                Foreground = Brushes.Black
-            };
-
-            var toolTip = new ToolTip
-            {
-                Background = Brushes.White,
-                Foreground = Brushes.Black,
-                BorderBrush = Brushes.DimGray,
-                BorderThickness = new Thickness(1),
-                Content = textBlock,
-                HasDropShadow = true,
-                Padding = new Thickness(8, 5, 8, 5),
-                Placement = PlacementMode.Relative,
-                PlacementTarget = slider,
-                StaysOpen = true
-            };
-
-            _sliderValueToolTips[slider] = toolTip;
-            _sliderValueToolTipFormats[slider] = valueFormat;
-            slider.ToolTip = toolTip;
-
-            UpdateSliderValueToolTip(slider);
-            slider.ValueChanged += SliderValueToolTip_OnValueChanged;
-            slider.MouseEnter += SliderValueToolTip_OnMouseEnter;
-            slider.MouseMove += SliderValueToolTip_OnMouseMove;
-            slider.MouseLeave += SliderValueToolTip_OnMouseLeave;
-            slider.PreviewMouseLeftButtonDown += SliderValueToolTip_OnPreviewMouseLeftButtonDown;
-            slider.PreviewMouseLeftButtonUp += SliderValueToolTip_OnPreviewMouseLeftButtonUp;
-            slider.LostMouseCapture += SliderValueToolTip_OnLostMouseCapture;
-        }
-
-        private void SliderValueToolTip_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            var slider = (Slider)sender;
-            UpdateSliderValueToolTip(slider);
-            if (_activeSliderValueToolTips.Contains(slider) || slider.IsMouseOver)
-            {
-                ShowSliderValueToolTip(slider);
-            }
-        }
-
-        private void SliderValueToolTip_OnMouseEnter(object sender, Input.MouseEventArgs e)
-        {
-            ShowSliderValueToolTip((Slider)sender);
-        }
-
-        private void SliderValueToolTip_OnMouseMove(object sender, Input.MouseEventArgs e)
-        {
-            var slider = (Slider)sender;
-            if (_activeSliderValueToolTips.Contains(slider) || IsSliderValueToolTipOpen(slider))
-            {
-                ShowSliderValueToolTip(slider);
-            }
-        }
-
-        private void SliderValueToolTip_OnMouseLeave(object sender, Input.MouseEventArgs e)
-        {
-            var slider = (Slider)sender;
-            if (!_activeSliderValueToolTips.Contains(slider))
-            {
-                HideSliderValueToolTip(slider);
-            }
-        }
-
-        private void SliderValueToolTip_OnPreviewMouseLeftButtonDown(object sender, Input.MouseButtonEventArgs e)
-        {
-            var slider = (Slider)sender;
-            _activeSliderValueToolTips.Add(slider);
-            ShowSliderValueToolTip(slider);
-        }
-
-        private void SliderValueToolTip_OnPreviewMouseLeftButtonUp(object sender, Input.MouseButtonEventArgs e)
-        {
-            var slider = (Slider)sender;
-            _activeSliderValueToolTips.Remove(slider);
-            if (slider.IsMouseOver)
-            {
-                ShowSliderValueToolTip(slider);
-                return;
-            }
-
-            HideSliderValueToolTip(slider);
-        }
-
-        private void SliderValueToolTip_OnLostMouseCapture(object sender, Input.MouseEventArgs e)
-        {
-            var slider = (Slider)sender;
-            _activeSliderValueToolTips.Remove(slider);
-            if (!slider.IsMouseOver)
-            {
-                HideSliderValueToolTip(slider);
-            }
-        }
-
-        private void ShowSliderValueToolTip(Slider slider)
-        {
-            ToolTip toolTip;
-            if (!_sliderValueToolTips.TryGetValue(slider, out toolTip))
-            {
-                return;
-            }
-
-            UpdateSliderValueToolTip(slider);
-            if (!toolTip.IsOpen)
-            {
-                toolTip.IsOpen = true;
-            }
-        }
-
-        private void HideSliderValueToolTip(Slider slider)
-        {
-            ToolTip toolTip;
-            if (_sliderValueToolTips.TryGetValue(slider, out toolTip))
-            {
-                toolTip.IsOpen = false;
-            }
-        }
-
-        private bool IsSliderValueToolTipOpen(Slider slider)
-        {
-            ToolTip toolTip;
-            return _sliderValueToolTips.TryGetValue(slider, out toolTip) && toolTip.IsOpen;
-        }
-
-        private void UpdateSliderValueToolTip(Slider slider)
-        {
-            ToolTip toolTip;
-            if (!_sliderValueToolTips.TryGetValue(slider, out toolTip))
-            {
-                return;
-            }
-
-            var textBlock = toolTip.Content as TextBlock;
-            if (textBlock != null)
-            {
-                textBlock.Text = FormatSliderValueToolTipValue(slider);
-            }
-
-            toolTip.PlacementTarget = slider;
-            toolTip.HorizontalOffset = GetSliderValueToolTipHorizontalOffset(slider, toolTip);
-            toolTip.VerticalOffset = -36;
-        }
-
-        private string FormatSliderValueToolTipValue(Slider slider)
-        {
-            string valueFormat;
-            if (!_sliderValueToolTipFormats.TryGetValue(slider, out valueFormat))
-            {
-                valueFormat = "0";
-            }
-
-            return slider.Value.ToString(valueFormat, CultureInfo.InvariantCulture);
-        }
-
-        private static double GetSliderValueToolTipHorizontalOffset(Slider slider, ToolTip toolTip)
-        {
-            var sliderWidth = slider.ActualWidth;
-            if ((double.IsNaN(sliderWidth) || sliderWidth <= 0) && !double.IsNaN(slider.Width))
-            {
-                sliderWidth = slider.Width;
-            }
-
-            var range = slider.Maximum - slider.Minimum;
-            if (double.IsNaN(sliderWidth) || sliderWidth <= 0 || range <= 0)
-            {
-                return 0;
-            }
-
-            var ratio = (slider.Value - slider.Minimum) / range;
-            ratio = Math.Max(0, Math.Min(1, ratio));
-
-            var toolTipWidth = toolTip.ActualWidth;
-            if (double.IsNaN(toolTipWidth) || toolTipWidth <= 0)
-            {
-                toolTip.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                toolTipWidth = toolTip.DesiredSize.Width;
-            }
-
-            if (double.IsNaN(toolTipWidth) || toolTipWidth <= 0)
-            {
-                toolTipWidth = 32;
-            }
-
-            var maxOffset = Math.Max(0, sliderWidth - toolTipWidth);
-            return Math.Max(0, Math.Min(maxOffset, (sliderWidth * ratio) - (toolTipWidth / 2)));
         }
 
         private static object GetSettingDefaultValue(string settingName)
