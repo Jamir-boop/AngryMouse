@@ -103,6 +103,7 @@
     </Compile>
     <Compile Include="Util\CursorAnimationSettings.cs" />
     <Compile Include="Util\DebugLog.cs" />
+    <Compile Include="Util\AppPaths.cs" />
     <Compile Include="Util\DoubleControlGestureTracker.cs" />
     <Compile Include="Util\HotkeySettings.cs" />
     <Compile Include="Util\ShellUiDetector.cs" />

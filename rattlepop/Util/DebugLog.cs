@@ -15,10 +15,7 @@ namespace rattlepop.Util
         {
             get
             {
-                return Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                    "rattlepop",
-                    LogFileName);
+                return Path.Combine(AppPaths.RoamingRoot(), LogFileName);
             }
         }
 

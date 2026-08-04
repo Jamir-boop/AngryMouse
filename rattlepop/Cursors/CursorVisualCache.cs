@@ -542,8 +542,7 @@ namespace rattlepop.Cursors
         private static string GetDiskCacheRoot()
         {
             return Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "rattlepop",
+                AppPaths.LocalRoot(),
                 "CursorBitmapCache",
                 CacheVersion);
         }

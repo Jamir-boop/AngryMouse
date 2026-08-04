@@ -1560,8 +1560,7 @@ namespace rattlepop.Cursors
         private static string GetUserCollectionsRoot()
         {
             return Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "rattlepop",
+                AppPaths.RoamingRoot(),
                 CursorCollectionsFolderName);
         }
 
