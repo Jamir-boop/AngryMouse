@@ -12,6 +12,28 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
+$sourceRoot = Join-Path $PSScriptRoot "rattlepop\Resources\CursorCollections"
+$outputRoot = Join-Path $PSScriptRoot "rattlepop\bin\Debug\Resources\CursorCollections"
+$expectedCollections = @("Adwaita", "Adwaita Yellow", "Standard", "Standard Black")
+foreach ($collectionName in $expectedCollections) {
+    $sourceCollection = Join-Path $sourceRoot $collectionName
+    $outputCollection = Join-Path $outputRoot $collectionName
+    if ((Get-ChildItem -LiteralPath $sourceCollection -File -Filter *.png -Recurse).Count -ne 14 -or
+        (Get-ChildItem -LiteralPath $outputCollection -File -Filter *.png -Recurse).Count -ne 14) {
+        throw "$collectionName must contain exactly 14 PNG cursor files in source and build output."
+    }
+}
+
+$yellowSettings = Join-Path $outputRoot "Adwaita Yellow\cursor-settings.txt"
+if (-not (Test-Path -LiteralPath $yellowSettings)) {
+    throw "Adwaita Yellow hotspot settings were not copied to the build output."
+}
+
+$installerScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot "installer\rattlepop.nsi") -Raw
+if ($installerScript -notmatch 'RMDir /r "\$INSTDIR\\Resources\\CursorCollections"') {
+    throw "Installer does not remove stale bundled collections before an upgrade."
+}
+
 $executable = Join-Path $PSScriptRoot "rattlepop\bin\Debug\rattlepop.exe"
 $process = Start-Process $executable -ArgumentList "--autostart" -WindowStyle Hidden -PassThru
 try {
@@ -32,15 +54,4 @@ finally {
     }
 }
 
-$collectionsRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData)) "rattlepop\CursorCollections"
-$legacyAdwaita = Join-Path $collectionsRoot "Adwaita"
-$yellowAdwaita = Join-Path $collectionsRoot "Adwaita Yellow"
-if (Test-Path -LiteralPath $legacyAdwaita) {
-    throw "The legacy Adwaita collection was not migrated."
-}
-if (-not (Test-Path -LiteralPath $yellowAdwaita) -or
-    (Get-ChildItem -LiteralPath $yellowAdwaita -File -Filter *.png).Count -ne 14) {
-    throw "The Adwaita Yellow collection is incomplete."
-}
-
-Write-Host "Smoke test passed: cursor migration, update parser, and upgrade shutdown handoff."
+Write-Host "Smoke test passed: cursor refresh, clean bundle, and upgrade shutdown handoff."

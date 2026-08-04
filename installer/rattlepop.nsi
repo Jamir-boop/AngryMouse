@@ -4,7 +4,7 @@ Unicode true
 !include "MUI2.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "3.0.2"
+  !define APP_VERSION "3.0.3"
 !endif
 
 !define APP_NAME "rattlepop"
@@ -144,6 +144,7 @@ Section "rattlepop (required)" SEC_APP
   File "..\LICENSE.txt"
   File "..\THIRD-PARTY-NOTICES.txt"
 
+  RMDir /r "$INSTDIR\Resources\CursorCollections"
   SetOutPath "$INSTDIR\Resources\CursorCollections"
   File /r "..\rattlepop\bin\Release\Resources\CursorCollections\*.*"
 

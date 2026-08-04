@@ -1,8 +1,8 @@
 # rattlepop Commercial Launch Plan
 
 Last updated: 2026-08-04
-Target release: rattlepop 3.0.2
-Current status: Adwaita Yellow naming migration implemented; cursor wiring, updater, installer, and tuned defaults complete; Phase 0 deferred by product decision
+Target release: rattlepop 3.0.3
+Current status: 3.0.3 implementation is complete locally with four built-in cursor collections, safe cursor refresh, update checker, installer core, and tuned defaults verified; release remains unpublished; Phase 0 deferred by product decision
 
 ## How to use this file
 
@@ -28,7 +28,7 @@ Current status: Adwaita Yellow naming migration implemented; cursor wiring, upda
 - [x] Ship unsigned initially.
 - [x] Use check-and-notify updates; never auto-download or auto-install.
 - [x] Retire the current 2.12.2 binary instead of publishing it as a free legacy version.
-- [x] Keep Adwaita as an existing option; add product-owned Standard and Standard Black collections and make Standard the fresh-install default.
+- [x] Keep product-owned Adwaita, Adwaita Yellow, Standard, and Standard Black collections and make Standard the fresh-install default.
 - [x] First paid Meta test: United States, ages 45-70, desktop-only placements.
 - [x] Use a private source repository and the product website for public distribution and support.
 
@@ -44,7 +44,7 @@ These tasks block public sale, not product implementation.
 - Preliminary name search found no indexed Windows/software product using the exact name. It did find the historic UK music label and dissolved `RATTLEPOP LTD`; this is not trademark clearance.
 - The primary Nice class is **Class 9** for downloadable computer software. The official INDECOPI, WIPO, USPTO, and EUIPO interactive searches remain pending.
 - Lemon Squeezy's current public documentation lists Peru for bank payouts, twice-monthly payout creation, a 13-day hold, and a $50 minimum. Individual approval and exact payout details remain dashboard checks.
-- Repository audit found one shipped code dependency, `Gma.System.MouseKeyHook.dll` 5.7.1 (MIT). The 28 new Standard cursor PNGs and editable SVG sources are product-owned; the retained Adwaita collection still needs a recorded provenance decision before release.
+- Repository audit found one shipped code dependency, `Gma.System.MouseKeyHook.dll` 5.7.1 (MIT). All four bundled cursor collections are product-owned.
 - `icon.ico` and `IconPng.png` are additional product assets whose original ownership still needs confirmation.
 
 ### Name, seller, and domain
@@ -73,7 +73,7 @@ These tasks block public sale, not product implementation.
 - [x] Search source and distributable files for third-party code, art, fonts, binaries, and copied notices.
 - [x] Add original Standard and Standard Black collections covering all 14 cursor roles.
 - [ ] Retain a dated authorship/provenance record for the editable source art.
-- [ ] Record the ownership or redistribution terms for the retained Adwaita collection.
+- [x] Record classic Adwaita and Adwaita Yellow as product-owned artwork.
 - [x] Set Standard as the fresh-install default while preserving existing Adwaita selections.
 - [ ] Confirm the final release contains no unverified asset.
 
@@ -112,11 +112,11 @@ These tasks block public sale, not product implementation.
 - [x] Remove the README's detached-fork statement.
 - [x] Replace source-facing legacy product names with rattlepop.
 - [x] Search for stale legacy product and author names; review every source occurrence instead of deleting required attribution blindly.
-- [ ] Replace the dead About/GitHub action with a Website action.
+- [x] Remove the dead About/GitHub action; add a Website action only after the product domain is live.
 
 ### Versioning and settings migration
 
-- [x] Set assembly, file, and product version to `3.0.2.0` / `3.0.2`.
+- [x] Set assembly, file, and product version to `3.0.3.0` / `3.0.3`.
 - [ ] Rename the cursor package constant to `CursorPackageFormatVersion`.
 - [ ] Keep the cursor package format at `2.12.2` unless its archive schema changes.
 - [x] Add first-run `Properties.Settings.Default.Upgrade()` handling so user preferences survive application upgrades.
@@ -215,7 +215,7 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 - [x] Check in the background at startup without blocking application initialization.
 - [x] Check at most once every 24 hours.
 - [x] Leave `ServicePointManager.SecurityProtocol` unset so .NET uses operating-system TLS defaults.
-- [ ] Use this public schema:
+- [x] Use this public schema:
 
 ```json
 {
@@ -253,9 +253,11 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 - [x] Add `build.ps1` that performs NuGet restore, Release MSBuild, and NSIS compilation.
 - [x] Read the product version from the built executable for installer metadata and filenames.
 - [x] Generate `dist/rattlepop-setup-<version>.exe`.
+- [x] Generate stable `dist/rattlepop-setup.exe` for the fixed update-download URL.
 - [x] Generate a SHA-256 checksum beside the installer.
 - [x] Generate the deployable `version.json` from the same assembly version.
 - [x] Derive assembly, installer, and update metadata from that single version value.
+- [x] Verify current 3.0.3 Debug and Release builds locally with zero warnings or errors.
 
 ### NSIS installer
 
@@ -270,7 +272,8 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 - [x] Detect legacy ClickOnce only when the exact uninstall key, `dfshim` command shape, and public-key token match the known historical entry.
 - [ ] Test migration against the actual historical `2.12.1.0` ClickOnce manifest.
 - [x] Never uninstall based only on a display-name substring.
-- [x] Include `rattlepop.exe`, `Gma.System.MouseKeyHook.dll`, config, original cursor resources, `LICENSE.txt`, and `THIRD-PARTY-NOTICES.txt`.
+- [x] Include `rattlepop.exe`, `Gma.System.MouseKeyHook.dll`, config, all four built-in cursor collections, `LICENSE.txt`, and `THIRD-PARTY-NOTICES.txt`.
+- [x] Remove stale installed bundled cursor resources before copying the current four collections during upgrade.
 - [x] Offer Start Menu, desktop shortcut, and Run at startup options.
 - [x] Reuse the same HKCU startup value as the application.
 - [x] Preserve user data by default during uninstall.
@@ -350,7 +353,9 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 - [ ] Add a small runnable licensing self-check following the application's existing Debug self-check pattern.
 - [ ] Cover fresh trial, expiry, earliest first-run selection, monotonic clock handling, active license, and deactivation.
 - [x] Add an update self-check for newer, equal, older, and malformed versions.
+- [x] Add a cursor-refresh self-check proving bundled art updates preserve user assignments, hotspot settings, and imported cursor files.
 - [x] Add a smoke test for the live single-instance shutdown handoff used by upgrades.
+- [x] Add a smoke test verifying all four built-in collections contain 14 PNGs and copy to build output.
 - [ ] Keep checks framework-free unless their limits become measurable.
 
 ### Licensing tests
@@ -373,6 +378,7 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 
 ### Installer tests
 
+- [ ] Verify all 14 Adwaita Yellow role hotspots manually, especially Help, Hand, Up arrow, and App starting.
 - [ ] Clean Windows 10 VM: install without UAC and verify icons and Apps & Features.
 - [ ] Clean Windows 11 VM: repeat fresh-install verification.
 - [ ] Upgrade 3.0.0 to 3.0.1; verify one Apps & Features entry, preserved license and unrelated settings, plus the one-time tuned cursor defaults migration.
