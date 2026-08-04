@@ -22,6 +22,8 @@ namespace rattlepop.Cursors
         private const string PackageSettingsFileName = "settings.xml";
         private const string PackageCollectionsRoot = "CursorCollections";
         private const string PackageVersion = "2.12.2";
+        private const string LegacyAdwaitaCollectionName = "Adwaita";
+        private const string YellowAdwaitaCollectionName = "Adwaita Yellow";
         private const int MaxPackageEntries = 1024;
         private const long MaxPackageEntryBytes = 64L * 1024 * 1024;
         private const long MaxPackageTotalBytes = 256L * 1024 * 1024;
@@ -134,6 +136,7 @@ namespace rattlepop.Cursors
             }
 
             Directory.CreateDirectory(GetUserCollectionsRoot());
+            MigrateLegacyAdwaitaCollection();
 
             foreach (var bundledCollectionPath in Directory.GetDirectories(bundledRoot).OrderBy(Path.GetFileName))
             {
@@ -178,6 +181,44 @@ namespace rattlepop.Cursors
                 {
                     SaveAssignments(collectionName, InferAssignments(collectionName));
                 }
+            }
+        }
+
+        private static void MigrateLegacyAdwaitaCollection()
+        {
+            var legacyPath = GetCollectionPath(LegacyAdwaitaCollectionName);
+            var yellowPath = GetCollectionPath(YellowAdwaitaCollectionName);
+            try
+            {
+                if (Directory.Exists(legacyPath))
+                {
+                    if (Directory.Exists(yellowPath))
+                    {
+                        var backupName = GetAvailableCollectionName(YellowAdwaitaCollectionName + " Backup");
+                        Directory.Move(legacyPath, GetCollectionPath(backupName));
+                        DebugLog.Write("Legacy Adwaita collection preserved as " + backupName + ".");
+                    }
+                    else
+                    {
+                        Directory.Move(legacyPath, yellowPath);
+                        DebugLog.Write("Legacy Adwaita collection renamed to " + YellowAdwaitaCollectionName + ".");
+                    }
+                }
+            }
+            catch (Exception ex) when (
+                ex is IOException ||
+                ex is UnauthorizedAccessException ||
+                ex is ArgumentException ||
+                ex is NotSupportedException)
+            {
+                DebugLog.WriteException("Legacy Adwaita collection rename failed", ex);
+            }
+
+            var settings = Properties.Settings.Default;
+            if (string.Equals(settings.CursorCollectionName, LegacyAdwaitaCollectionName, StringComparison.OrdinalIgnoreCase))
+            {
+                settings.CursorCollectionName = YellowAdwaitaCollectionName;
+                TrySaveSettings("Legacy Adwaita selection migration failed");
             }
         }
 
@@ -479,6 +520,11 @@ namespace rattlepop.Cursors
                             }
                         }
                     }
+                }
+
+                if (!result.CollectionNameMap.ContainsKey(LegacyAdwaitaCollectionName))
+                {
+                    result.CollectionNameMap[LegacyAdwaitaCollectionName] = YellowAdwaitaCollectionName;
                 }
 
                 roleSettingsSnapshots = CaptureImportedRoleSettings(settingsDocument, result.CollectionNameMap);

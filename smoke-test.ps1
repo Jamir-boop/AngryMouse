@@ -32,4 +32,15 @@ finally {
     }
 }
 
-Write-Host "Smoke test passed: update parser and upgrade shutdown handoff."
+$collectionsRoot = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData)) "rattlepop\CursorCollections"
+$legacyAdwaita = Join-Path $collectionsRoot "Adwaita"
+$yellowAdwaita = Join-Path $collectionsRoot "Adwaita Yellow"
+if (Test-Path -LiteralPath $legacyAdwaita) {
+    throw "The legacy Adwaita collection was not migrated."
+}
+if (-not (Test-Path -LiteralPath $yellowAdwaita) -or
+    (Get-ChildItem -LiteralPath $yellowAdwaita -File -Filter *.png).Count -ne 14) {
+    throw "The Adwaita Yellow collection is incomplete."
+}
+
+Write-Host "Smoke test passed: cursor migration, update parser, and upgrade shutdown handoff."

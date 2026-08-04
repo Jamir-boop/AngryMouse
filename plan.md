@@ -1,8 +1,8 @@
 # rattlepop Commercial Launch Plan
 
 Last updated: 2026-08-04
-Target release: rattlepop 3.0.1
-Current status: baseline committed; cursor wiring, updater, installer, and tuned defaults implemented; Phase 0 deferred by product decision
+Target release: rattlepop 3.0.2
+Current status: Adwaita Yellow naming migration implemented; cursor wiring, updater, installer, and tuned defaults complete; Phase 0 deferred by product decision
 
 ## How to use this file
 
@@ -116,7 +116,7 @@ These tasks block public sale, not product implementation.
 
 ### Versioning and settings migration
 
-- [x] Set assembly, file, and product version to `3.0.1.0` / `3.0.1`.
+- [x] Set assembly, file, and product version to `3.0.2.0` / `3.0.2`.
 - [ ] Rename the cursor package constant to `CursorPackageFormatVersion`.
 - [ ] Keep the cursor package format at `2.12.2` unless its archive schema changes.
 - [x] Add first-run `Properties.Settings.Default.Upgrade()` handling so user preferences survive application upgrades.

@@ -619,7 +619,8 @@ namespace rattlepop
                 HotkeyActivationEnabled = false,
                 ShakeTrackingInterval = 500,
                 ShakeMinimumSpeed = 1,
-                ShakeMinimumTurns = 4
+                ShakeMinimumTurns = 4,
+                Tuned3001DefaultsApplied = false
             };
 
             ApplyTuned3001Defaults(settings);
