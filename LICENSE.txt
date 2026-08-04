@@ -1,0 +1,20 @@
+RATTLEPOP SOFTWARE LICENSE
+
+Copyright (c) 2026 Jamir-boop. All rights reserved.
+
+Subject to payment of any applicable fee, a valid trial or product license
+allows one person to install and use rattlepop on up to three devices for
+personal or internal business use.
+
+Except for the limited right above, no permission is granted to copy, modify,
+distribute, sublicense, rent, sell, resell, publish, or create derivative works
+from rattlepop. You may not reverse engineer, decompile, or disassemble the
+software except where applicable law expressly permits it.
+
+The software is provided "as is", without warranties of any kind. To the
+maximum extent permitted by law, the copyright holder is not liable for any
+indirect, incidental, special, consequential, or punitive damages arising from
+use of the software.
+
+Third-party components remain subject to their own licenses, listed in
+THIRD-PARTY-NOTICES.txt.

@@ -1,0 +1,1089 @@
+﻿using rattlepop.Mouse;
+using rattlepop.Screen;
+using rattlepop.Util;
+using rattlepop.Startup;
+using rattlepop.Cursors;
+using Gma.System.MouseKeyHook;
+using Microsoft.Win32;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Globalization;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Forms;
+using System.Windows.Media;
+using System.Windows.Threading;
+
+namespace rattlepop
+{
+    /// <summary>
+    /// Main app
+    /// </summary>
+    public partial class App
+    {
+        private const string SingleInstanceMutexName = @"Local\JamirBoop.rattlepop.SingleInstance";
+        private const string SingleInstanceOpenSettingsEventName = @"Local\JamirBoop.rattlepop.OpenSettings";
+
+        internal static string DisplayVersion
+        {
+            get
+            {
+                return typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                       ?? typeof(App).Assembly.GetName().Version.ToString(3);
+            }
+        }
+
+        internal static string DisplayNameWithVersion => "rattlepop " + DisplayVersion;
+
+        private Mutex _singleInstanceMutex;
+
+        private EventWaitHandle _singleInstanceOpenSettingsEvent;
+
+        private Thread _singleInstanceSignalThread;
+
+        private volatile bool _singleInstanceSignalListenerStopping;
+
+        private bool _singleInstanceReady;
+
+        /// <summary>
+        /// Debug mode
+        /// </summary>
+        private bool _debug;
+
+        /// <summary>
+        /// Notification icon in the task bar.
+        /// </summary>
+        private NotifyIcon _notifyIcon;
+
+        /// <summary>
+        /// The thing that detects shakes.
+        /// </summary>
+        private MouseShakeDetector _detector;
+
+        /// <summary>
+        /// The list of screens.
+        /// </summary>
+        private List<ScreenInfo> _screenInfos;
+
+        /// <summary>
+        /// The list of overlay windows that draw the big mouse.
+        /// </summary>
+        private readonly List<OverlayWindow> _overlayWindows = new List<OverlayWindow>();
+
+        private SettingsWindow _settingsWindow;
+
+        private AboutWindow _aboutWindow;
+
+        private DebugInfoWindow _debugInfoWindow;
+
+        private string _lastCursorIdentity;
+
+        private int _pendingMouseX;
+
+        private int _pendingMouseY;
+
+        private bool _mouseMoveQueued;
+
+        private readonly object _mouseMoveLock = new object();
+
+        private CancellationTokenSource _prewarmCancellation;
+
+        private readonly object _prewarmLock = new object();
+
+        private bool _detectorShaking;
+
+        private DateTime _lastDetectorShakeTimestamp = DateTime.Now;
+
+        private bool _rolePreviewActive;
+
+        private string _rolePreviewRoleKey;
+
+        private bool _shellUiActive;
+
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            var autostartLaunch = HasFlag(e.Args, "--autostart");
+            if (!TryAcquireSingleInstance())
+            {
+                if (!autostartLaunch)
+                {
+                    SignalExistingInstance();
+                }
+
+                Shutdown(0);
+                return;
+            }
+
+            RestoreAllSystemCursors();
+            RegisterSystemCursorRestoreHandlers();
+            StartSingleInstanceSignalListener();
+
+            base.OnStartup(e);
+            AppTheme.Initialize();
+
+            _debug = HasFlag(e.Args, "-d", "--debug");
+
+            CursorCollectionManager.InitializeDefaults();
+
+            _notifyIcon = new NotifyIcon
+            {
+                Visible = true,
+                Icon = rattlepop.Properties.Resources.icon,
+                Text = DisplayNameWithVersion
+            };
+
+            CreateContextMenu();
+
+            ShellUiDetector.ShellUiActiveChanged += OnShellUiActiveChanged;
+            ShellUiDetector.Start();
+            rattlepop.Properties.Settings.Default.PropertyChanged += SettingsOnPropertyChanged;
+            CursorCollectionManager.CollectionChanged += CursorCollectionManagerOnCollectionChanged;
+
+            _screenInfos = GetScreenInfos();
+            SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+
+            CreateOverlayWindows();
+
+            ApplyCurrentCursorVisual(force: true);
+            StartActiveCollectionPrewarm();
+
+            // Install the global mouse/keyboard hook only after the windows and first cursor
+            // visual are ready. The hook is serviced on this UI thread, so any heavy startup
+            // work done while it is installed stalls cursor movement system-wide.
+            _detector = new MouseShakeDetector();
+            _detector.MouseShake += OnMouseShake;
+            _detector.MouseMove += OnMouseMove;
+
+            if (_debug)
+            {
+                // Debug window. Only shown when the -d option is used.
+                _debugInfoWindow = new DebugInfoWindow(_detector, _screenInfos);
+                _debugInfoWindow.Show();
+            }
+
+            _singleInstanceReady = true;
+            if (autostartLaunch || rattlepop.Properties.Settings.Default.StartMinimizedToTray)
+            {
+                DebugLog.Write(autostartLaunch
+                    ? "Autostart launch. Settings window suppressed."
+                    : "Startup minimized to tray. Settings window suppressed.");
+            }
+            else
+            {
+                OpenSettingsWindow();
+            }
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            ShellUiDetector.ShellUiActiveChanged -= OnShellUiActiveChanged;
+            ShellUiDetector.Stop();
+            RestoreAllSystemCursors();
+            SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            _singleInstanceReady = false;
+            StopSingleInstanceSignalListener();
+            UnregisterSystemCursorRestoreHandlers();
+            AppTheme.Dispose();
+            ReleaseSingleInstance();
+            base.OnExit(e);
+        }
+
+        private void RegisterSystemCursorRestoreHandlers()
+        {
+            DispatcherUnhandledException += AppOnDispatcherUnhandledException;
+            AppDomain.CurrentDomain.UnhandledException += CurrentDomainOnUnhandledException;
+            TaskScheduler.UnobservedTaskException += TaskSchedulerOnUnobservedTaskException;
+        }
+
+        private void UnregisterSystemCursorRestoreHandlers()
+        {
+            DispatcherUnhandledException -= AppOnDispatcherUnhandledException;
+            AppDomain.CurrentDomain.UnhandledException -= CurrentDomainOnUnhandledException;
+            TaskScheduler.UnobservedTaskException -= TaskSchedulerOnUnobservedTaskException;
+        }
+
+        private void AppOnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs args)
+        {
+            RestoreAllSystemCursors();
+            DebugLog.WriteCrashException("Unhandled dispatcher exception", args.Exception);
+        }
+
+        private static void CurrentDomainOnUnhandledException(object sender, UnhandledExceptionEventArgs args)
+        {
+            RestoreAllSystemCursors();
+            DebugLog.WriteCrashException("Unhandled application exception", args.ExceptionObject as Exception);
+        }
+
+        private static void TaskSchedulerOnUnobservedTaskException(object sender, UnobservedTaskExceptionEventArgs args)
+        {
+            DebugLog.WriteException("Unobserved task exception", args.Exception?.GetBaseException());
+        }
+
+        private static void RestoreAllSystemCursors()
+        {
+            SystemCursorOverride.Restore();
+            SystemCursorHider.Restore();
+        }
+
+        private void OnDisplaySettingsChanged(object sender, EventArgs e)
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(new Action(() => OnDisplaySettingsChanged(sender, e)));
+                return;
+            }
+
+            foreach (var window in _overlayWindows)
+            {
+                window.Close();
+            }
+
+            _overlayWindows.Clear();
+            _screenInfos = GetScreenInfos();
+            CreateOverlayWindows();
+            _debugInfoWindow?.UpdateScreens(_screenInfos);
+            _lastCursorIdentity = null;
+            ApplyCurrentCursorVisual(force: true);
+            UpdateSystemCursorVisibility();
+            UpdateOverlayMousePosition();
+            _overlayWindows.ForEach(window => window.SetMouseShake(
+                _rolePreviewActive || _detectorShaking,
+                _rolePreviewActive ? DateTime.Now : _lastDetectorShakeTimestamp));
+        }
+
+        private void CreateOverlayWindows()
+        {
+            foreach (var screen in _screenInfos)
+            {
+                var window = new OverlayWindow(screen, _debug);
+                window.Show();
+                _overlayWindows.Add(window);
+            }
+        }
+
+        private static bool HasFlag(IEnumerable<string> args, params string[] names)
+        {
+            if (args == null)
+            {
+                return false;
+            }
+
+            foreach (var arg in args)
+            {
+                foreach (var name in names)
+                {
+                    if (string.Equals(arg, name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private void SetSystemCursorOverrideOnOverlays(bool active)
+        {
+            _overlayWindows.ForEach(window => window.SetSystemCursorOverrideActive(active));
+        }
+
+        private void UpdateOverlayMousePosition()
+        {
+            var position = System.Windows.Forms.Cursor.Position;
+            _overlayWindows.ForEach(window => window.UpdateMousePosition(position.X, position.Y));
+        }
+
+        private bool TryAcquireSingleInstance()
+        {
+            bool createdNew;
+
+            try
+            {
+                _singleInstanceMutex = new Mutex(true, SingleInstanceMutexName, out createdNew);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return false;
+            }
+
+            if (createdNew)
+            {
+                return true;
+            }
+
+            _singleInstanceMutex.Dispose();
+            _singleInstanceMutex = null;
+            return false;
+        }
+
+        private static void SignalExistingInstance()
+        {
+            try
+            {
+                using (var signal = EventWaitHandle.OpenExisting(SingleInstanceOpenSettingsEventName))
+                {
+                    signal.Set();
+                }
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        private void StartSingleInstanceSignalListener()
+        {
+            _singleInstanceOpenSettingsEvent = new EventWaitHandle(
+                false,
+                EventResetMode.AutoReset,
+                SingleInstanceOpenSettingsEventName);
+            _singleInstanceSignalListenerStopping = false;
+            _singleInstanceSignalThread = new Thread(WaitForSingleInstanceSignals)
+            {
+                IsBackground = true,
+                Name = "rattlepopSingleInstanceSignal"
+            };
+            _singleInstanceSignalThread.Start();
+        }
+
+        private void WaitForSingleInstanceSignals()
+        {
+            while (!_singleInstanceSignalListenerStopping)
+            {
+                try
+                {
+                    _singleInstanceOpenSettingsEvent.WaitOne();
+                }
+                catch (ObjectDisposedException)
+                {
+                    return;
+                }
+
+                if (_singleInstanceSignalListenerStopping)
+                {
+                    return;
+                }
+
+                Current.Dispatcher.BeginInvoke(new Action(OpenSettingsWindowFromSingleInstanceSignal));
+            }
+        }
+
+        private void OpenSettingsWindowFromSingleInstanceSignal()
+        {
+            if (!_singleInstanceReady)
+            {
+                return;
+            }
+
+            OpenSettingsWindow();
+        }
+
+        private void StopSingleInstanceSignalListener()
+        {
+            _singleInstanceSignalListenerStopping = true;
+
+            if (_singleInstanceOpenSettingsEvent == null)
+            {
+                return;
+            }
+
+            try
+            {
+                _singleInstanceOpenSettingsEvent.Set();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
+            _singleInstanceOpenSettingsEvent.Dispose();
+            _singleInstanceOpenSettingsEvent = null;
+            _singleInstanceSignalThread = null;
+        }
+
+        private void ReleaseSingleInstance()
+        {
+            if (_singleInstanceMutex == null)
+            {
+                return;
+            }
+
+            _singleInstanceMutex.ReleaseMutex();
+            _singleInstanceMutex.Dispose();
+            _singleInstanceMutex = null;
+        }
+
+        /// <summary>
+        /// Create the context menu for the notification icon.
+        /// </summary>
+        private void CreateContextMenu()
+        {
+            ContextMenuStrip menu = new ContextMenuStrip();
+
+            menu.Items.Add("Settings").Click += (s, e) => OpenSettingsWindow();
+            menu.Items.Add("About").Click += (s, e) =>
+            {
+                if (_aboutWindow != null)
+                {
+                    _aboutWindow.Focus();
+                }
+                else
+                {
+                    _aboutWindow = new AboutWindow();
+                    _aboutWindow.Show();
+                    _aboutWindow.Closed += (sender, args) => { _aboutWindow = null; };
+                }
+            };
+            var startUpItem = new ToolStripMenuItem("Run at Windows startup");
+            startUpItem.Checked = RunOnStartup.isRunOnStartup();
+            startUpItem.Click += (s, e) =>
+            {
+                startUpItem.Checked = !startUpItem.Checked;
+                if (startUpItem.Checked)
+                {
+                    RunOnStartup.setRunOnStartup(true);
+                }
+                else
+                {
+                    RunOnStartup.setRunOnStartup(false);
+                }
+            };
+            menu.Items.Add(startUpItem);
+            menu.Items.Add(new ToolStripSeparator());
+            
+            menu.Items.Add("Exit").Click += (s, e) => ExitApp();
+
+            _notifyIcon.ContextMenuStrip = menu;
+            _notifyIcon.DoubleClick += (s, e) => Current.Dispatcher.BeginInvoke(new Action(OpenSettingsWindow));
+        }
+
+        private void OpenSettingsWindow()
+        {
+            if (_settingsWindow != null)
+            {
+                if (_settingsWindow.WindowState == WindowState.Minimized)
+                {
+                    _settingsWindow.WindowState = WindowState.Normal;
+                }
+
+                _settingsWindow.Show();
+                _settingsWindow.Activate();
+                _settingsWindow.Focus();
+                return;
+            }
+
+            _settingsWindow = new SettingsWindow();
+            _settingsWindow.Closed += (sender, args) => { _settingsWindow = null; };
+            _settingsWindow.Show();
+            _settingsWindow.Activate();
+        }
+
+        internal void SetHotkeyRecording(bool active)
+        {
+            _detector?.SetRecordingActive(active);
+        }
+
+        internal void BeginCursorRolePreview(string roleKey)
+        {
+            if (!Current.Dispatcher.CheckAccess())
+            {
+                Current.Dispatcher.BeginInvoke(new Action(() => BeginCursorRolePreview(roleKey)));
+                return;
+            }
+
+            _rolePreviewActive = true;
+            _rolePreviewRoleKey = string.IsNullOrWhiteSpace(roleKey) ? "arrow" : roleKey;
+            _lastCursorIdentity = null;
+            if (!UpdateSystemCursorVisibility() && !SystemCursorHider.IsHidden)
+            {
+                ApplyCurrentCursorVisual(force: true);
+            }
+
+            var position = System.Windows.Forms.Cursor.Position;
+            _overlayWindows.ForEach(window =>
+            {
+                window.UpdateMousePosition(position.X, position.Y);
+                window.SetMouseShake(true, DateTime.Now);
+            });
+        }
+
+        internal void EndCursorRolePreview()
+        {
+            if (!Current.Dispatcher.CheckAccess())
+            {
+                Current.Dispatcher.BeginInvoke(new Action(EndCursorRolePreview));
+                return;
+            }
+
+            if (!_rolePreviewActive)
+            {
+                return;
+            }
+
+            _rolePreviewActive = false;
+            _rolePreviewRoleKey = null;
+            _lastCursorIdentity = null;
+            _overlayWindows.ForEach(window => window.SetMouseShake(_detectorShaking, _lastDetectorShakeTimestamp));
+            if (!UpdateSystemCursorVisibility() && !SystemCursorHider.IsHidden)
+            {
+                ApplyCurrentCursorVisual(force: true);
+            }
+        }
+
+        /// <summary>
+        /// Close the windows and remove the notification icon.
+        /// </summary>
+        private void ExitApp()
+        {
+            ShellUiDetector.ShellUiActiveChanged -= OnShellUiActiveChanged;
+            ShellUiDetector.Stop();
+            SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
+            RestoreAllSystemCursors();
+            rattlepop.Properties.Settings.Default.PropertyChanged -= SettingsOnPropertyChanged;
+            CursorCollectionManager.CollectionChanged -= CursorCollectionManagerOnCollectionChanged;
+            CancelActiveCollectionPrewarm();
+            _detector.MouseMove -= OnMouseMove;
+            _detector.MouseShake -= OnMouseShake;
+            _detector.Dispose();
+            Current.Shutdown();
+        }
+
+        /// <summary>
+        /// Called when mouse shake is detected or when shaking is stopped.
+        /// </summary>
+        /// <param name="sender"></param>
+        /// <param name="e"></param>
+        private void OnMouseShake(object sender, MouseShakeArgs e)
+        {
+            if (!Current.Dispatcher.CheckAccess())
+            {
+                Current.Dispatcher.BeginInvoke(new Action(() => OnMouseShake(sender, e)));
+                return;
+            }
+
+            _detectorShaking = e.IsShaking;
+            _lastDetectorShakeTimestamp = e.Timestamp;
+            DebugLog.Write(
+                "App mouse shake event: shaking=" +
+                (e.IsShaking ? "On" : "Off") +
+                ", rolePreview=" +
+                (_rolePreviewActive ? "On" : "Off") +
+                ", overlayCount=" +
+                _overlayWindows.Count +
+                ", systemCursorOverride=" +
+                (SystemCursorOverride.IsActive ? "On" : "Off") +
+                ", timestamp=" +
+                e.Timestamp.ToString("O", CultureInfo.InvariantCulture));
+            ShellUiDetector.SetActive(e.IsShaking);
+            UpdateSystemCursorVisibility();
+
+            if (_rolePreviewActive)
+            {
+                return;
+            }
+
+            if (e.IsShaking)
+            {
+                // Per-move work is gated off while idle, so refresh the visual + position
+                // once on shake start before the overlay grows.
+                if (!SystemCursorOverride.IsActive)
+                {
+                    ApplyCurrentCursorVisual(force: false);
+                }
+
+                UpdateOverlayMousePosition();
+            }
+
+            _overlayWindows.ForEach(window => window.SetMouseShake(e.IsShaking, e.Timestamp));
+        }
+
+        private void OnShellUiActiveChanged(bool active)
+        {
+            if (!Current.Dispatcher.CheckAccess())
+            {
+                Current.Dispatcher.BeginInvoke(new Action(() => OnShellUiActiveChanged(active)));
+                return;
+            }
+
+            _shellUiActive = active;
+            UpdateSystemCursorVisibility();
+            if (!active && _detectorShaking)
+            {
+                UpdateOverlayMousePosition();
+            }
+        }
+
+        private void OnMouseMove(object sender, MouseEventExtArgs e)
+        {
+            lock (_mouseMoveLock)
+            {
+                _pendingMouseX = e.X;
+                _pendingMouseY = e.Y;
+
+                if (_mouseMoveQueued)
+                {
+                    return;
+                }
+
+                _mouseMoveQueued = true;
+            }
+
+            Current.Dispatcher.BeginInvoke(new Action(ProcessPendingMouseMove));
+        }
+
+        private void ProcessPendingMouseMove()
+        {
+            int x;
+            int y;
+
+            lock (_mouseMoveLock)
+            {
+                x = _pendingMouseX;
+                y = _pendingMouseY;
+                _mouseMoveQueued = false;
+            }
+
+            // Nothing is visible while idle: skip all per-move work (cost #2).
+            if (!_detectorShaking && !_rolePreviewActive)
+            {
+                return;
+            }
+
+            if (!SystemCursorOverride.IsActive)
+            {
+                ApplyCurrentCursorVisual(force: false);
+            }
+
+            _overlayWindows.ForEach(window => window.UpdateMousePosition(x, y));
+        }
+
+        private void SettingsOnPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == "CursorSourceMode" ||
+                e.PropertyName == "CursorCollectionName" ||
+                e.PropertyName == "CursorSize")
+            {
+                if (SystemCursorOverride.IsActive)
+                {
+                    SystemCursorOverride.Restore();
+                    SetSystemCursorOverrideOnOverlays(false);
+                }
+
+                _lastCursorIdentity = null;
+                if (!SystemCursorHider.IsHidden)
+                {
+                    ApplyCurrentCursorVisual(force: true);
+                }
+
+                StartActiveCollectionPrewarm();
+                UpdateSystemCursorVisibility();
+            }
+
+            if (e.PropertyName == "HideBuiltInCursor")
+            {
+                UpdateSystemCursorVisibility();
+            }
+        }
+
+        private void CursorCollectionManagerOnCollectionChanged(object sender, EventArgs e)
+        {
+            // NotifyCollectionChanged can fire on a background prewarm thread (e.g. when a
+            // missing assignments file is written during load). Marshal to the UI thread
+            // before touching windows, cursor state, or _prewarmCancellation.
+            if (!Current.Dispatcher.CheckAccess())
+            {
+                Current.Dispatcher.BeginInvoke(new Action(() => CursorCollectionManagerOnCollectionChanged(sender, e)));
+                return;
+            }
+
+            if (SystemCursorOverride.IsActive)
+            {
+                SystemCursorOverride.Restore();
+                SetSystemCursorOverrideOnOverlays(false);
+            }
+
+            _lastCursorIdentity = null;
+            if (!SystemCursorHider.IsHidden)
+            {
+                ApplyCurrentCursorVisual(force: true);
+            }
+
+            StartActiveCollectionPrewarm();
+            UpdateSystemCursorVisibility();
+        }
+
+        private bool UpdateSystemCursorVisibility()
+        {
+            if (!Current.Dispatcher.CheckAccess())
+            {
+                Current.Dispatcher.BeginInvoke(new Action(() => UpdateSystemCursorVisibility()));
+                return false;
+            }
+
+            var changed = false;
+            var shouldOverrideCursor = _detectorShaking && _shellUiActive && !_rolePreviewActive;
+            if (shouldOverrideCursor)
+            {
+                if (SystemCursorOverride.IsActive)
+                {
+                    SetSystemCursorOverrideOnOverlays(true);
+                    return false;
+                }
+
+                if (SystemCursorHider.IsHidden)
+                {
+                    changed = SystemCursorHider.Restore();
+                }
+
+                _lastCursorIdentity = null;
+                ApplyCurrentCursorVisual(force: true);
+                var applied = SystemCursorOverride.ApplyScaledCursors();
+                SetSystemCursorOverrideOnOverlays(applied);
+                return applied || changed;
+            }
+
+            if (SystemCursorOverride.IsActive)
+            {
+                var restored = SystemCursorOverride.Restore();
+                SetSystemCursorOverrideOnOverlays(false);
+                if (!restored)
+                {
+                    return false;
+                }
+
+                _lastCursorIdentity = null;
+                ApplyCurrentCursorVisual(force: true);
+                changed = true;
+            }
+            else
+            {
+                SetSystemCursorOverrideOnOverlays(false);
+            }
+
+            var shouldHide = rattlepop.Properties.Settings.Default.HideBuiltInCursor &&
+                             !string.Equals(
+                                 rattlepop.Properties.Settings.Default.CursorSourceMode,
+                                 CursorCollectionManager.SystemMode,
+                                 StringComparison.OrdinalIgnoreCase) &&
+                             (_detectorShaking || _rolePreviewActive);
+            if (shouldHide)
+            {
+                if (SystemCursorHider.IsHidden)
+                {
+                    return changed;
+                }
+
+                _lastCursorIdentity = null;
+                ApplyCurrentCursorVisual(force: true);
+                SystemCursorHider.Hide();
+                return true;
+            }
+
+            if (!SystemCursorHider.IsHidden)
+            {
+                return changed;
+            }
+
+            if (!SystemCursorHider.Restore())
+            {
+                return false;
+            }
+
+            _lastCursorIdentity = null;
+            ApplyCurrentCursorVisual(force: true);
+            return true;
+        }
+
+        private void ApplyCurrentCursorVisual(bool force)
+        {
+            if (!Current.Dispatcher.CheckAccess())
+            {
+                Current.Dispatcher.BeginInvoke(new Action(() => ApplyCurrentCursorVisual(force)));
+                return;
+            }
+
+            var mode = rattlepop.Properties.Settings.Default.CursorSourceMode;
+            if (string.Equals(mode, CursorCollectionManager.CollectionMode, StringComparison.OrdinalIgnoreCase))
+            {
+                string fallbackCollectionName;
+                if (CursorCollectionManager.TryFallbackMissingSelectedCollection(out fallbackCollectionName))
+                {
+                    _lastCursorIdentity = null;
+                    mode = rattlepop.Properties.Settings.Default.CursorSourceMode;
+                    ShowCollectionFallbackNotification(fallbackCollectionName);
+                }
+            }
+
+            if (_rolePreviewActive)
+            {
+                var previewRoleKey = string.IsNullOrWhiteSpace(_rolePreviewRoleKey) ? "arrow" : _rolePreviewRoleKey;
+                var previewRole = CursorCollectionManager.GetRole(previewRoleKey);
+                var previewIdentity = string.Equals(mode, CursorCollectionManager.SystemMode, StringComparison.OrdinalIgnoreCase)
+                    ? "preview-system|" + previewRole.WindowsCursorId
+                    : "preview-collection|" + rattlepop.Properties.Settings.Default.CursorCollectionName + "|" + previewRoleKey;
+
+                if (!force && string.Equals(previewIdentity, _lastCursorIdentity, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                _lastCursorIdentity = previewIdentity;
+                var previewCursorVisual = string.Equals(mode, CursorCollectionManager.SystemMode, StringComparison.OrdinalIgnoreCase)
+                    ? CursorVisualLoader.LoadSystemCursorRole(previewRole.WindowsCursorId)
+                    : CursorVisualLoader.LoadCollectionRole(previewRoleKey);
+                _overlayWindows.ForEach(window => window.SetCursorVisual(previewCursorVisual));
+                return;
+            }
+
+            var systemCursorHandle = CursorVisualLoader.GetCurrentSystemCursorHandle();
+            string roleKey;
+            var hasKnownRole = CursorVisualLoader.TryGetWindowsCursorRoleKey(systemCursorHandle, out roleKey);
+            var identity = string.Equals(mode, CursorCollectionManager.SystemMode, StringComparison.OrdinalIgnoreCase)
+                ? "system|" + systemCursorHandle
+                : hasKnownRole
+                    ? "collection|" + rattlepop.Properties.Settings.Default.CursorCollectionName + "|" + roleKey
+                    : "collection-system|" + systemCursorHandle;
+
+            if (!force && string.Equals(identity, _lastCursorIdentity, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _lastCursorIdentity = identity;
+            var cursorVisual = !string.Equals(mode, CursorCollectionManager.SystemMode, StringComparison.OrdinalIgnoreCase) && !hasKnownRole
+                ? CursorVisualLoader.LoadSystemCursor()
+                : CursorVisualLoader.LoadFromSettings(roleKey);
+            _overlayWindows.ForEach(window => window.SetCursorVisual(cursorVisual));
+        }
+
+        private void ShowCollectionFallbackNotification(string collectionName)
+        {
+            DebugLog.Write("Cursor collection fallback: " + collectionName + " -> " + CursorCollectionManager.BundledAdwaitaName);
+
+            try
+            {
+                _notifyIcon?.ShowBalloonTip(
+                    5000,
+                    "Cursor collection unavailable",
+                    "\"" + collectionName + "\" is missing or empty. Using " + CursorCollectionManager.BundledAdwaitaName + ".",
+                    ToolTipIcon.Warning);
+            }
+            catch
+            {
+            }
+        }
+
+        private void StartActiveCollectionPrewarm()
+        {
+            CancelActiveCollectionPrewarm();
+
+            if (!string.Equals(
+                    rattlepop.Properties.Settings.Default.CursorSourceMode,
+                    CursorCollectionManager.CollectionMode,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            var source = new CancellationTokenSource();
+            lock (_prewarmLock)
+            {
+                _prewarmCancellation = source;
+            }
+            var collectionName = rattlepop.Properties.Settings.Default.CursorCollectionName;
+            DebugLog.Write("Active collection prewarm started: " + collectionName);
+
+            CursorRenderPrewarmer.PrewarmCollectionAsync(collectionName, null, source.Token)
+                .ContinueWith(task =>
+                {
+                    lock (_prewarmLock)
+                    {
+                        if (ReferenceEquals(_prewarmCancellation, source))
+                        {
+                            _prewarmCancellation = null;
+                        }
+
+                        source.Dispose();
+                    }
+
+                    if (task.IsCanceled)
+                    {
+                        DebugLog.Write("Active collection prewarm canceled: " + collectionName);
+                    }
+                    else if (task.IsFaulted)
+                    {
+                        DebugLog.WriteException("Active collection prewarm failed: " + collectionName, task.Exception?.GetBaseException());
+                        var ignored = task.Exception;
+                    }
+                    else
+                    {
+                        DebugLog.Write("Active collection prewarm completed: " + collectionName);
+                    }
+
+                }, TaskScheduler.Default);
+        }
+
+        private void CancelActiveCollectionPrewarm()
+        {
+            lock (_prewarmLock)
+            {
+                var source = _prewarmCancellation;
+                if (source == null)
+                {
+                    return;
+                }
+
+                _prewarmCancellation = null;
+                source.Cancel();
+            }
+        }
+
+        private List<ScreenInfo> GetScreenInfos()
+        {
+            List<ScreenInfo> screenInfos = new List<ScreenInfo>();
+
+            foreach (System.Windows.Forms.Screen screen in System.Windows.Forms.Screen.AllScreens)
+            {
+                screenInfos.Add(new ScreenInfo()
+                {
+                    Name = screen.DeviceName,
+                    BoundX = screen.Bounds.X,
+                    BoundY = screen.Bounds.Y,
+                    BoundWidth = screen.Bounds.Width,
+                    BoundHeight = screen.Bounds.Height,
+                    WorkX = screen.WorkingArea.X,
+                    WorkY = screen.WorkingArea.Y,
+                    WorkWidth = screen.WorkingArea.Width,
+                    WorkHeight = screen.WorkingArea.Height,
+                    Primary = screen.Primary,
+                    Bpp = screen.BitsPerPixel
+                });
+            }
+
+            return screenInfos;
+        }
+    }
+
+    internal static class AppTheme
+    {
+        public const string DarkMode = "Dark";
+        public const string LightMode = "Light";
+
+        private static bool _initialized;
+
+        public static void Initialize()
+        {
+            if (_initialized)
+            {
+                return;
+            }
+
+            _initialized = true;
+            ApplySavedTheme();
+            rattlepop.Properties.Settings.Default.PropertyChanged += SettingsOnPropertyChanged;
+        }
+
+        public static void Dispose()
+        {
+            if (!_initialized)
+            {
+                return;
+            }
+
+            rattlepop.Properties.Settings.Default.PropertyChanged -= SettingsOnPropertyChanged;
+            _initialized = false;
+        }
+
+        public static bool IsDarkMode(string mode)
+        {
+            return !string.Equals(mode, LightMode, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string NormalizeThemeMode(string mode)
+        {
+            return IsDarkMode(mode) ? DarkMode : LightMode;
+        }
+
+        public static void ApplySavedTheme()
+        {
+            var app = System.Windows.Application.Current;
+            if (app == null)
+            {
+                return;
+            }
+
+            if (!app.Dispatcher.CheckAccess())
+            {
+                app.Dispatcher.BeginInvoke(new Action(ApplySavedTheme));
+                return;
+            }
+
+            ApplyTheme(rattlepop.Properties.Settings.Default.ThemeMode);
+        }
+
+        private static void SettingsOnPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == "ThemeMode")
+            {
+                ApplySavedTheme();
+            }
+        }
+
+        private static void ApplyTheme(string mode)
+        {
+            var app = System.Windows.Application.Current;
+            if (app == null)
+            {
+                return;
+            }
+
+            var light = !IsDarkMode(mode);
+            var resources = app.Resources;
+
+            SetBrush(resources, "Theme.WindowBackgroundBrush", light ? "#FFF7F7F7" : "#FF1E1F23");
+            SetBrush(resources, "Theme.ControlBackgroundBrush", light ? "#FFFFFFFF" : "#FF25272D");
+            SetBrush(resources, "Theme.ControlBackgroundHoverBrush", light ? "#FFF3F4F6" : "#FF30333B");
+            SetBrush(resources, "Theme.ControlForegroundBrush", light ? "#FF111827" : "#FFE5E7EB");
+            SetBrush(resources, "Theme.SecondaryForegroundBrush", light ? "#FF4B5563" : "#FFB4BBC7");
+            SetBrush(resources, "Theme.BorderBrush", light ? "#FFB9C0C9" : "#FF4B5563");
+            SetBrush(resources, "Theme.InputBackgroundBrush", light ? "#FFFFFFFF" : "#FF15171B");
+            SetBrush(resources, "Theme.InputForegroundBrush", light ? "#FF111827" : "#FFE5E7EB");
+            SetBrush(resources, "Theme.ButtonBackgroundBrush", light ? "#FFFFFFFF" : "#FF2D3038");
+            SetBrush(resources, "Theme.ButtonHoverBrush", light ? "#FFE8EEF8" : "#FF3A3F4A");
+            SetBrush(resources, "Theme.ButtonPressedBrush", light ? "#FFD7E3F5" : "#FF474E5C");
+            SetBrush(resources, "Theme.DisabledForegroundBrush", light ? "#FF8B95A3" : "#FF737A86");
+            SetBrush(resources, "Theme.SelectionBrush", light ? "#FF2563EB" : "#FF60A5FA");
+            SetBrush(resources, "Theme.SelectionForegroundBrush", "#FFFFFFFF");
+            SetBrush(resources, "Theme.GridHeaderBrush", light ? "#FFF0F2F5" : "#FF2B2E36");
+            SetBrush(resources, "Theme.GridAltBrush", light ? "#FFF8FAFC" : "#FF202228");
+            SetBrush(resources, "Theme.AccentBlueBrush", light ? "#FF2563EB" : "#FF60A5FA");
+            SetBrush(resources, "Theme.AccentRedBrush", light ? "#FFDC2626" : "#FFF87171");
+            SetBrush(resources, "Theme.SuccessBrush", light ? "#FF16A34A" : "#FF4ADE80");
+            SetBrush(resources, "Theme.PreviewCheckerBaseBrush", light ? "#FFE5E7EB" : "#FF181A1F");
+            SetBrush(resources, "Theme.PreviewCheckerAltBrush", light ? "#FFFFFFFF" : "#FF252830");
+
+            SetBrush(resources, SystemColors.WindowBrushKey, light ? "#FFFFFFFF" : "#FF15171B");
+            SetBrush(resources, SystemColors.WindowTextBrushKey, light ? "#FF111827" : "#FFE5E7EB");
+            SetBrush(resources, SystemColors.ControlBrushKey, light ? "#FFF7F7F7" : "#FF25272D");
+            SetBrush(resources, SystemColors.ControlTextBrushKey, light ? "#FF111827" : "#FFE5E7EB");
+            SetBrush(resources, SystemColors.HighlightBrushKey, light ? "#FF2563EB" : "#FF60A5FA");
+            SetBrush(resources, SystemColors.HighlightTextBrushKey, "#FFFFFFFF");
+            SetBrush(resources, SystemColors.GrayTextBrushKey, light ? "#FF8B95A3" : "#FF737A86");
+            SetBrush(resources, SystemColors.MenuBrushKey, light ? "#FFFFFFFF" : "#FF15171B");
+            SetBrush(resources, SystemColors.MenuTextBrushKey, light ? "#FF111827" : "#FFE5E7EB");
+            SetBrush(resources, SystemColors.InfoBrushKey, "#FFFFFFFF");
+            SetBrush(resources, SystemColors.InfoTextBrushKey, "#FF000000");
+        }
+
+        private static void SetBrush(ResourceDictionary resources, object key, string color)
+        {
+            var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+            brush.Freeze();
+            resources[key] = brush;
+        }
+    }
+}

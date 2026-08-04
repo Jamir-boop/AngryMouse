@@ -1,0 +1,489 @@
+# rattlepop Commercial Launch Plan
+
+Last updated: 2026-07-31  
+Target release: rattlepop 3.0  
+Current status: repository hygiene in progress; Phase 0 deferred by product decision
+
+## How to use this file
+
+- `[ ]` Not started
+- `[-]` In progress
+- `[x]` Complete and verified
+- Do not mark a phase complete until its exit criteria pass.
+- Record material decisions or blockers under the relevant phase instead of creating a second roadmap.
+
+## Locked product decisions
+
+- [x] Proprietary, closed-source, all-rights-reserved product.
+- [x] Lemon Squeezy is the first payment and licensing provider; Dodo Payments is the pre-sale fallback.
+- [x] Regular price: **$10** one-time.
+- [x] Launch price: **$5 for the first 30 calendar days**.
+- [x] Student price: **$4**, delivered through individual single-use codes.
+- [x] Seven-day full trial.
+- [x] Three activation instances per license.
+- [x] Activate once per installation; do not perform recurring entitlement checks.
+- [x] Validate paid entitlement only before opening the official update download.
+- [x] If update validation fails, deny the update but keep the installed version usable.
+- [x] Include every future rattlepop version actually released; do not promise perpetual development.
+- [x] Ship unsigned initially.
+- [x] Use check-and-notify updates; never auto-download or auto-install.
+- [x] Retire the current 2.12.2 binary instead of publishing it as a free legacy version.
+- [x] Keep Adwaita as an existing option; add product-owned Standard and Standard Black collections and make Standard the fresh-install default.
+- [x] First paid Meta test: United States, ages 45-70, desktop-only placements.
+- [x] Use a private source repository and the product website for public distribution and support.
+
+---
+
+## Phase 0 — Commercial and ownership gates
+
+These tasks block public sale, not product implementation.
+
+### Working notes — 2026-07-31
+
+- Domain RDAP: `rattlepop.com` is registered through 2027-07-04; `rattlepop.app` returned an authoritative 404 and appears unregistered. Availability is not guaranteed until registration completes.
+- Preliminary name search found no indexed Windows/software product using the exact name. It did find the historic UK music label and dissolved `RATTLEPOP LTD`; this is not trademark clearance.
+- The primary Nice class is **Class 9** for downloadable computer software. The official INDECOPI, WIPO, USPTO, and EUIPO interactive searches remain pending.
+- Lemon Squeezy's current public documentation lists Peru for bank payouts, twice-monthly payout creation, a 13-day hold, and a $50 minimum. Individual approval and exact payout details remain dashboard checks.
+- Repository audit found one shipped code dependency, `Gma.System.MouseKeyHook.dll` 5.7.1 (MIT). The 28 new Standard cursor PNGs and editable SVG sources are product-owned; the retained Adwaita collection still needs a recorded provenance decision before release.
+- `icon.ico` and `IconPng.png` are additional product assets whose original ownership still needs confirmation.
+
+### Name, seller, and domain
+
+- [ ] Search `rattlepop` in INDECOPI, WIPO, USPTO, and EUIPO software-related classes.
+- [ ] Record the search date, registries, relevant results, and final naming decision.
+- [ ] Confirm availability of the selected `.com` or `.app` domain.
+- [ ] Register the domain only after the name check passes.
+- [ ] Decide the public brand/publisher text.
+- [ ] Record the seller's legal identity for contracts, receipts, privacy notices, and payment onboarding.
+
+### Lemon Squeezy onboarding
+
+- [ ] Create and activate the Lemon Squeezy store as the actual Peru seller.
+- [ ] Confirm individual-seller approval in the live dashboard.
+- [ ] Confirm Peru bank payout availability, payout currency, payout schedule, and the $50 threshold.
+- [ ] Record the dashboard's current card, international, PayPal, refund, chargeback, and payout fees.
+- [ ] Create a temporary test product and complete one test-mode license activation, validation, deactivation, and refund cycle.
+- [ ] Record the returned `store_id`, `product_id`, `variant_id`, and exact response fields required by the application.
+- [ ] If onboarding or payout support fails, select Dodo Payments before writing provider-specific code.
+- [ ] Do not implement or maintain both providers simultaneously.
+
+### Code and asset provenance
+
+- [ ] Confirm that the application source is original and retain private evidence of authorship.
+- [x] Search source and distributable files for third-party code, art, fonts, binaries, and copied notices.
+- [x] Add original Standard and Standard Black collections covering all 14 cursor roles.
+- [ ] Retain a dated authorship/provenance record for the editable source art.
+- [ ] Record the ownership or redistribution terms for the retained Adwaita collection.
+- [ ] Set Standard as the fresh-install default while preserving existing Adwaita selections.
+- [ ] Confirm the final release contains no unverified asset.
+
+### Legal review gate
+
+- [ ] Identify a reviewer familiar with Peru consumer and data-protection requirements and international software sales.
+- [ ] Review the EULA, privacy policy, refund policy, student-verification flow, and lifetime-update wording before checkout goes live.
+
+### Phase 0 exit criteria
+
+- [ ] Product name and domain are cleared and recorded.
+- [ ] A payment/licensing provider is approved and tested.
+- [ ] All bundled assets have verified provenance.
+- [ ] The legal seller identity is known.
+
+---
+
+## Phase 1 — Repository, identity, and build hygiene
+
+### Repository baseline
+
+- [x] After explicit Git authorization, initialize a private Git repository.
+- [ ] Preserve a private offline backup before deleting generated artifacts.
+- [x] Confirm `.gitignore` excludes `bin/`, `obj/`, both `publish/` trees, `packages/`, `dist/`, certificates, and secrets.
+- [x] Remove root `publish/` and `rattlepop/publish/`.
+- [x] Remove generated `rattlepop/bin/` and `rattlepop/obj/` outputs.
+- [x] Remove the restored `packages/` directory and verify restore fetches only MouseKeyHook 5.7.1.
+- [x] Do not publish or archive the current 2.12.2 binary.
+
+### Remove ClickOnce and stale product identity
+
+- [x] Remove ClickOnce publish properties from the project.
+- [x] Remove the stale manifest certificate thumbprint.
+- [x] Remove the Mage signing targets and machine-specific certificate requirement.
+- [x] Correct `app.manifest` identity from `MyApplication.app` to `rattlepop`.
+- [x] Remove the README's detached-fork statement.
+- [x] Replace source-facing AngryMouse product names with rattlepop.
+- [x] Search for `AngryMouse`, `Longi94`, and `Long Tran`; review every source occurrence instead of deleting required attribution blindly.
+- [ ] Replace the dead About/GitHub action with a Website action.
+
+### Versioning and settings migration
+
+- [x] Set assembly, file, and product version to `3.0.0.0` / `3.0.0`.
+- [ ] Rename the cursor package constant to `CursorPackageFormatVersion`.
+- [ ] Keep the cursor package format at `2.12.2` unless its archive schema changes.
+- [ ] Add first-run `Properties.Settings.Default.Upgrade()` handling so user preferences survive application upgrades.
+- [ ] Ensure the upgrade marker resets correctly after each version migration.
+
+### Legal and dependency files
+
+- [x] Add proprietary `LICENSE.txt` using the current publisher identity; replace it with the legal seller identity before sale if different.
+- [x] State that reverse-engineering restrictions apply except where applicable law requires otherwise.
+- [x] Add `THIRD-PARTY-NOTICES.txt` with the complete MouseKeyHook 5.7.1 MIT notice.
+- [ ] Audit the final payload and add any additional required notices found during the audit.
+- [x] Add this progress plan as `plan.md`.
+
+### Phase 1 exit criteria
+
+- [x] A clean restore and Release build work without ClickOnce, Mage, or a local certificate.
+- [ ] The distributable source and resources contain no stale product identity, and every retained asset has recorded provenance.
+- [ ] The sanitized project has a private version-control checkpoint.
+
+---
+
+## Phase 2 — Trial and licensing
+
+Use .NET Framework APIs only. Do not add a licensing framework, provider interface, backend, or hardware fingerprint.
+
+### Application paths and local state
+
+- [ ] Add `AppPaths.RoamingRoot()` for existing cursor collections and logs under `%APPDATA%\rattlepop`.
+- [ ] Add `AppPaths.LocalRoot()` for machine-local licensing and update state under `%LOCALAPPDATA%\rattlepop`.
+- [ ] Repoint existing duplicated path construction to `AppPaths`.
+- [ ] Store licensing state in `%LOCALAPPDATA%\rattlepop\license.json`.
+- [ ] Store only `schemaVersion`, DPAPI-protected key, `instanceId`, random `installId`, `firstRunUtc`, and `lastSeenUtc`.
+- [ ] Protect the key with Windows DPAPI `CurrentUser`.
+- [ ] Do not store customer email, raw hardware identifiers, or `MachineGuid`.
+
+### Trial rules
+
+- [ ] On first run, write `firstRunUtc` to both `license.json` and `HKCU\Software\rattlepop`.
+- [ ] Track `lastSeenUtc` in both locations to resist simple clock rollback.
+- [ ] Use the earliest available first-run value and the latest observed clock value.
+- [ ] Allow all features for seven calendar days.
+- [ ] After expiry, keep the tray application running but block cursor activation until licensed.
+- [ ] Treat this as casual reset resistance, not tamper-proof DRM.
+
+### License service
+
+- [ ] Add one concrete `LicenseService`; every provider HTTP request and provider DTO stays in this file.
+- [ ] Use one static `HttpClient` with a ten-second timeout.
+- [ ] Implement form-encoded `activate`, `validate`, and `deactivate` calls.
+- [ ] Parse success, definitive invalidity, provider error, malformed response, timeout, and network failure distinctly.
+- [ ] Verify the expected Lemon Squeezy `store_id`, `product_id`, and `variant_id` after activation and validation.
+- [ ] Use the random persistent installation ID as the activation instance name.
+- [ ] Never log a complete license key, customer email, or sensitive response body.
+- [ ] Keep test product IDs out of Release builds.
+
+### License state and UI
+
+- [ ] Add `LicenseState.Initialize()` to load local state without network access.
+- [ ] Keep `LicenseState.IsAllowed` cached, side-effect free, and safe to call from activation paths.
+- [ ] Add activation, deactivation, trial-days-remaining, and update-entitlement operations.
+- [ ] Add a License tab to the existing Settings window.
+- [ ] Show status, trial days, key entry, Activate, Deactivate, Buy, EULA, privacy, and support actions.
+- [ ] Do not create a separate activation window.
+- [ ] Add licensed/trial status to the tray tooltip and menu.
+- [ ] Show one tray notification when the trial expires.
+
+### Activation gate
+
+- [ ] Gate the shared cursor-activation flow once, covering shake, hotkey, and double-Ctrl.
+- [ ] Always process release/`false` events even while unlicensed.
+- [ ] When a denied `true` event arrives, reset detector toggle/held/transient state before returning.
+- [ ] Focus the existing License tab when an expired user attempts activation.
+- [ ] Throttle repeated prompts so continuous movement cannot open or focus the UI repeatedly.
+
+### Deactivation and uninstall contract
+
+- [ ] Deactivate remotely before clearing local activation during ordinary in-app deactivation.
+- [ ] Preserve local activation when the provider or network is unavailable.
+- [ ] Add `rattlepop.exe --deactivate-and-exit` for installer use.
+- [ ] Return exit code `0` for success or no active license.
+- [ ] Return exit code `2` for remote/network failure and retain local state.
+
+### Phase 2 exit criteria
+
+- [ ] Trial, activation, restart, upgrade persistence, device limit, and deactivation tests pass.
+- [ ] Ordinary startup and use make no license-network request after activation.
+- [ ] All three activation gestures are blocked safely after trial expiry.
+
+---
+
+## Phase 3 — Remote update check and entitlement gate
+
+### Static update service
+
+- [ ] Add `UpdateCheck` using a fixed HTTPS URL on the product domain.
+- [ ] Check in the background at startup without blocking application initialization.
+- [ ] Check at most once every 24 hours.
+- [ ] Leave `ServicePointManager.SecurityProtocol` unset so .NET uses operating-system TLS defaults.
+- [ ] Use this public schema:
+
+```json
+{
+  "version": "3.0.1",
+  "notes": "Maintenance and reliability improvements."
+}
+```
+
+- [ ] Compile the download domain/path into the application; do not accept a remote arbitrary download URL.
+- [ ] Compare with the executing assembly version.
+- [ ] For a newer version, show one tray balloon and an update row in Settings.
+- [ ] For equal, older, malformed, 404, timeout, or offline results, show no error dialog and write diagnostics only.
+
+### Update entitlement behavior
+
+- [ ] Allow an active trial user to open the update page without a paid-license check.
+- [ ] Direct an expired trial user to the License tab.
+- [ ] Validate an activated license only when the user chooses Download.
+- [ ] Open the fixed update page only after successful validation.
+- [ ] If validation is invalid, revoked, refunded, malformed, or unreachable, deny the update but keep the installed version usable.
+- [ ] Do not clear local activation after a failed update-entitlement check.
+
+### Phase 3 exit criteria
+
+- [ ] Version comparison and failure behavior pass without startup delays or user-facing network errors.
+- [ ] Paid validation occurs only at the update-download action.
+- [ ] A revoked or offline license cannot open the official update link but can continue using its installed build.
+
+---
+
+## Phase 4 — Build pipeline, installer, and CI
+
+### Reproducible build
+
+- [ ] Add `build.ps1` that performs NuGet restore, Release MSBuild, self-check execution, and Inno compilation.
+- [ ] Read the product version from the built executable for installer metadata and filenames.
+- [ ] Generate `dist/rattlepop-setup-<version>.exe`.
+- [ ] Generate a SHA-256 checksum beside the installer.
+- [ ] Generate the deployable `version.json` from the same assembly version.
+- [ ] Fail the build if assembly, installer, and update metadata disagree.
+
+### Inno Setup installer
+
+- [ ] Add `installer/rattlepop.iss` for Inno Setup 6.
+- [ ] Reuse project GUID `{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}` as the fixed `AppId`.
+- [ ] Set `AppMutex=Local\JamirBoop.rattlepop.SingleInstance`.
+- [ ] Set `PrivilegesRequired=lowest` and install to `{localappdata}\Programs\rattlepop`.
+- [ ] Configure product name, publisher, website, support URL, setup icon, uninstall icon, and modern wizard.
+- [ ] Use `LICENSE.txt` as the installer license page.
+- [ ] Defer custom wizard BMP artwork.
+- [ ] Check .NET Framework release value `>= 461808`; show the official prerequisite link if missing.
+- [ ] Detect legacy ClickOnce only when the uninstall command is ClickOnce/`dfshim` and product/publisher data match the known AngryMouse entry.
+- [ ] Test migration against the actual historical `2.12.1.0` ClickOnce manifest.
+- [ ] Never uninstall based only on a display-name substring.
+- [ ] Include `rattlepop.exe`, `Gma.System.MouseKeyHook.dll`, config, original cursor resources, `LICENSE.txt`, and `THIRD-PARTY-NOTICES.txt`.
+- [ ] Offer Start Menu, desktop shortcut, and Run at startup options.
+- [ ] Reuse the same HKCU startup value as the application.
+- [ ] Preserve user data by default during uninstall.
+- [ ] Offer optional data removal after best-effort `--deactivate-and-exit`.
+- [ ] Report failed deactivation but never block uninstall.
+
+### CI
+
+- [ ] Add one Windows CI workflow for restore, Release build, and self-checks on pushes and pull requests.
+- [ ] On version tags, build the unsigned installer and checksum as private workflow artifacts.
+- [ ] Keep provider IDs configurable at build time if needed, but never add a Lemon Squeezy account API secret to the executable or repository.
+
+### Phase 4 exit criteria
+
+- [ ] A clean Windows build machine produces the same complete installer with one command.
+- [ ] Fresh install, upgrade, ClickOnce migration, uninstall, shortcuts, startup option, and Apps & Features behavior pass.
+- [ ] Installer payload contains no Debug files, stale executables, certificates, or undeclared dependency.
+
+---
+
+## Phase 5 — Store, website, support, and legal pages
+
+### Lemon Squeezy production configuration
+
+- [ ] Create `rattlepop Pro` as a one-time `$10` product.
+- [ ] Enable license generation with three activations and no expiration.
+- [ ] Configure `LAUNCH50` for 50% off with an end date exactly 30 days after launch.
+- [ ] Create student codes individually: 60% off, single use, seven-day expiry.
+- [ ] Accept an institution-issued address or current enrollment proof; do not require `.edu` globally.
+- [ ] Delete student proof after issuing or refusing a code.
+- [ ] Configure receipt email with key, Windows download, SmartScreen instructions, support, EULA, privacy, and refund links.
+- [ ] Configure `/thanks` as the post-purchase redirect.
+- [ ] Enable Lemon Squeezy's native Meta Pixel integration.
+- [ ] Confirm exactly one Purchase event occurs after a successful hosted checkout.
+
+### Website
+
+- [ ] Deploy a static Cloudflare Pages site on the product domain.
+- [ ] Add hero/demo video, Windows requirement, benefits, differentiators, price, trial download, and checkout.
+- [ ] Position rattlepop against PowerToys without attacking or misrepresenting it.
+- [ ] Use truthful pricing: `Introductory price $5 through DATE; regular price $10`.
+- [ ] Do not show a struck-through former price before genuine regular-price sales exist.
+- [ ] Add the unsigned SmartScreen walkthrough and explain that each release may warn again.
+- [ ] On mobile, state clearly that installation requires a Windows PC.
+- [ ] Add student instructions, support address, privacy, EULA, and refund links.
+- [ ] Host `version.json` and the fixed download page/path.
+- [ ] Keep `/thanks` informational; do not fire a Purchase event there.
+
+### Support
+
+- [ ] Configure `support@<domain>` through Cloudflare Email Routing.
+- [ ] Prepare short responses for activation limits, lost seats, offline update validation, SmartScreen, refunds, and student verification.
+- [ ] Define a manual process for resetting a stranded activation instance.
+
+### Legal documents
+
+- [ ] EULA: non-transferable use on three installations, proprietary ownership, applicable-law exception, warranty/liability limits, termination, and governing-law review.
+- [ ] Define lifetime updates as every future rattlepop version actually released, without an obligation to continue development indefinitely.
+- [ ] Privacy: document license key, random installation ID, Lemon Squeezy, Cloudflare logs/email, Meta Pixel/cookies, support, student proof, retention, processors, transfers, rights, and contact details.
+- [ ] Consent-gate landing-page Meta tracking where required.
+- [ ] Refund policy: 14 days, no questions asked, plus instructions for requesting a refund.
+- [ ] Do not claim Lemon Squeezy absorbs chargebacks; account for dispute deductions and fees.
+- [ ] Complete legal review before enabling production checkout.
+
+### Phase 5 exit criteria
+
+- [ ] A real low-value production purchase delivers the correct key and receipt.
+- [ ] Checkout, activation, download, support, refund, and tracking flows work end to end.
+- [ ] Legal pages accurately describe every production data flow.
+
+---
+
+## Phase 6 — Verification and private beta
+
+### Automated and self-check coverage
+
+- [ ] Add a small runnable licensing self-check following the application's existing Debug self-check pattern.
+- [ ] Cover fresh trial, expiry, earliest first-run selection, monotonic clock handling, active license, and deactivation.
+- [ ] Add an update self-check for newer, equal, older, and malformed versions.
+- [ ] Keep checks framework-free unless their limits become measurable.
+
+### Licensing tests
+
+- [ ] Backdate JSON and HKCU by eight days; verify all activation gestures are blocked.
+- [ ] Reset only JSON; verify the registry copy keeps the trial expired.
+- [ ] Move the system clock backward; verify the trial does not extend.
+- [ ] Activate a test key and verify one instance appears in Lemon Squeezy.
+- [ ] Activate three installations and verify the fourth fails clearly.
+- [ ] Restart repeatedly and stay offline for 30+ days; verify the activated build remains usable and sends no validation request.
+- [ ] Refund/revoke the test order, select Download, and verify the update is denied while the installed build remains usable.
+- [ ] Deactivate in-app and verify the seat becomes available.
+
+### Update tests
+
+- [ ] Higher `version.json` produces one notification and Settings status.
+- [ ] Equal/older version produces no notification.
+- [ ] Malformed JSON, 404, TLS failure, timeout, and offline state produce no dialog or crash.
+- [ ] Confirm the JSON cannot redirect to a different domain.
+
+### Installer tests
+
+- [ ] Clean Windows 10 VM: install without UAC and verify icons and Apps & Features.
+- [ ] Clean Windows 11 VM: repeat fresh-install verification.
+- [ ] Upgrade 3.0.0 to a test 3.0.1 build; verify one Apps & Features entry, preserved license, and preserved settings.
+- [ ] Install historical ClickOnce 2.12.1; verify the new installer offers only the known legacy removal.
+- [ ] Uninstall online; verify best-effort seat release.
+- [ ] Uninstall offline; verify removal continues and retained data permits a later retry.
+- [ ] Test optional full data removal separately.
+
+### Website and checkout tests
+
+- [ ] Test desktop and mobile layouts, keyboard navigation, visible focus, contrast, and captions/text alternative for the demo.
+- [ ] Visit `/thanks` directly; verify no Purchase event.
+- [ ] Complete one hosted checkout; verify exactly one Purchase event.
+- [ ] Verify Pixel consent behavior in applicable regions.
+- [ ] Verify all policy, support, download, and checkout links.
+
+### Private beta
+
+- [ ] Recruit five to ten Windows users matching or adjacent to the first audience.
+- [ ] Observe install, SmartScreen, first run, trial, activation, and cursor discovery without coaching.
+- [ ] Record only actionable friction and support questions; do not add in-app telemetry.
+- [ ] Fix release-blocking defects and repeat affected tests.
+
+### Phase 6 exit criteria
+
+- [ ] All automated checks and manual release scenarios pass.
+- [ ] No beta user is blocked by an unexplained installer, trial, activation, or update state.
+- [ ] Final installer checksum and payload audit are recorded.
+
+---
+
+## Phase 7 — Organic launch and paid marketing
+
+### Creative and positioning
+
+- [ ] Record one 6-9 second vertical demo with a visible first-second problem and immediate cursor-growth payoff.
+- [ ] Produce three to five variants using different desktop contexts and hook text.
+- [ ] Use universal-annoyance language such as `Lost your mouse pointer again? Shake it. It grows.`
+- [ ] Never imply knowledge of eyesight, disability, health, or age-related impairment.
+- [ ] Highlight custom cursor roles, packs, hotkeys, themes, per-monitor DPI, and focused lightweight use.
+- [ ] Reuse the demo on the landing page and suitable organic channels.
+
+### Organic launch
+
+- [ ] Publish the product page, installer, checkout, and support flow before promotion.
+- [ ] Check each community's current self-promotion rules before posting.
+- [ ] Launch organically through suitable Windows/software communities and short-video platforms.
+- [ ] Record installs, purchases, refunds, support volume, and recurring SmartScreen complaints.
+- [ ] Do not start paid advertising until organic buyers complete the full flow successfully.
+
+### First Meta test
+
+- [ ] Configure one United States campaign, ages 45-70, all genders.
+- [ ] Use manual desktop-only placements because the product is Windows-only.
+- [ ] Use broad targeting without health, disability, or eyesight interests/copy.
+- [ ] Use the Sales objective and Lemon Squeezy Purchase event.
+- [ ] Create one ad set with three to five creatives.
+- [ ] Set `$10/day` and a hard `$100` total cap.
+- [ ] Stop after `$50` without a purchase.
+- [ ] Do not scale until at least ten non-refunded purchases produce blended CPA `<= $3`.
+- [ ] If the launch price cannot support acquisition, stop ads and inspect measured funnel friction.
+- [ ] End the launch discount on schedule; retest at $10 only after correcting a demonstrated bottleneck.
+
+### Phase 7 exit criteria
+
+- [ ] Organic customers can purchase, install, activate, and obtain support without manual rescue.
+- [ ] Paid-test spend and outcome are recorded, including CPA and refunds.
+- [ ] A written go/stop decision is made before any additional ad spend.
+
+---
+
+## Phase 8 — Ongoing release operations
+
+- [ ] Before each release, update assembly version and release notes once.
+- [ ] Run the clean build, automated checks, installer matrix, payload audit, and checksum generation.
+- [ ] Upload installer and `version.json` only after verification.
+- [ ] Verify the live download and update-entitlement flow from a clean machine.
+- [ ] Keep encrypted periodic exports of Lemon Squeezy orders, licenses, and customer records needed for provider continuity.
+- [ ] Review refunds, chargebacks, support load, activation resets, conversion, and SmartScreen complaints monthly.
+- [ ] Review dependencies and third-party notices before every dependency upgrade.
+- [ ] Reassess code signing or Microsoft Store distribution only when measured unsigned-install drop-off justifies the cost and operational work.
+- [ ] If Lemon Squeezy migration becomes necessary, plan customer entitlement migration and communication; do not treat it as only a source-file replacement.
+
+---
+
+## Key operating assumptions
+
+- Existing activated builds remain usable indefinitely, including after provider failure or refund; revocation affects official future updates only.
+- The official update-link check is a customer entitlement check, not strong DRM. A copied download URL is accepted as a limitation.
+- The application contains no analytics or telemetry SDK.
+- Website and checkout data flows are still personal-data processing and must remain disclosed.
+- English is the only launch language. Localization follows demonstrated demand.
+- The source repository remains private.
+- No public legacy binary, public issue repository, backend, auto-updater, custom licensing framework, or custom installer artwork is part of 3.0.
+- Unsigned SmartScreen warnings may recur for every release and may be unavoidable on restricted systems.
+
+## Current official references
+
+- Lemon Squeezy supported countries: <https://docs.lemonsqueezy.com/help/getting-started/supported-countries>
+- Lemon Squeezy payouts: <https://docs.lemonsqueezy.com/help/getting-started/getting-paid>
+- Lemon Squeezy fees: <https://docs.lemonsqueezy.com/help/getting-started/fees>
+- Lemon Squeezy License API: <https://docs.lemonsqueezy.com/api/license-api>
+- Lemon Squeezy license verification guidance: <https://docs.lemonsqueezy.com/guides/tutorials/license-keys>
+- Lemon Squeezy Meta analytics: <https://docs.lemonsqueezy.com/help/online-store/analytics>
+- Lemon Squeezy refunds and chargebacks: <https://docs.lemonsqueezy.com/help/payments/refunds-chargebacks>
+- Lemon Squeezy 2026 platform update: <https://www.lemonsqueezy.com/blog/2026-update>
+- Microsoft .NET TLS guidance: <https://learn.microsoft.com/en-us/dotnet/framework/network-programming/tls>
+- Microsoft SmartScreen reputation: <https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation>
+- Microsoft Artifact Signing eligibility: <https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart>
+- Microsoft PowerToys Mouse Utilities: <https://learn.microsoft.com/en-us/windows/powertoys/mouse-utilities>
+- Microsoft .NET Framework version detection: <https://learn.microsoft.com/en-us/dotnet/framework/install/versions-and-dependencies>
+- Inno Setup `AppId`: <https://jrsoftware.org/ishelp/topic_setup_appid.htm>
+- Inno Setup `AppMutex`: <https://jrsoftware.org/ishelp/topic_setup_appmutex.htm>
+- Peru personal-data regulation: <https://www.gob.pe/institucion/anpd/campañas/128319-nuevo-reglamento-de-proteccion-de-datos-personales>
+- Meta audience/device targeting: <https://www.facebook.com/help/157306091096340>
