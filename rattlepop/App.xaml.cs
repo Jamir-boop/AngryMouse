@@ -149,6 +149,7 @@ namespace rattlepop
             var firstRun = UpgradeSettingsAndDetectFirstRun();
             RunTuned3001DefaultsSelfCheck();
             UpdateCheck.RunDebugSelfCheck();
+            CursorCollectionManager.RunDebugSelfCheck();
             AppTheme.Initialize();
 
             _debug = HasFlag(e.Args, "-d", "--debug");

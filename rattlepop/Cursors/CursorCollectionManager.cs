@@ -1,6 +1,7 @@
 using rattlepop.Util;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
@@ -22,8 +23,6 @@ namespace rattlepop.Cursors
         private const string PackageSettingsFileName = "settings.xml";
         private const string PackageCollectionsRoot = "CursorCollections";
         private const string PackageVersion = "2.12.2";
-        private const string LegacyAdwaitaCollectionName = "Adwaita";
-        private const string YellowAdwaitaCollectionName = "Adwaita Yellow";
         private const int MaxPackageEntries = 1024;
         private const long MaxPackageEntryBytes = 64L * 1024 * 1024;
         private const long MaxPackageTotalBytes = 256L * 1024 * 1024;
@@ -136,8 +135,6 @@ namespace rattlepop.Cursors
             }
 
             Directory.CreateDirectory(GetUserCollectionsRoot());
-            MigrateLegacyAdwaitaCollection();
-
             foreach (var bundledCollectionPath in Directory.GetDirectories(bundledRoot).OrderBy(Path.GetFileName))
             {
                 var collectionName = Path.GetFileName(bundledCollectionPath);
@@ -162,7 +159,7 @@ namespace rattlepop.Cursors
                     Directory.GetFiles(targetPath, "*.png", SearchOption.TopDirectoryOnly).Length > 0 &&
                     BundledCollectionDiffers(targetPath, sourceFiles))
                 {
-                    BackupAndReplaceBundledCollection(collectionName, targetPath, sourceFiles);
+                    ReplaceBundledCollection(targetPath, sourceFiles);
                 }
 
                 Directory.CreateDirectory(targetPath);
@@ -176,6 +173,13 @@ namespace rattlepop.Cursors
                     }
                 }
 
+                var bundledRoleSettingsPath = Path.Combine(bundledCollectionPath, RoleSettingsFileName);
+                var targetRoleSettingsPath = GetRoleSettingsPath(collectionName);
+                if (File.Exists(bundledRoleSettingsPath) && !File.Exists(targetRoleSettingsPath))
+                {
+                    File.Copy(bundledRoleSettingsPath, targetRoleSettingsPath);
+                }
+
                 var assignmentsPath = GetAssignmentsPath(collectionName);
                 if (!File.Exists(assignmentsPath) || LoadAssignments(collectionName).Count == 0)
                 {
@@ -184,53 +188,11 @@ namespace rattlepop.Cursors
             }
         }
 
-        private static void MigrateLegacyAdwaitaCollection()
-        {
-            var legacyPath = GetCollectionPath(LegacyAdwaitaCollectionName);
-            var yellowPath = GetCollectionPath(YellowAdwaitaCollectionName);
-            try
-            {
-                if (Directory.Exists(legacyPath))
-                {
-                    if (Directory.Exists(yellowPath))
-                    {
-                        var backupName = GetAvailableCollectionName(YellowAdwaitaCollectionName + " Backup");
-                        Directory.Move(legacyPath, GetCollectionPath(backupName));
-                        DebugLog.Write("Legacy Adwaita collection preserved as " + backupName + ".");
-                    }
-                    else
-                    {
-                        Directory.Move(legacyPath, yellowPath);
-                        DebugLog.Write("Legacy Adwaita collection renamed to " + YellowAdwaitaCollectionName + ".");
-                    }
-                }
-            }
-            catch (Exception ex) when (
-                ex is IOException ||
-                ex is UnauthorizedAccessException ||
-                ex is ArgumentException ||
-                ex is NotSupportedException)
-            {
-                DebugLog.WriteException("Legacy Adwaita collection rename failed", ex);
-            }
-
-            var settings = Properties.Settings.Default;
-            if (string.Equals(settings.CursorCollectionName, LegacyAdwaitaCollectionName, StringComparison.OrdinalIgnoreCase))
-            {
-                settings.CursorCollectionName = YellowAdwaitaCollectionName;
-                TrySaveSettings("Legacy Adwaita selection migration failed");
-            }
-        }
-
         private static bool BundledCollectionDiffers(string targetPath, IEnumerable<string> sourceFiles)
         {
             var sources = sourceFiles.ToArray();
             var targets = Directory.GetFiles(targetPath, "*.png", SearchOption.TopDirectoryOnly)
                 .ToDictionary(Path.GetFileName, StringComparer.OrdinalIgnoreCase);
-            if (sources.Length != targets.Count)
-            {
-                return true;
-            }
 
             foreach (var sourcePath in sources)
             {
@@ -246,44 +208,75 @@ namespace rattlepop.Cursors
             return false;
         }
 
-        private static void BackupAndReplaceBundledCollection(
-            string collectionName,
+        private static void ReplaceBundledCollection(
             string targetPath,
             IEnumerable<string> sourceFiles)
         {
-            var replacementPath = Path.Combine(
-                GetUserCollectionsRoot(),
-                ".bundled-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(replacementPath);
-            try
+            foreach (var sourceFile in sourceFiles)
             {
-                foreach (var sourceFile in sourceFiles)
-                {
-                    File.Copy(sourceFile, Path.Combine(replacementPath, Path.GetFileName(sourceFile)));
-                }
-
-                var backupName = GetAvailableCollectionName(collectionName + " Backup");
-                var backupPath = GetCollectionPath(backupName);
-                Directory.Move(targetPath, backupPath);
+                var targetFile = Path.Combine(targetPath, Path.GetFileName(sourceFile));
+                var temporaryFile = targetFile + ".tmp-" + Guid.NewGuid().ToString("N");
                 try
                 {
-                    Directory.Move(replacementPath, targetPath);
-                }
-                catch
-                {
-                    if (!Directory.Exists(targetPath) && Directory.Exists(backupPath))
+                    File.Copy(sourceFile, temporaryFile);
+                    if (File.Exists(targetFile))
                     {
-                        Directory.Move(backupPath, targetPath);
+                        File.Replace(temporaryFile, targetFile, null);
                     }
+                    else
+                    {
+                        File.Move(temporaryFile, targetFile);
+                    }
+                }
+                finally
+                {
+                    if (File.Exists(temporaryFile))
+                    {
+                        File.Delete(temporaryFile);
+                    }
+                }
+            }
 
-                    throw;
+            DebugLog.Write("Bundled cursor collection refreshed.");
+        }
+
+        [Conditional("DEBUG")]
+        internal static void RunDebugSelfCheck()
+        {
+            var root = Path.Combine(Path.GetTempPath(), "rattlepop-cursor-refresh-" + Guid.NewGuid().ToString("N"));
+            var sourcePath = Path.Combine(root, "source");
+            var targetPath = Path.Combine(root, "target");
+            Directory.CreateDirectory(sourcePath);
+            Directory.CreateDirectory(targetPath);
+
+            try
+            {
+                File.WriteAllText(Path.Combine(sourcePath, "arrow.png"), "new");
+                File.WriteAllText(Path.Combine(targetPath, "arrow.png"), "old");
+                File.WriteAllText(Path.Combine(targetPath, "custom.png"), "custom");
+                File.WriteAllText(Path.Combine(targetPath, AssignmentFileName), "assignments");
+                File.WriteAllText(Path.Combine(targetPath, RoleSettingsFileName), "settings");
+
+                var sourceFiles = Directory.GetFiles(sourcePath, "*.png");
+                if (!BundledCollectionDiffers(targetPath, sourceFiles))
+                {
+                    throw new InvalidOperationException("Cursor refresh self-check did not detect changed bundled art.");
                 }
 
-                DebugLog.Write("Bundled cursor collection refreshed; previous files backed up as " + backupName + ".");
+                ReplaceBundledCollection(targetPath, sourceFiles);
+                if (File.ReadAllText(Path.Combine(targetPath, "arrow.png")) != "new" ||
+                    File.ReadAllText(Path.Combine(targetPath, "custom.png")) != "custom" ||
+                    File.ReadAllText(Path.Combine(targetPath, AssignmentFileName)) != "assignments" ||
+                    File.ReadAllText(Path.Combine(targetPath, RoleSettingsFileName)) != "settings" ||
+                    Directory.GetFiles(targetPath, "*.tmp-*", SearchOption.TopDirectoryOnly).Length != 0 ||
+                    BundledCollectionDiffers(targetPath, sourceFiles))
+                {
+                    throw new InvalidOperationException("Cursor refresh self-check failed to preserve user files.");
+                }
             }
             finally
             {
-                TryDeleteDirectory(replacementPath, "Bundled collection staging cleanup failed");
+                TryDeleteDirectory(root, "Cursor refresh self-check cleanup failed");
             }
         }
 
@@ -520,11 +513,6 @@ namespace rattlepop.Cursors
                             }
                         }
                     }
-                }
-
-                if (!result.CollectionNameMap.ContainsKey(LegacyAdwaitaCollectionName))
-                {
-                    result.CollectionNameMap[LegacyAdwaitaCollectionName] = YellowAdwaitaCollectionName;
                 }
 
                 roleSettingsSnapshots = CaptureImportedRoleSettings(settingsDocument, result.CollectionNameMap);
