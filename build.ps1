@@ -3,7 +3,9 @@ param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Release",
 
-    [switch]$SkipInstaller
+    [switch]$SkipInstaller,
+
+    [switch]$AllowUnconfiguredLicensing
 )
 
 $ErrorActionPreference = "Stop"
@@ -34,6 +36,25 @@ if ($SkipInstaller) {
 
 if ($Configuration -ne "Release") {
     throw "The installer can only be built from the Release configuration."
+}
+
+$licenseServicePath = Join-Path $PSScriptRoot "rattlepop\Licensing\LicenseService.cs"
+$licenseSource = Get-Content -LiteralPath $licenseServicePath -Raw
+$requiredProviderIds = @("ExpectedStoreId", "ExpectedProductId", "ExpectedVariantId")
+$licensingConfigured = $true
+foreach ($providerId in $requiredProviderIds) {
+    if ($licenseSource -notmatch "private\s+const\s+long\s+$providerId\s*=\s*[1-9]\d*\s*;") {
+        $licensingConfigured = $false
+        break
+    }
+}
+
+if (-not $licensingConfigured) {
+    if (-not $AllowUnconfiguredLicensing) {
+        throw "Release installer blocked: configure the Lemon Squeezy store, product, and variant IDs first. Use -AllowUnconfiguredLicensing only for local installer testing."
+    }
+
+    Write-Warning "Building a local test installer with unconfigured licensing. Do not publish this build."
 }
 
 $executable = Join-Path $PSScriptRoot "rattlepop\bin\Release\rattlepop.exe"

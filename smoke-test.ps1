@@ -33,6 +33,10 @@ $installerScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot "installer\
 if ($installerScript -notmatch 'RMDir /r "\$INSTDIR\\Resources\\CursorCollections"') {
     throw "Installer does not remove stale bundled collections before an upgrade."
 }
+if ($installerScript -notmatch '\$0 != 0' -or
+    $installerScript -notmatch 'License deactivation failed with exit code \$0') {
+    throw "Installer does not report every nonzero license-deactivation exit code."
+}
 
 $executable = Join-Path $PSScriptRoot "rattlepop\bin\Debug\rattlepop.exe"
 $process = Start-Process $executable -ArgumentList "--autostart" -WindowStyle Hidden -PassThru
@@ -40,6 +44,12 @@ try {
     Start-Sleep -Milliseconds 1000
     if ($process.HasExited) {
         throw "rattlepop exited during startup."
+    }
+
+    $settingsSignal = Start-Process $executable -WindowStyle Hidden -Wait -PassThru
+    Start-Sleep -Milliseconds 500
+    if ($settingsSignal.ExitCode -ne 0 -or $process.HasExited) {
+        throw "The settings window handoff failed."
     }
 
     $shutdown = Start-Process $executable -ArgumentList "--shutdown" -WindowStyle Hidden -Wait -PassThru
@@ -54,4 +64,4 @@ finally {
     }
 }
 
-Write-Host "Smoke test passed: cursor refresh, clean bundle, and upgrade shutdown handoff."
+Write-Host "Smoke test passed: licensing self-checks, cursor refresh, clean bundle, and upgrade shutdown handoff."

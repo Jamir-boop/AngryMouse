@@ -4,7 +4,7 @@ Unicode true
 !include "MUI2.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "3.0.3"
+  !define APP_VERSION "3.1.0"
 !endif
 
 !define APP_NAME "rattlepop"
@@ -176,6 +176,13 @@ SectionEnd
 Section "Uninstall"
   IfFileExists "$INSTDIR\rattlepop.exe" 0 uninstall_app_closed
   ExecWait '"$INSTDIR\rattlepop.exe" --shutdown'
+  ClearErrors
+  ExecWait '"$INSTDIR\rattlepop.exe" --deactivate-and-exit' $0
+  ${If} ${Errors}
+    DetailPrint "License deactivation could not be started; local activation was retained."
+  ${ElseIf} $0 != 0
+    DetailPrint "License deactivation failed with exit code $0; local activation was retained."
+  ${EndIf}
 
 uninstall_app_closed:
   Delete "$SMPROGRAMS\rattlepop.lnk"
