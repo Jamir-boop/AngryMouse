@@ -3,13 +3,13 @@
   <Profiles />
   <Settings>
     <Setting Name="CursorSize" Type="System.Double" Scope="User">
-      <Value Profile="(Default)">6</Value>
+      <Value Profile="(Default)">8</Value>
     </Setting>
     <Setting Name="CursorAnimationLength" Type="System.Int32" Scope="User">
-      <Value Profile="(Default)">300</Value>
+      <Value Profile="(Default)">150</Value>
     </Setting>
     <Setting Name="CursorVisibleDuration" Type="System.Int32" Scope="User">
-      <Value Profile="(Default)">800</Value>
+      <Value Profile="(Default)">1000</Value>
     </Setting>
     <Setting Name="ShakeActivationEnabled" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
@@ -36,10 +36,10 @@
       <Value Profile="(Default)">False</Value>
     </Setting>
     <Setting Name="CursorSourceMode" Type="System.String" Scope="User">
-      <Value Profile="(Default)">System</Value>
+      <Value Profile="(Default)">Collection</Value>
     </Setting>
     <Setting Name="CursorCollectionName" Type="System.String" Scope="User">
-      <Value Profile="(Default)">Adwaita</Value>
+      <Value Profile="(Default)">Standard</Value>
     </Setting>
     <Setting Name="ThemeMode" Type="System.String" Scope="User">
       <Value Profile="(Default)">Dark</Value>
@@ -60,13 +60,28 @@
       <Value Profile="(Default)" />
     </Setting>
     <Setting Name="ShakeTrackingInterval" Type="System.Int32" Scope="User">
-      <Value Profile="(Default)">500</Value>
+      <Value Profile="(Default)">200</Value>
     </Setting>
     <Setting Name="ShakeMinimumSpeed" Type="System.Double" Scope="User">
-      <Value Profile="(Default)">1</Value>
+      <Value Profile="(Default)">0.5</Value>
     </Setting>
     <Setting Name="ShakeMinimumTurns" Type="System.Int32" Scope="User">
-      <Value Profile="(Default)">4</Value>
+      <Value Profile="(Default)">2</Value>
+    </Setting>
+    <Setting Name="Tuned3001DefaultsApplied" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="SettingsUpgradeRequired" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">True</Value>
+    </Setting>
+    <Setting Name="HasRunBefore" Type="System.Boolean" Scope="User">
+      <Value Profile="(Default)">False</Value>
+    </Setting>
+    <Setting Name="LastUpdateCheckUtc" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="LastNotifiedVersion" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
     </Setting>
   </Settings>
 </SettingsFile>

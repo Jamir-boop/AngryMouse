@@ -1,8 +1,8 @@
 # rattlepop Commercial Launch Plan
 
-Last updated: 2026-07-31  
-Target release: rattlepop 3.0  
-Current status: repository hygiene in progress; Phase 0 deferred by product decision
+Last updated: 2026-08-04
+Target release: rattlepop 3.0.1
+Current status: baseline committed; cursor wiring, updater, installer, and tuned defaults implemented; Phase 0 deferred by product decision
 
 ## How to use this file
 
@@ -74,7 +74,7 @@ These tasks block public sale, not product implementation.
 - [x] Add original Standard and Standard Black collections covering all 14 cursor roles.
 - [ ] Retain a dated authorship/provenance record for the editable source art.
 - [ ] Record the ownership or redistribution terms for the retained Adwaita collection.
-- [ ] Set Standard as the fresh-install default while preserving existing Adwaita selections.
+- [x] Set Standard as the fresh-install default while preserving existing Adwaita selections.
 - [ ] Confirm the final release contains no unverified asset.
 
 ### Legal review gate
@@ -110,17 +110,17 @@ These tasks block public sale, not product implementation.
 - [x] Remove the Mage signing targets and machine-specific certificate requirement.
 - [x] Correct `app.manifest` identity from `MyApplication.app` to `rattlepop`.
 - [x] Remove the README's detached-fork statement.
-- [x] Replace source-facing AngryMouse product names with rattlepop.
-- [x] Search for `AngryMouse`, `Longi94`, and `Long Tran`; review every source occurrence instead of deleting required attribution blindly.
+- [x] Replace source-facing legacy product names with rattlepop.
+- [x] Search for stale legacy product and author names; review every source occurrence instead of deleting required attribution blindly.
 - [ ] Replace the dead About/GitHub action with a Website action.
 
 ### Versioning and settings migration
 
-- [x] Set assembly, file, and product version to `3.0.0.0` / `3.0.0`.
+- [x] Set assembly, file, and product version to `3.0.1.0` / `3.0.1`.
 - [ ] Rename the cursor package constant to `CursorPackageFormatVersion`.
 - [ ] Keep the cursor package format at `2.12.2` unless its archive schema changes.
-- [ ] Add first-run `Properties.Settings.Default.Upgrade()` handling so user preferences survive application upgrades.
-- [ ] Ensure the upgrade marker resets correctly after each version migration.
+- [x] Add first-run `Properties.Settings.Default.Upgrade()` handling so user preferences survive application upgrades.
+- [x] Ensure the upgrade marker resets correctly after each version migration.
 
 ### Legal and dependency files
 
@@ -134,7 +134,7 @@ These tasks block public sale, not product implementation.
 
 - [x] A clean restore and Release build work without ClickOnce, Mage, or a local certificate.
 - [ ] The distributable source and resources contain no stale product identity, and every retained asset has recorded provenance.
-- [ ] The sanitized project has a private version-control checkpoint.
+- [x] The sanitized project has a private version-control checkpoint (`7e09efc`).
 
 ---
 
@@ -211,10 +211,10 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 
 ### Static update service
 
-- [ ] Add `UpdateCheck` using a fixed HTTPS URL on the product domain.
-- [ ] Check in the background at startup without blocking application initialization.
-- [ ] Check at most once every 24 hours.
-- [ ] Leave `ServicePointManager.SecurityProtocol` unset so .NET uses operating-system TLS defaults.
+- [x] Add `UpdateCheck` using a fixed HTTPS URL on the product domain.
+- [x] Check in the background at startup without blocking application initialization.
+- [x] Check at most once every 24 hours.
+- [x] Leave `ServicePointManager.SecurityProtocol` unset so .NET uses operating-system TLS defaults.
 - [ ] Use this public schema:
 
 ```json
@@ -224,10 +224,10 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 }
 ```
 
-- [ ] Compile the download domain/path into the application; do not accept a remote arbitrary download URL.
-- [ ] Compare with the executing assembly version.
-- [ ] For a newer version, show one tray balloon and an update row in Settings.
-- [ ] For equal, older, malformed, 404, timeout, or offline results, show no error dialog and write diagnostics only.
+- [x] Compile the download domain/path into the application; do not accept a remote arbitrary download URL.
+- [x] Compare with the executing assembly version.
+- [x] For a newer version, show one tray balloon and a persistent tray-menu download action.
+- [x] For equal, older, malformed, 404, timeout, or offline results, show no automatic error dialog and write diagnostics only.
 
 ### Update entitlement behavior
 
@@ -250,30 +250,30 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 
 ### Reproducible build
 
-- [ ] Add `build.ps1` that performs NuGet restore, Release MSBuild, self-check execution, and Inno compilation.
-- [ ] Read the product version from the built executable for installer metadata and filenames.
-- [ ] Generate `dist/rattlepop-setup-<version>.exe`.
-- [ ] Generate a SHA-256 checksum beside the installer.
-- [ ] Generate the deployable `version.json` from the same assembly version.
-- [ ] Fail the build if assembly, installer, and update metadata disagree.
+- [x] Add `build.ps1` that performs NuGet restore, Release MSBuild, and NSIS compilation.
+- [x] Read the product version from the built executable for installer metadata and filenames.
+- [x] Generate `dist/rattlepop-setup-<version>.exe`.
+- [x] Generate a SHA-256 checksum beside the installer.
+- [x] Generate the deployable `version.json` from the same assembly version.
+- [x] Derive assembly, installer, and update metadata from that single version value.
 
-### Inno Setup installer
+### NSIS installer
 
-- [ ] Add `installer/rattlepop.iss` for Inno Setup 6.
-- [ ] Reuse project GUID `{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}` as the fixed `AppId`.
-- [ ] Set `AppMutex=Local\JamirBoop.rattlepop.SingleInstance`.
-- [ ] Set `PrivilegesRequired=lowest` and install to `{localappdata}\Programs\rattlepop`.
-- [ ] Configure product name, publisher, website, support URL, setup icon, uninstall icon, and modern wizard.
-- [ ] Use `LICENSE.txt` as the installer license page.
-- [ ] Defer custom wizard BMP artwork.
-- [ ] Check .NET Framework release value `>= 461808`; show the official prerequisite link if missing.
-- [ ] Detect legacy ClickOnce only when the uninstall command is ClickOnce/`dfshim` and product/publisher data match the known AngryMouse entry.
+- [x] Add `installer/rattlepop.nsi` for commercially usable NSIS 3.
+- [x] Reuse project GUID `{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}` as the fixed Apps & Features key.
+- [x] Add `rattlepop.exe --shutdown` so upgrades close the existing tray process cleanly and wait for exit.
+- [x] Use `RequestExecutionLevel user` and install to `$LOCALAPPDATA\Programs\rattlepop`.
+- [x] Configure product name, publisher, website, support URL, setup icon, uninstall icon, and version metadata.
+- [x] Use `LICENSE.txt` as the installer license page.
+- [x] Defer custom wizard bitmap artwork.
+- [x] Check .NET Framework release value `>= 461808`; show the official prerequisite link if missing.
+- [x] Detect legacy ClickOnce only when the exact uninstall key, `dfshim` command shape, and public-key token match the known historical entry.
 - [ ] Test migration against the actual historical `2.12.1.0` ClickOnce manifest.
-- [ ] Never uninstall based only on a display-name substring.
-- [ ] Include `rattlepop.exe`, `Gma.System.MouseKeyHook.dll`, config, original cursor resources, `LICENSE.txt`, and `THIRD-PARTY-NOTICES.txt`.
-- [ ] Offer Start Menu, desktop shortcut, and Run at startup options.
-- [ ] Reuse the same HKCU startup value as the application.
-- [ ] Preserve user data by default during uninstall.
+- [x] Never uninstall based only on a display-name substring.
+- [x] Include `rattlepop.exe`, `Gma.System.MouseKeyHook.dll`, config, original cursor resources, `LICENSE.txt`, and `THIRD-PARTY-NOTICES.txt`.
+- [x] Offer Start Menu, desktop shortcut, and Run at startup options.
+- [x] Reuse the same HKCU startup value as the application.
+- [x] Preserve user data by default during uninstall.
 - [ ] Offer optional data removal after best-effort `--deactivate-and-exit`.
 - [ ] Report failed deactivation but never block uninstall.
 
@@ -349,7 +349,8 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 
 - [ ] Add a small runnable licensing self-check following the application's existing Debug self-check pattern.
 - [ ] Cover fresh trial, expiry, earliest first-run selection, monotonic clock handling, active license, and deactivation.
-- [ ] Add an update self-check for newer, equal, older, and malformed versions.
+- [x] Add an update self-check for newer, equal, older, and malformed versions.
+- [x] Add a smoke test for the live single-instance shutdown handoff used by upgrades.
 - [ ] Keep checks framework-free unless their limits become measurable.
 
 ### Licensing tests
@@ -374,7 +375,7 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 
 - [ ] Clean Windows 10 VM: install without UAC and verify icons and Apps & Features.
 - [ ] Clean Windows 11 VM: repeat fresh-install verification.
-- [ ] Upgrade 3.0.0 to a test 3.0.1 build; verify one Apps & Features entry, preserved license, and preserved settings.
+- [ ] Upgrade 3.0.0 to 3.0.1; verify one Apps & Features entry, preserved license and unrelated settings, plus the one-time tuned cursor defaults migration.
 - [ ] Install historical ClickOnce 2.12.1; verify the new installer offers only the known legacy removal.
 - [ ] Uninstall online; verify best-effort seat release.
 - [ ] Uninstall offline; verify removal continues and retained data permits a later retry.
@@ -483,7 +484,7 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 - Microsoft Artifact Signing eligibility: <https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart>
 - Microsoft PowerToys Mouse Utilities: <https://learn.microsoft.com/en-us/windows/powertoys/mouse-utilities>
 - Microsoft .NET Framework version detection: <https://learn.microsoft.com/en-us/dotnet/framework/install/versions-and-dependencies>
-- Inno Setup `AppId`: <https://jrsoftware.org/ishelp/topic_setup_appid.htm>
-- Inno Setup `AppMutex`: <https://jrsoftware.org/ishelp/topic_setup_appmutex.htm>
+- NSIS license: <https://nsis.sourceforge.io/Docs/AppendixI.html>
+- NSIS users manual: <https://nsis.sourceforge.io/Docs/>
 - Peru personal-data regulation: <https://www.gob.pe/institucion/anpd/campañas/128319-nuevo-reglamento-de-proteccion-de-datos-personales>
 - Meta audience/device targeting: <https://www.facebook.com/help/157306091096340>

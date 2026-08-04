@@ -14,7 +14,7 @@ namespace rattlepop.Cursors
     {
         public const string CollectionMode = "Collection";
         public const string SystemMode = "System";
-        public const string BundledAdwaitaName = "Adwaita";
+        public const string DefaultCollectionName = "Standard";
 
         private const string AssignmentFileName = "assignments.txt";
         private const string RoleSettingsFileName = "cursor-settings.txt";
@@ -75,13 +75,17 @@ namespace rattlepop.Cursors
             if (string.IsNullOrWhiteSpace(settings.CursorCollectionName) ||
                 !IsCollectionUsable(settings.CursorCollectionName))
             {
-                settings.CursorCollectionName = BundledAdwaitaName;
+                settings.CursorCollectionName = DefaultCollectionName;
                 changed = true;
             }
 
             if (string.Equals(settings.CursorSourceMode, "Custom", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(settings.CursorSourceMode, "BuiltIn", StringComparison.OrdinalIgnoreCase) ||
                 string.IsNullOrWhiteSpace(settings.CursorSourceMode))
+            {
+                settings.CursorSourceMode = CollectionMode;
+                changed = true;
+            }
+            else if (string.Equals(settings.CursorSourceMode, "BuiltIn", StringComparison.OrdinalIgnoreCase))
             {
                 settings.CursorSourceMode = SystemMode;
                 changed = true;
@@ -105,18 +109,18 @@ namespace rattlepop.Cursors
                 return false;
             }
 
-            if (string.Equals(selectedCollectionName, BundledAdwaitaName, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(selectedCollectionName, DefaultCollectionName, StringComparison.OrdinalIgnoreCase))
             {
-                DebugLog.Write("Bundled cursor collection is missing or empty: " + BundledAdwaitaName);
+                DebugLog.Write("Bundled cursor collection is missing or empty: " + DefaultCollectionName);
                 return false;
             }
 
             missingCollectionName = string.IsNullOrWhiteSpace(selectedCollectionName)
                 ? "(none)"
                 : selectedCollectionName;
-            settings.CursorCollectionName = BundledAdwaitaName;
+            settings.CursorCollectionName = DefaultCollectionName;
             TrySaveSettings("Collection fallback settings save failed");
-            DebugLog.Write("Selected cursor collection missing or empty. Fallback to " + BundledAdwaitaName + ": " + missingCollectionName);
+            DebugLog.Write("Selected cursor collection missing or empty. Fallback to " + DefaultCollectionName + ": " + missingCollectionName);
             NotifyCollectionChanged();
             return true;
         }
@@ -341,7 +345,7 @@ namespace rattlepop.Cursors
                             foreach (var collectionPath in Directory.GetDirectories(root).OrderBy(Path.GetFileName))
                             {
                                 var collectionName = Path.GetFileName(collectionPath);
-                                if (string.Equals(collectionName, BundledAdwaitaName, StringComparison.OrdinalIgnoreCase))
+                                if (IsBundledCollection(collectionName))
                                 {
                                     continue;
                                 }
@@ -529,8 +533,7 @@ namespace rattlepop.Cursors
 
         public static bool CanRemoveCollection(string collectionName)
         {
-            if (string.IsNullOrWhiteSpace(collectionName) ||
-                string.Equals(collectionName, BundledAdwaitaName, StringComparison.OrdinalIgnoreCase))
+            if (string.IsNullOrWhiteSpace(collectionName) || IsBundledCollection(collectionName))
             {
                 return false;
             }
@@ -552,7 +555,7 @@ namespace rattlepop.Cursors
             var settings = Properties.Settings.Default;
             if (string.Equals(settings.CursorCollectionName, collectionName, StringComparison.OrdinalIgnoreCase))
             {
-                settings.CursorCollectionName = BundledAdwaitaName;
+                settings.CursorCollectionName = DefaultCollectionName;
                 TrySaveSettings("Removed collection settings save failed");
             }
 
@@ -818,7 +821,7 @@ namespace rattlepop.Cursors
                 return selectedArrowPath;
             }
 
-            return GetBundledAdwaitaArrowPath();
+            return GetBundledCollectionFilePath(DefaultCollectionName, "arrow.png");
         }
 
         public static CursorRoleDefinition GetRole(string roleKey)
@@ -830,15 +833,10 @@ namespace rattlepop.Cursors
         public static string GetCollectionPath(string collectionName)
         {
             var safeName = string.IsNullOrWhiteSpace(collectionName)
-                ? BundledAdwaitaName
+                ? DefaultCollectionName
                 : SanitizeCollectionName(collectionName);
 
             return Path.Combine(GetUserCollectionsRoot(), safeName);
-        }
-
-        public static string GetBundledAdwaitaArrowPath()
-        {
-            return Path.Combine(GetBundledCollectionsRoot(), BundledAdwaitaName, "arrow.png");
         }
 
         public static string GetBundledCollectionFilePath(string collectionName, string fileName)
@@ -846,9 +844,10 @@ namespace rattlepop.Cursors
             return Path.Combine(GetBundledCollectionsRoot(), SanitizeCollectionName(collectionName), Path.GetFileName(fileName));
         }
 
-        public static string GetBundledRenderedPngPath(string pngFileName)
+        private static bool IsBundledCollection(string collectionName)
         {
-            return Path.Combine(GetBundledCollectionsRoot(), BundledAdwaitaName, "Rendered", pngFileName);
+            return !string.IsNullOrWhiteSpace(collectionName) &&
+                   Directory.Exists(Path.Combine(GetBundledCollectionsRoot(), SanitizeCollectionName(collectionName)));
         }
 
         public static void NotifyCollectionChanged()
@@ -1218,7 +1217,7 @@ namespace rattlepop.Cursors
                 settings.CursorCollectionName = !string.IsNullOrWhiteSpace(selectedCollectionName) &&
                                                 Directory.Exists(GetCollectionPath(selectedCollectionName))
                     ? selectedCollectionName
-                    : BundledAdwaitaName;
+                    : DefaultCollectionName;
             }
 
             if (TryGetSettingValue(values, "ThemeMode", out stringValue))

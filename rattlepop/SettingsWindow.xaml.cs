@@ -67,7 +67,7 @@ namespace rattlepop
             AnimationLengthSlider.Minimum = CursorAnimationSettings.MinimumAnimationLength;
             LoadActivationComboItems();
             Title = App.DisplayNameWithVersion;
-            VersionTextBlock.Text = "jamir-boop - AngryCursor " + App.DisplayVersion;
+            VersionTextBlock.Text = App.DisplayNameWithVersion;
             _debounceTimer = new DispatcherTimer
             {
                 Interval = TimeSpan.FromMilliseconds(100)
@@ -260,7 +260,7 @@ namespace rattlepop
 
         private string GetSelectedCollectionName()
         {
-            return CollectionComboBox.SelectedItem as string ?? CursorCollectionManager.BundledAdwaitaName;
+            return CollectionComboBox.SelectedItem as string ?? CursorCollectionManager.DefaultCollectionName;
         }
 
         private string GetSelectedRemoveCollectionName()
@@ -1169,6 +1169,7 @@ namespace rattlepop
             }
 
             Properties.Settings.Default.Reset();
+            Properties.Settings.Default.Tuned3001DefaultsApplied = true;
             CursorCollectionManager.InitializeDefaults();
             SaveSettings();
             AppTheme.ApplySavedTheme();

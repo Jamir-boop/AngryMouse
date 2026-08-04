@@ -26,6 +26,7 @@ namespace rattlepop
     {
         private const string SingleInstanceMutexName = @"Local\JamirBoop.rattlepop.SingleInstance";
         private const string SingleInstanceOpenSettingsEventName = @"Local\JamirBoop.rattlepop.OpenSettings";
+        private const string SingleInstanceShutdownEventName = @"Local\JamirBoop.rattlepop.Shutdown";
 
         internal static string DisplayVersion
         {
@@ -42,6 +43,8 @@ namespace rattlepop
 
         private EventWaitHandle _singleInstanceOpenSettingsEvent;
 
+        private EventWaitHandle _singleInstanceShutdownEvent;
+
         private Thread _singleInstanceSignalThread;
 
         private volatile bool _singleInstanceSignalListenerStopping;
@@ -57,6 +60,12 @@ namespace rattlepop
         /// Notification icon in the task bar.
         /// </summary>
         private NotifyIcon _notifyIcon;
+
+        private ToolStripMenuItem _updateMenuItem;
+
+        private UpdateInfo _availableUpdate;
+
+        private bool _updateBalloonActive;
 
         /// <summary>
         /// The thing that detects shakes.
@@ -106,13 +115,28 @@ namespace rattlepop
         protected override void OnStartup(StartupEventArgs e)
         {
             var autostartLaunch = HasFlag(e.Args, "--autostart");
+            var shutdownLaunch = HasFlag(e.Args, "--shutdown");
+            CreateSingleInstanceSignalEvents();
             if (!TryAcquireSingleInstance())
             {
-                if (!autostartLaunch)
+                if (shutdownLaunch)
                 {
-                    SignalExistingInstance();
+                    SignalExistingInstance(SingleInstanceShutdownEventName);
+                    WaitForExistingInstanceToExit();
+                }
+                else if (!autostartLaunch)
+                {
+                    SignalExistingInstance(SingleInstanceOpenSettingsEventName);
                 }
 
+                Shutdown(0);
+                return;
+            }
+
+            if (shutdownLaunch)
+            {
+                StopSingleInstanceSignalListener();
+                ReleaseSingleInstance();
                 Shutdown(0);
                 return;
             }
@@ -122,6 +146,9 @@ namespace rattlepop
             StartSingleInstanceSignalListener();
 
             base.OnStartup(e);
+            var firstRun = UpgradeSettingsAndDetectFirstRun();
+            RunTuned3001DefaultsSelfCheck();
+            UpdateCheck.RunDebugSelfCheck();
             AppTheme.Initialize();
 
             _debug = HasFlag(e.Args, "-d", "--debug");
@@ -175,6 +202,11 @@ namespace rattlepop
             {
                 OpenSettingsWindow();
             }
+
+            if (!firstRun)
+            {
+                _ = CheckForUpdatesAsync(false);
+            }
         }
 
         protected override void OnExit(ExitEventArgs e)
@@ -188,6 +220,12 @@ namespace rattlepop
             UnregisterSystemCursorRestoreHandlers();
             AppTheme.Dispose();
             ReleaseSingleInstance();
+            if (_notifyIcon != null)
+            {
+                _notifyIcon.Visible = false;
+                _notifyIcon.Dispose();
+                _notifyIcon = null;
+            }
             base.OnExit(e);
         }
 
@@ -319,11 +357,23 @@ namespace rattlepop
             return false;
         }
 
-        private static void SignalExistingInstance()
+        private void CreateSingleInstanceSignalEvents()
+        {
+            _singleInstanceOpenSettingsEvent = new EventWaitHandle(
+                false,
+                EventResetMode.AutoReset,
+                SingleInstanceOpenSettingsEventName);
+            _singleInstanceShutdownEvent = new EventWaitHandle(
+                false,
+                EventResetMode.AutoReset,
+                SingleInstanceShutdownEventName);
+        }
+
+        private static void SignalExistingInstance(string eventName)
         {
             try
             {
-                using (var signal = EventWaitHandle.OpenExisting(SingleInstanceOpenSettingsEventName))
+                using (var signal = EventWaitHandle.OpenExisting(eventName))
                 {
                     signal.Set();
                 }
@@ -336,12 +386,34 @@ namespace rattlepop
             }
         }
 
+        private static void WaitForExistingInstanceToExit()
+        {
+            try
+            {
+                using (var mutex = Mutex.OpenExisting(SingleInstanceMutexName))
+                {
+                    try
+                    {
+                        if (mutex.WaitOne(TimeSpan.FromSeconds(10)))
+                        {
+                            mutex.ReleaseMutex();
+                        }
+                    }
+                    catch (AbandonedMutexException)
+                    {
+                    }
+                }
+            }
+            catch (WaitHandleCannotBeOpenedException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
         private void StartSingleInstanceSignalListener()
         {
-            _singleInstanceOpenSettingsEvent = new EventWaitHandle(
-                false,
-                EventResetMode.AutoReset,
-                SingleInstanceOpenSettingsEventName);
             _singleInstanceSignalListenerStopping = false;
             _singleInstanceSignalThread = new Thread(WaitForSingleInstanceSignals)
             {
@@ -353,11 +425,18 @@ namespace rattlepop
 
         private void WaitForSingleInstanceSignals()
         {
+            var signals = new WaitHandle[]
+            {
+                _singleInstanceOpenSettingsEvent,
+                _singleInstanceShutdownEvent
+            };
+
             while (!_singleInstanceSignalListenerStopping)
             {
+                int signalIndex;
                 try
                 {
-                    _singleInstanceOpenSettingsEvent.WaitOne();
+                    signalIndex = WaitHandle.WaitAny(signals);
                 }
                 catch (ObjectDisposedException)
                 {
@@ -369,7 +448,9 @@ namespace rattlepop
                     return;
                 }
 
-                Current.Dispatcher.BeginInvoke(new Action(OpenSettingsWindowFromSingleInstanceSignal));
+                Current.Dispatcher.BeginInvoke(signalIndex == 0
+                    ? new Action(OpenSettingsWindowFromSingleInstanceSignal)
+                    : new Action(ExitApp));
             }
         }
 
@@ -402,6 +483,8 @@ namespace rattlepop
 
             _singleInstanceOpenSettingsEvent.Dispose();
             _singleInstanceOpenSettingsEvent = null;
+            _singleInstanceShutdownEvent.Dispose();
+            _singleInstanceShutdownEvent = null;
             _singleInstanceSignalThread = null;
         }
 
@@ -438,6 +521,18 @@ namespace rattlepop
                     _aboutWindow.Closed += (sender, args) => { _aboutWindow = null; };
                 }
             };
+            _updateMenuItem = new ToolStripMenuItem("Check for updates...");
+            _updateMenuItem.Click += async (s, e) =>
+            {
+                if (_availableUpdate != null)
+                {
+                    OpenUpdateDownload();
+                    return;
+                }
+
+                await CheckForUpdatesAsync(true);
+            };
+            menu.Items.Add(_updateMenuItem);
             var startUpItem = new ToolStripMenuItem("Run at Windows startup");
             startUpItem.Checked = RunOnStartup.isRunOnStartup();
             startUpItem.Click += (s, e) =>
@@ -459,6 +554,201 @@ namespace rattlepop
 
             _notifyIcon.ContextMenuStrip = menu;
             _notifyIcon.DoubleClick += (s, e) => Current.Dispatcher.BeginInvoke(new Action(OpenSettingsWindow));
+            _notifyIcon.BalloonTipClicked += (s, e) =>
+            {
+                if (_updateBalloonActive)
+                {
+                    _updateBalloonActive = false;
+                    OpenUpdateDownload();
+                }
+            };
+            _notifyIcon.BalloonTipClosed += (s, e) => { _updateBalloonActive = false; };
+        }
+
+        private static bool UpgradeSettingsAndDetectFirstRun()
+        {
+            var settings = rattlepop.Properties.Settings.Default;
+            if (settings.SettingsUpgradeRequired)
+            {
+                try
+                {
+                    settings.Upgrade();
+                    ApplyTuned3001Defaults(settings);
+                    settings.SettingsUpgradeRequired = false;
+                }
+                catch (Exception ex)
+                {
+                    DebugLog.WriteException("Settings upgrade failed", ex);
+                }
+            }
+
+            var firstRun = !settings.HasRunBefore;
+            settings.HasRunBefore = true;
+            TrySaveApplicationSettings("Startup settings save failed");
+            return firstRun;
+        }
+
+        private static void ApplyTuned3001Defaults(rattlepop.Properties.Settings settings)
+        {
+            if (settings.Tuned3001DefaultsApplied)
+            {
+                return;
+            }
+
+            settings.CursorSize = 8;
+            settings.CursorAnimationLength = 150;
+            settings.CursorVisibleDuration = 1000;
+            settings.HideBuiltInCursor = false;
+            settings.ShakeActivationEnabled = true;
+            settings.ShakeTrackingInterval = 200;
+            settings.ShakeMinimumSpeed = 0.5;
+            settings.ShakeMinimumTurns = 2;
+            settings.Tuned3001DefaultsApplied = true;
+        }
+
+        [System.Diagnostics.Conditional("DEBUG")]
+        private static void RunTuned3001DefaultsSelfCheck()
+        {
+            var settings = new rattlepop.Properties.Settings
+            {
+                CursorSize = 6,
+                CursorAnimationLength = 300,
+                CursorVisibleDuration = 800,
+                HideBuiltInCursor = true,
+                ShakeActivationEnabled = false,
+                HotkeyActivationEnabled = false,
+                ShakeTrackingInterval = 500,
+                ShakeMinimumSpeed = 1,
+                ShakeMinimumTurns = 4
+            };
+
+            ApplyTuned3001Defaults(settings);
+            if (settings.CursorSize != 8 ||
+                settings.CursorAnimationLength != 150 ||
+                settings.CursorVisibleDuration != 1000 ||
+                settings.HideBuiltInCursor ||
+                !settings.ShakeActivationEnabled ||
+                settings.HotkeyActivationEnabled ||
+                settings.ShakeTrackingInterval != 200 ||
+                settings.ShakeMinimumSpeed != 0.5 ||
+                settings.ShakeMinimumTurns != 2 ||
+                !settings.Tuned3001DefaultsApplied)
+            {
+                throw new InvalidOperationException("Tuned defaults migration self-check failed.");
+            }
+
+            settings.CursorSize = 7;
+            ApplyTuned3001Defaults(settings);
+            if (settings.CursorSize != 7)
+            {
+                throw new InvalidOperationException("Tuned defaults migration repeated.");
+            }
+        }
+
+        private async Task CheckForUpdatesAsync(bool userInitiated)
+        {
+            var settings = rattlepop.Properties.Settings.Default;
+            var now = DateTime.UtcNow;
+            if (!userInitiated && !IsUpdateCheckDue(settings.LastUpdateCheckUtc, now))
+            {
+                return;
+            }
+
+            settings.LastUpdateCheckUtc = now.ToString("O", CultureInfo.InvariantCulture);
+            TrySaveApplicationSettings("Update check timestamp save failed");
+
+            if (_updateMenuItem != null)
+            {
+                _updateMenuItem.Enabled = false;
+                _updateMenuItem.Text = "Checking for updates...";
+            }
+
+            try
+            {
+                var update = await UpdateCheck.GetAvailableAsync();
+                if (update == null)
+                {
+                    _availableUpdate = null;
+                    if (userInitiated)
+                    {
+                        _notifyIcon?.ShowBalloonTip(3000, "rattlepop is up to date", "You have the latest version.", ToolTipIcon.Info);
+                    }
+                    return;
+                }
+
+                _availableUpdate = update;
+                var version = update.Version.ToString(3);
+                if (_updateMenuItem != null)
+                {
+                    _updateMenuItem.Text = "Download rattlepop " + version + "...";
+                }
+
+                if (!userInitiated && string.Equals(settings.LastNotifiedVersion, version, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                settings.LastNotifiedVersion = version;
+                TrySaveApplicationSettings("Update notification settings save failed");
+                _updateBalloonActive = true;
+                _notifyIcon?.ShowBalloonTip(
+                    8000,
+                    "rattlepop " + version + " is available",
+                    string.IsNullOrWhiteSpace(update.Notes) ? "Click to download the update." : update.Notes + "\nClick to download.",
+                    ToolTipIcon.Info);
+            }
+            catch (Exception ex)
+            {
+                DebugLog.WriteException("Update check failed", ex);
+                if (userInitiated)
+                {
+                    _notifyIcon?.ShowBalloonTip(4000, "Update check unavailable", "Check your connection and try again.", ToolTipIcon.Warning);
+                }
+            }
+            finally
+            {
+                if (_updateMenuItem != null)
+                {
+                    _updateMenuItem.Enabled = true;
+                    if (_availableUpdate == null)
+                    {
+                        _updateMenuItem.Text = "Check for updates...";
+                    }
+                }
+            }
+        }
+
+        private static bool IsUpdateCheckDue(string lastCheckValue, DateTime nowUtc)
+        {
+            DateTime lastCheck;
+            return !DateTime.TryParse(lastCheckValue, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out lastCheck) ||
+                   lastCheck.ToUniversalTime() > nowUtc ||
+                   nowUtc - lastCheck.ToUniversalTime() >= TimeSpan.FromHours(24);
+        }
+
+        private void OpenUpdateDownload()
+        {
+            try
+            {
+                UpdateCheck.OpenDownload();
+            }
+            catch (Exception ex)
+            {
+                DebugLog.WriteException("Opening update download failed", ex);
+                _notifyIcon?.ShowBalloonTip(4000, "Could not open the update", UpdateCheck.DownloadUrl, ToolTipIcon.Warning);
+            }
+        }
+
+        private static void TrySaveApplicationSettings(string context)
+        {
+            try
+            {
+                rattlepop.Properties.Settings.Default.Save();
+            }
+            catch (Exception ex)
+            {
+                DebugLog.WriteException(context, ex);
+            }
         }
 
         private void OpenSettingsWindow()
@@ -862,14 +1152,14 @@ namespace rattlepop
 
         private void ShowCollectionFallbackNotification(string collectionName)
         {
-            DebugLog.Write("Cursor collection fallback: " + collectionName + " -> " + CursorCollectionManager.BundledAdwaitaName);
+            DebugLog.Write("Cursor collection fallback: " + collectionName + " -> " + CursorCollectionManager.DefaultCollectionName);
 
             try
             {
                 _notifyIcon?.ShowBalloonTip(
                     5000,
                     "Cursor collection unavailable",
-                    "\"" + collectionName + "\" is missing or empty. Using " + CursorCollectionManager.BundledAdwaitaName + ".",
+                    "\"" + collectionName + "\" is missing or empty. Using " + CursorCollectionManager.DefaultCollectionName + ".",
                     ToolTipIcon.Warning);
             }
             catch

@@ -25,7 +25,7 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("6")]
+        [global::System.Configuration.DefaultSettingValueAttribute("8")]
         public double CursorSize {
             get {
                 return ((double)(this["CursorSize"]));
@@ -37,7 +37,7 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("300")]
+        [global::System.Configuration.DefaultSettingValueAttribute("150")]
         public int CursorAnimationLength {
             get {
                 return ((int)(this["CursorAnimationLength"]));
@@ -49,7 +49,7 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("800")]
+        [global::System.Configuration.DefaultSettingValueAttribute("1000")]
         public int CursorVisibleDuration {
             get {
                 return ((int)(this["CursorVisibleDuration"]));
@@ -157,7 +157,7 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("System")]
+        [global::System.Configuration.DefaultSettingValueAttribute("Collection")]
         public string CursorSourceMode {
             get {
                 return ((string)(this["CursorSourceMode"]));
@@ -169,7 +169,7 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("Adwaita")]
+        [global::System.Configuration.DefaultSettingValueAttribute("Standard")]
         public string CursorCollectionName {
             get {
                 return ((string)(this["CursorCollectionName"]));
@@ -253,7 +253,7 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("500")]
+        [global::System.Configuration.DefaultSettingValueAttribute("200")]
         public int ShakeTrackingInterval {
             get {
                 return ((int)(this["ShakeTrackingInterval"]));
@@ -265,7 +265,7 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("1")]
+        [global::System.Configuration.DefaultSettingValueAttribute("0.5")]
         public double ShakeMinimumSpeed {
             get {
                 return ((double)(this["ShakeMinimumSpeed"]));
@@ -277,13 +277,73 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("4")]
+        [global::System.Configuration.DefaultSettingValueAttribute("2")]
         public int ShakeMinimumTurns {
             get {
                 return ((int)(this["ShakeMinimumTurns"]));
             }
             set {
                 this["ShakeMinimumTurns"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool Tuned3001DefaultsApplied {
+            get {
+                return ((bool)(this["Tuned3001DefaultsApplied"]));
+            }
+            set {
+                this["Tuned3001DefaultsApplied"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("True")]
+        public bool SettingsUpgradeRequired {
+            get {
+                return ((bool)(this["SettingsUpgradeRequired"]));
+            }
+            set {
+                this["SettingsUpgradeRequired"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool HasRunBefore {
+            get {
+                return ((bool)(this["HasRunBefore"]));
+            }
+            set {
+                this["HasRunBefore"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string LastUpdateCheckUtc {
+            get {
+                return ((string)(this["LastUpdateCheckUtc"]));
+            }
+            set {
+                this["LastUpdateCheckUtc"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string LastNotifiedVersion {
+            get {
+                return ((string)(this["LastNotifiedVersion"]));
+            }
+            set {
+                this["LastNotifiedVersion"] = value;
             }
         }
     }

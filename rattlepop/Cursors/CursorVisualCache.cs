@@ -18,7 +18,7 @@ namespace rattlepop.Cursors
     {
         private const int RuntimeTargetHeight = (int)CursorVisualLoader.BuiltInCursorHeight;
         private const int PreviewTargetHeight = 32;
-        private const string CacheVersion = "v2";
+        private const string CacheVersion = "v3";
         private const int MaxRuntimeCacheSize = 100;
         private const int MaxPreviewCacheSize = 100;
         private const int DiskCacheCleanupDays = 30;
@@ -128,7 +128,7 @@ namespace rattlepop.Cursors
 
             try
             {
-                var cachedBitmap = LoadRuntimeBitmap(path, collectionName, role, settings);
+                var cachedBitmap = LoadRuntimeBitmap(path, settings);
                 if (cachedBitmap == null || cachedBitmap.Bitmap == null)
                 {
                     return CursorVisualLoader.BuiltIn("Cursor PNG failed to load. Using built-in cursor.");
@@ -239,19 +239,8 @@ namespace rattlepop.Cursors
             }
         }
 
-        private static CursorCachedBitmap LoadRuntimeBitmap(
-            string path,
-            string collectionName,
-            CursorRoleDefinition role,
-            CursorRoleRenderSettings roleSettings)
+        private static CursorCachedBitmap LoadRuntimeBitmap(string path, CursorRoleRenderSettings roleSettings)
         {
-            var bundledPng = GetBundledRenderedPng(path, collectionName, role);
-            if (!string.IsNullOrWhiteSpace(bundledPng) && File.Exists(bundledPng))
-            {
-                var bitmap = LoadPng(bundledPng);
-                return new CursorCachedBitmap(bitmap, 0, 0, bitmap.PixelWidth, bitmap.PixelHeight);
-            }
-
             return GetCachedSvgBitmap(path, RuntimeTargetHeight, roleSettings);
         }
 
@@ -369,33 +358,6 @@ namespace rattlepop.Cursors
             return new Point(
                 hotspot.X * cachedBitmap.UncroppedWidth + settings.HotspotOffsetX,
                 hotspot.Y * cachedBitmap.UncroppedHeight + settings.HotspotOffsetY);
-        }
-
-        private static string GetBundledRenderedPng(
-            string path,
-            string collectionName,
-            CursorRoleDefinition role)
-        {
-            if (!string.Equals(collectionName, CursorCollectionManager.BundledAdwaitaName, StringComparison.OrdinalIgnoreCase))
-            {
-                return null;
-            }
-
-            if (!string.Equals(Path.GetFileName(path), role.DefaultFileName, StringComparison.OrdinalIgnoreCase))
-            {
-                return null;
-            }
-
-            var bundledSvg = CursorCollectionManager.GetBundledCollectionFilePath(
-                CursorCollectionManager.BundledAdwaitaName,
-                role.DefaultFileName);
-            if (!File.Exists(bundledSvg) ||
-                new FileInfo(path).Length != new FileInfo(bundledSvg).Length)
-            {
-                return null;
-            }
-
-            return CursorCollectionManager.GetBundledRenderedPngPath(role.DefaultFileName);
         }
 
         private static void TouchCacheFile(string cachePath)

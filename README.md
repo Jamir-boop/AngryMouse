@@ -42,21 +42,23 @@ Requirements:
 - Visual Studio with the .NET desktop development workload
 - .NET Framework 4.7.2 targeting pack
 - NuGet package restore
+- NSIS 3
 
 From PowerShell:
 
 ```powershell
 .\build.ps1
+.\smoke-test.ps1
 ```
 
-The Release executable is written to `rattlepop\bin\Release\rattlepop.exe`.
+The Release executable is written to `rattlepop\bin\Release\rattlepop.exe`; the installer and update metadata are written to `dist\`.
 
 ## Troubleshooting
 
 - If no enlarged cursor appears, confirm at least one activation source is enabled and reduce the shake speed/turn thresholds.
 - If Double Ctrl also triggers another pointer effect, disable the conflicting Windows or PowerToys shortcut, choose a different Ctrl side, or enable the Windows-key requirement.
 - StickyKeys can latch Ctrl after repeated presses, while FilterKeys or BounceKeys can ignore the second press. If either accessibility feature interferes with Double Ctrl, use a regular rattlepop shortcut instead.
-- If a custom collection is missing or empty, rattlepop falls back to the bundled Adwaita collection.
+- If a custom collection is missing or empty, rattlepop falls back to the bundled Standard collection.
 - If the normal cursor remains hidden after an abnormal exit, reopening or exiting rattlepop restores the Windows cursor scheme; Windows mouse settings can also reload it.
 - Enable debug logging in Settings when diagnosing a problem. The log is `%APPDATA%\rattlepop\debug.log` and is capped at 1 MiB.
 - A settings-save warning means changes remain active only for the current session; check that `%APPDATA%` is writable before retrying.
