@@ -1,0 +1,67 @@
+<UserControl x:Class="rattlepop.LicensePanel"
+xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+Loaded="LicensePanel_OnLoaded"
+Unloaded="LicensePanel_OnUnloaded">
+<Grid Margin="8">
+<Grid.ColumnDefinitions>
+<ColumnDefinition Width="130" />
+<ColumnDefinition Width="*" />
+</Grid.ColumnDefinitions>
+<Grid.RowDefinitions>
+<RowDefinition Height="Auto" />
+<RowDefinition Height="Auto" />
+<RowDefinition Height="Auto" />
+<RowDefinition Height="Auto" />
+<RowDefinition Height="Auto" />
+</Grid.RowDefinitions>
+<Label Grid.Column="0" Grid.Row="0" Content="Status" Margin="2" />
+<TextBlock
+Name="LicenseStatusTextBlock"
+Grid.Column="1"
+Grid.Row="0"
+Margin="2,6,2,2"
+FontWeight="SemiBold" />
+<Label Grid.Column="0" Grid.Row="1" Content="License key" Margin="2" />
+<StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" Margin="2">
+<TextBox
+Name="LicenseKeyTextBox"
+Width="360"
+MaxLength="256"
+VerticalContentAlignment="Center"
+Margin="0,0,8,0" />
+<Button
+Name="ActivateLicenseButton"
+Content="_Activate"
+Padding="8,2"
+Margin="0,0,6,0"
+Click="ActivateLicenseButton_OnClick" />
+<Button
+Name="DeactivateLicenseButton"
+Content="_Deactivate"
+Padding="8,2"
+Click="DeactivateLicenseButton_OnClick" />
+</StackPanel>
+<TextBlock
+Name="LicenseMessageTextBlock"
+Grid.Column="1"
+Grid.Row="2"
+Margin="2,4,2,2"
+TextWrapping="Wrap"
+Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
+<TextBlock
+Name="LicenseProviderNoticeTextBlock"
+Grid.Column="1"
+Grid.Row="3"
+Margin="2,4,2,2"
+Text="Online activation is not configured in this build."
+TextWrapping="Wrap"
+Foreground="{DynamicResource Theme.AccentRedBrush}" />
+<StackPanel Grid.Column="1" Grid.Row="4" Orientation="Horizontal" Margin="2,8,2,2">
+<Button Content="_Buy rattlepop" Padding="8,2" Margin="0,0,6,0" Click="BuyLicenseButton_OnClick" />
+<Button Content="_Privacy" Padding="8,2" Margin="0,0,6,0" Click="PrivacyButton_OnClick" />
+<Button Content="_Support" Padding="8,2" Margin="0,0,6,0" Click="SupportButton_OnClick" />
+<Button Content="_EULA" Padding="8,2" Click="EulaButton_OnClick" />
+</StackPanel>
+</Grid>
+</UserControl>

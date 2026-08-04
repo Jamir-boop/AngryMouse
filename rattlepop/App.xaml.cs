@@ -3,6 +3,7 @@ using rattlepop.Screen;
 using rattlepop.Util;
 using rattlepop.Startup;
 using rattlepop.Cursors;
+using rattlepop.Licensing;
 using Gma.System.MouseKeyHook;
 using Microsoft.Win32;
 using System;
@@ -63,9 +64,17 @@ namespace rattlepop
 
         private ToolStripMenuItem _updateMenuItem;
 
+        private ToolStripMenuItem _licenseMenuItem;
+
         private UpdateInfo _availableUpdate;
 
         private bool _updateBalloonActive;
+
+        private bool _updateDownloadActive;
+
+        private DispatcherTimer _licenseClockTimer;
+
+        private DateTime _lastLicensePromptUtc = DateTime.MinValue;
 
         /// <summary>
         /// The thing that detects shakes.
@@ -116,6 +125,7 @@ namespace rattlepop
         {
             var autostartLaunch = HasFlag(e.Args, "--autostart");
             var shutdownLaunch = HasFlag(e.Args, "--shutdown");
+            var deactivateLaunch = HasFlag(e.Args, "--deactivate-and-exit");
             CreateSingleInstanceSignalEvents();
             if (!TryAcquireSingleInstance())
             {
@@ -123,6 +133,11 @@ namespace rattlepop
                 {
                     SignalExistingInstance(SingleInstanceShutdownEventName);
                     WaitForExistingInstanceToExit();
+                }
+                else if (deactivateLaunch)
+                {
+                    Shutdown(2);
+                    return;
                 }
                 else if (!autostartLaunch)
                 {
@@ -141,6 +156,23 @@ namespace rattlepop
                 return;
             }
 
+            if (deactivateLaunch)
+            {
+                if (!LicenseState.HasLocalState)
+                {
+                    ReleaseSingleInstance();
+                    Shutdown(0);
+                    return;
+                }
+
+                LicenseState.Initialize();
+                var result = LicenseState.DeactivateAsync().GetAwaiter().GetResult();
+                LicenseState.Shutdown();
+                ReleaseSingleInstance();
+                Shutdown(LicenseState.GetDeactivationExitCode(result));
+                return;
+            }
+
             RestoreAllSystemCursors();
             RegisterSystemCursorRestoreHandlers();
             StartSingleInstanceSignalListener();
@@ -150,6 +182,9 @@ namespace rattlepop
             RunTuned3001DefaultsSelfCheck();
             UpdateCheck.RunDebugSelfCheck();
             CursorCollectionManager.RunDebugSelfCheck();
+            LicenseService.RunDebugSelfCheck();
+            LicenseState.RunDebugSelfCheck();
+            LicenseState.Initialize();
             AppTheme.Initialize();
 
             _debug = HasFlag(e.Args, "-d", "--debug");
@@ -164,6 +199,11 @@ namespace rattlepop
             };
 
             CreateContextMenu();
+            LicenseState.Changed += LicenseStateOnChanged;
+            _licenseClockTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+            _licenseClockTimer.Tick += LicenseClockTimerOnTick;
+            _licenseClockTimer.Start();
+            UpdateLicenseUi();
 
             ShellUiDetector.ShellUiActiveChanged += OnShellUiActiveChanged;
             ShellUiDetector.Start();
@@ -212,6 +252,14 @@ namespace rattlepop
 
         protected override void OnExit(ExitEventArgs e)
         {
+            if (_licenseClockTimer != null)
+            {
+                _licenseClockTimer.Stop();
+                _licenseClockTimer.Tick -= LicenseClockTimerOnTick;
+                _licenseClockTimer = null;
+            }
+            LicenseState.Changed -= LicenseStateOnChanged;
+            LicenseState.Shutdown();
             ShellUiDetector.ShellUiActiveChanged -= OnShellUiActiveChanged;
             ShellUiDetector.Stop();
             RestoreAllSystemCursors();
@@ -509,6 +557,9 @@ namespace rattlepop
             ContextMenuStrip menu = new ContextMenuStrip();
 
             menu.Items.Add("Settings").Click += (s, e) => OpenSettingsWindow();
+            _licenseMenuItem = new ToolStripMenuItem();
+            _licenseMenuItem.Click += (s, e) => OpenLicenseSettings();
+            menu.Items.Add(_licenseMenuItem);
             menu.Items.Add("About").Click += (s, e) =>
             {
                 if (_aboutWindow != null)
@@ -728,16 +779,51 @@ namespace rattlepop
                    nowUtc - lastCheck.ToUniversalTime() >= TimeSpan.FromHours(24);
         }
 
-        private void OpenUpdateDownload()
+        private async void OpenUpdateDownload()
         {
+            if (_updateDownloadActive)
+            {
+                return;
+            }
+
+            _updateDownloadActive = true;
+            if (_updateMenuItem != null)
+            {
+                _updateMenuItem.Enabled = false;
+            }
+
             try
             {
+                var entitlement = await LicenseState.ValidateForUpdateAsync();
+                if (!entitlement.IsSuccess)
+                {
+                    if (!LicenseState.IsLicensed)
+                    {
+                        OpenLicenseSettings();
+                    }
+
+                    _notifyIcon?.ShowBalloonTip(
+                        4000,
+                        "Update download unavailable",
+                        entitlement.Message,
+                        ToolTipIcon.Warning);
+                    return;
+                }
+
                 UpdateCheck.OpenDownload();
             }
             catch (Exception ex)
             {
                 DebugLog.WriteException("Opening update download failed", ex);
                 _notifyIcon?.ShowBalloonTip(4000, "Could not open the update", UpdateCheck.DownloadUrl, ToolTipIcon.Warning);
+            }
+            finally
+            {
+                _updateDownloadActive = false;
+                if (_updateMenuItem != null)
+                {
+                    _updateMenuItem.Enabled = true;
+                }
             }
         }
 
@@ -772,6 +858,63 @@ namespace rattlepop
             _settingsWindow.Closed += (sender, args) => { _settingsWindow = null; };
             _settingsWindow.Show();
             _settingsWindow.Activate();
+        }
+
+        private void OpenLicenseSettings()
+        {
+            OpenSettingsWindow();
+            _settingsWindow?.SelectLicenseTab();
+        }
+
+        private void LicenseClockTimerOnTick(object sender, EventArgs e)
+        {
+            LicenseState.ObserveClock();
+        }
+
+        private void LicenseStateOnChanged(object sender, EventArgs e)
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(new Action(UpdateLicenseUi));
+                return;
+            }
+
+            UpdateLicenseUi();
+        }
+
+        private void UpdateLicenseUi()
+        {
+            if (_licenseMenuItem != null)
+            {
+                _licenseMenuItem.Text = LicenseState.StatusText;
+            }
+
+            if (_notifyIcon != null)
+            {
+                _notifyIcon.Text = DisplayNameWithVersion + " — " + LicenseState.StatusText;
+            }
+
+            if (LicenseState.Status == LicenseStatus.Expired && !LicenseState.TrialExpiryNotified)
+            {
+                _notifyIcon?.ShowBalloonTip(
+                    5000,
+                    "Your rattlepop trial has ended",
+                    "Activate a license to keep using cursor activation.",
+                    ToolTipIcon.Info);
+                LicenseState.MarkTrialExpiryNotified();
+            }
+        }
+
+        private void ShowLicensePrompt()
+        {
+            var now = DateTime.UtcNow;
+            if (now - _lastLicensePromptUtc < TimeSpan.FromSeconds(5))
+            {
+                return;
+            }
+
+            _lastLicensePromptUtc = now;
+            OpenLicenseSettings();
         }
 
         internal void SetHotkeyRecording(bool active)
@@ -854,6 +997,13 @@ namespace rattlepop
             if (!Current.Dispatcher.CheckAccess())
             {
                 Current.Dispatcher.BeginInvoke(new Action(() => OnMouseShake(sender, e)));
+                return;
+            }
+
+            if (LicenseState.IsActivationDenied(e.IsShaking))
+            {
+                _detector?.CancelActivation("license required");
+                ShowLicensePrompt();
                 return;
             }
 

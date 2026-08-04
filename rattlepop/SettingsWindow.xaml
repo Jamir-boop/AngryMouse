@@ -489,7 +489,7 @@ Unchecked="HideBuiltInCursorCheckBox_OnChanged" />
 <GroupBox Grid.Row="2" Margin="0,0,0,8">
 <GroupBox.Header>
 <DockPanel LastChildFill="False">
-<TextBlock Text="Activation" VerticalAlignment="Center" />
+<TextBlock Text="Activation and license" VerticalAlignment="Center" />
 <Button
 Content="_Reset"
 Margin="12,0,0,0"
@@ -497,7 +497,7 @@ Padding="6,1"
 Click="ResetShakeSettingsButton_OnClick" />
 </DockPanel>
 </GroupBox.Header>
-<TabControl Margin="8">
+<TabControl Name="ActivationTabControl" Margin="8">
 <TabItem Header="Shake">
 <Grid Margin="8">
 <Grid.ColumnDefinitions>
@@ -821,6 +821,9 @@ Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
 </StackPanel>
 </Grid>
 </Grid>
+</TabItem>
+<TabItem Name="LicenseTabItem" Header="License">
+<local:LicensePanel />
 </TabItem>
 </TabControl>
 </GroupBox>

@@ -95,6 +95,9 @@
     </Compile>
     <Compile Include="Licensing\LicenseService.cs" />
     <Compile Include="Licensing\LicenseState.cs" />
+    <Compile Include="LicensePanel.xaml.cs">
+      <DependentUpon>LicensePanel.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Mouse\StaticHook.cs" />
     <Compile Include="Screen\ScreenInfo.cs" />
     <Compile Include="SettingsWindow.xaml.cs">
@@ -129,6 +132,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="OverlayWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="LicensePanel.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

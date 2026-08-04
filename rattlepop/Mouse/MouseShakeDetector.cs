@@ -270,6 +270,24 @@ namespace rattlepop.Mouse
             ResetTransientInputState("hotkey recording " + (active ? "started" : "stopped"));
         }
 
+        public void CancelActivation(string reason)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            ResetTransientInputState(reason);
+            _toggleActive = false;
+            _hotkeyHeld = false;
+            _hotkeyMatched = false;
+            _shakeGestureActive = false;
+            _mousePositions.Clear();
+            ClearShakeVisibility();
+            _timer.Enabled = false;
+            SetShaking(false);
+        }
+
         private void OnDesktopSwitched()
         {
             QueueTransientInputReset("desktop switch");

@@ -1107,6 +1107,12 @@ namespace rattlepop
             SaveActivationSettings();
         }
 
+        internal void SelectLicenseTab()
+        {
+            ActivationTabControl.SelectedItem = LicenseTabItem;
+            ((LicensePanel)LicenseTabItem.Content).FocusLicenseKey();
+        }
+
         private void HotkeyActivationMethodComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_loading) return;
@@ -1607,7 +1613,7 @@ namespace rattlepop
                    ex is System.Security.SecurityException;
         }
 
-        private static void ShowOperationError(Window owner, string title, string action, Exception ex)
+        internal static void ShowOperationError(Window owner, string title, string action, Exception ex)
         {
             DebugLog.WriteException(title + " failed", ex);
             MessageBox.Show(
