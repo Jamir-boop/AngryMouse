@@ -92,6 +92,7 @@
     <Compile Include="DebugInfoWindow.xaml.cs">
       <DependentUpon>DebugInfoWindow.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Licensing\LicenseService.cs" />
     <Compile Include="Mouse\StaticHook.cs" />
     <Compile Include="Screen\ScreenInfo.cs" />
     <Compile Include="SettingsWindow.xaml.cs">
