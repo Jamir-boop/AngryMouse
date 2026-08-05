@@ -124,6 +124,7 @@ namespace rattlepop
         protected override void OnStartup(StartupEventArgs e)
         {
             var autostartLaunch = HasFlag(e.Args, "--autostart");
+            var showSettingsLaunch = HasFlag(e.Args, "--show-settings");
             var shutdownLaunch = HasFlag(e.Args, "--shutdown");
             var deactivateLaunch = HasFlag(e.Args, "--deactivate-and-exit");
             CreateSingleInstanceSignalEvents();
@@ -139,7 +140,7 @@ namespace rattlepop
                     Shutdown(2);
                     return;
                 }
-                else if (!autostartLaunch)
+                else if (showSettingsLaunch || !autostartLaunch)
                 {
                     SignalExistingInstance(SingleInstanceOpenSettingsEventName);
                 }
@@ -180,6 +181,7 @@ namespace rattlepop
             base.OnStartup(e);
             var firstRun = UpgradeSettingsAndDetectFirstRun();
             RunTuned3001DefaultsSelfCheck();
+            RunStartupDisplayPolicySelfCheck();
             UpdateCheck.RunDebugSelfCheck();
             CursorCollectionManager.RunDebugSelfCheck();
             LicenseService.RunDebugSelfCheck();
@@ -204,7 +206,6 @@ namespace rattlepop
             _licenseClockTimer.Tick += LicenseClockTimerOnTick;
             _licenseClockTimer.Start();
             UpdateLicenseUi();
-
             ShellUiDetector.ShellUiActiveChanged += OnShellUiActiveChanged;
             ShellUiDetector.Start();
             rattlepop.Properties.Settings.Default.PropertyChanged += SettingsOnPropertyChanged;
@@ -233,15 +234,18 @@ namespace rattlepop
             }
 
             _singleInstanceReady = true;
-            if (autostartLaunch || rattlepop.Properties.Settings.Default.StartMinimizedToTray)
+            if (ShouldOpenSettings(
+                autostartLaunch,
+                showSettingsLaunch,
+                rattlepop.Properties.Settings.Default.StartMinimizedToTray))
+            {
+                OpenSettingsWindow();
+            }
+            else
             {
                 DebugLog.Write(autostartLaunch
                     ? "Autostart launch. Settings window suppressed."
                     : "Startup minimized to tray. Settings window suppressed.");
-            }
-            else
-            {
-                OpenSettingsWindow();
             }
 
             if (!firstRun)
@@ -370,6 +374,14 @@ namespace rattlepop
             }
 
             return false;
+        }
+
+        private static bool ShouldOpenSettings(
+            bool autostartLaunch,
+            bool showSettingsLaunch,
+            bool startMinimizedToTray)
+        {
+            return showSettingsLaunch || (!autostartLaunch && !startMinimizedToTray);
         }
 
         private void SetSystemCursorOverrideOnOverlays(bool active)
@@ -695,6 +707,18 @@ namespace rattlepop
             if (settings.CursorSize != 7)
             {
                 throw new InvalidOperationException("Tuned defaults migration repeated.");
+            }
+        }
+
+        [System.Diagnostics.Conditional("DEBUG")]
+        private static void RunStartupDisplayPolicySelfCheck()
+        {
+            if (!ShouldOpenSettings(true, true, true) ||
+                ShouldOpenSettings(true, false, false) ||
+                ShouldOpenSettings(false, false, true) ||
+                !ShouldOpenSettings(false, false, false))
+            {
+                throw new InvalidOperationException("Startup display policy self-check failed.");
             }
         }
 

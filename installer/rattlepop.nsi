@@ -40,6 +40,7 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (c) 2026 ${APP_PUBLISHER}
 !define MUI_UNICON "..\rattlepop\Resources\icon.ico"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\rattlepop.exe"
+!define MUI_FINISHPAGE_RUN_PARAMETERS "--show-settings"
 !define MUI_FINISHPAGE_RUN_TEXT "Start rattlepop"
 
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipPageOnUpgrade

@@ -37,6 +37,10 @@ if ($installerScript -notmatch '\$0 != 0' -or
     $installerScript -notmatch 'License deactivation failed with exit code \$0') {
     throw "Installer does not report every nonzero license-deactivation exit code."
 }
+if (-not $installerScript.Contains('!define MUI_FINISHPAGE_RUN_PARAMETERS "--show-settings"') -or
+    -not $installerScript.Contains('WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "rattlepop" "$\"$INSTDIR\rattlepop.exe$\" --autostart"')) {
+    throw "Installer launch arguments do not distinguish setup from Windows sign-in."
+}
 
 $executable = Join-Path $PSScriptRoot "rattlepop\bin\Debug\rattlepop.exe"
 $process = Start-Process $executable -ArgumentList "--autostart" -WindowStyle Hidden -PassThru
@@ -46,7 +50,7 @@ try {
         throw "rattlepop exited during startup."
     }
 
-    $settingsSignal = Start-Process $executable -WindowStyle Hidden -Wait -PassThru
+    $settingsSignal = Start-Process $executable -ArgumentList "--show-settings" -WindowStyle Hidden -Wait -PassThru
     Start-Sleep -Milliseconds 500
     if ($settingsSignal.ExitCode -ne 0 -or $process.HasExited) {
         throw "The settings window handoff failed."
