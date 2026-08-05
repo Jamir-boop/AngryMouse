@@ -206,6 +206,7 @@ namespace rattlepop
             _licenseClockTimer.Tick += LicenseClockTimerOnTick;
             _licenseClockTimer.Start();
             UpdateLicenseUi();
+            RefreshLicenseInBackground();
             ShellUiDetector.ShellUiActiveChanged += OnShellUiActiveChanged;
             ShellUiDetector.Start();
             rattlepop.Properties.Settings.Default.PropertyChanged += SettingsOnPropertyChanged;
@@ -918,7 +919,9 @@ namespace rattlepop
                 _notifyIcon.Text = DisplayNameWithVersion + " — " + LicenseState.StatusText;
             }
 
-            if (LicenseState.Status == LicenseStatus.Expired && !LicenseState.TrialExpiryNotified)
+            if (LicenseState.Status == LicenseStatus.Expired &&
+                !LicenseState.HasActivatedLicense &&
+                !LicenseState.TrialExpiryNotified)
             {
                 _notifyIcon?.ShowBalloonTip(
                     5000,
@@ -926,6 +929,20 @@ namespace rattlepop
                     "Activate a license to keep using cursor activation.",
                     ToolTipIcon.Info);
                 LicenseState.MarkTrialExpiryNotified();
+            }
+        }
+
+        private async void RefreshLicenseInBackground()
+        {
+            var result = await LicenseState.RefreshLicenseAsync(false);
+            if (result.Status == LicenseOperationStatus.Unavailable &&
+                result.Message.StartsWith("Connect to the internet", StringComparison.Ordinal))
+            {
+                _notifyIcon?.ShowBalloonTip(
+                    5000,
+                    "License refresh needed",
+                    result.Message,
+                    ToolTipIcon.Warning);
             }
         }
 

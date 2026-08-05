@@ -24,9 +24,9 @@ namespace rattlepop.Util
 
     internal static class UpdateCheck
     {
-        public const string DownloadUrl = "https://rattlepop.app/download/rattlepop-setup.exe";
+        public const string DownloadUrl = "https://rattlepop.click/download/rattlepop-setup.exe";
 
-        private const string ManifestUrl = "https://rattlepop.app/version.json";
+        private const string ManifestUrl = "https://rattlepop.click/version.json";
         private const int MaxManifestBytes = 64 * 1024;
 
         private static readonly HttpClient Client = CreateClient();

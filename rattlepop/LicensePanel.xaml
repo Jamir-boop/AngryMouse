@@ -16,12 +16,10 @@ Unloaded="LicensePanel_OnUnloaded">
 <RowDefinition Height="Auto" />
 </Grid.RowDefinitions>
 <Label Grid.Column="0" Grid.Row="0" Content="Status" Margin="2" />
-<TextBlock
-Name="LicenseStatusTextBlock"
-Grid.Column="1"
-Grid.Row="0"
-Margin="2,6,2,2"
-FontWeight="SemiBold" />
+<StackPanel Grid.Column="1" Grid.Row="0" Margin="2,6,2,2">
+<TextBlock Name="LicenseStatusTextBlock" FontWeight="SemiBold" />
+<TextBlock Name="LicenseDetailsTextBlock" Margin="0,2,0,0" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
+</StackPanel>
 <Label Grid.Column="0" Grid.Row="1" Content="License key" Margin="2" />
 <StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" Margin="2">
 <TextBox
@@ -40,7 +38,13 @@ Click="ActivateLicenseButton_OnClick" />
 Name="DeactivateLicenseButton"
 Content="_Deactivate"
 Padding="8,2"
+Margin="0,0,6,0"
 Click="DeactivateLicenseButton_OnClick" />
+<Button
+Name="RefreshLicenseButton"
+Content="_Refresh"
+Padding="8,2"
+Click="RefreshLicenseButton_OnClick" />
 </StackPanel>
 <TextBlock
 Name="LicenseMessageTextBlock"

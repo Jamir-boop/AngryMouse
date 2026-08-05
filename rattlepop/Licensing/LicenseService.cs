@@ -21,13 +21,28 @@ namespace rattlepop.Licensing
         Error
     }
 
+    internal enum LicensePlanKind
+    {
+        Unknown,
+        Monthly,
+        Yearly,
+        Lifetime
+    }
+
     internal sealed class LicenseOperationResult
     {
-        public LicenseOperationResult(LicenseOperationStatus status, string message, string instanceId = null)
+        public LicenseOperationResult(
+            LicenseOperationStatus status,
+            string message,
+            string instanceId = null,
+            LicensePlanKind planKind = LicensePlanKind.Unknown,
+            long variantId = 0)
         {
             Status = status;
             Message = message ?? string.Empty;
             InstanceId = instanceId;
+            PlanKind = planKind;
+            VariantId = variantId;
         }
 
         public LicenseOperationStatus Status { get; }
@@ -36,15 +51,21 @@ namespace rattlepop.Licensing
 
         public string InstanceId { get; }
 
+        public LicensePlanKind PlanKind { get; }
+
+        public long VariantId { get; }
+
         public bool IsSuccess => Status == LicenseOperationStatus.Success;
     }
 
     internal static class LicenseService
     {
-        // Phase 0 replaces these with production IDs before 3.1.0 is published.
+        // Phase 0 replaces these with production IDs before 3.2.0 is published.
         private const long ExpectedStoreId = 0;
         private const long ExpectedProductId = 0;
-        private const long ExpectedVariantId = 0;
+        private const long MonthlyVariantId = 0;
+        private const long YearlyVariantId = 0;
+        private const long LifetimeVariantId = 0;
         private const int MaxResponseBytes = 64 * 1024;
         private const string ActivateUrl = "https://api.lemonsqueezy.com/v1/licenses/activate";
         private const string ValidateUrl = "https://api.lemonsqueezy.com/v1/licenses/validate";
@@ -53,7 +74,8 @@ namespace rattlepop.Licensing
         private static readonly HttpClient Client = CreateClient();
 
         public static bool IsConfigured =>
-            ExpectedStoreId > 0 && ExpectedProductId > 0 && ExpectedVariantId > 0;
+            ExpectedStoreId > 0 && ExpectedProductId > 0 &&
+            MonthlyVariantId > 0 && YearlyVariantId > 0 && LifetimeVariantId > 0;
 
         public static async Task<LicenseOperationResult> ActivateAsync(string licenseKey, string instanceName)
         {
@@ -89,7 +111,8 @@ namespace rattlepop.Licensing
                 return Invalid(body.Error, "The license key could not be activated.");
             }
 
-            if (!MatchesProduct(body.Meta) || !IsActive(body.LicenseKey))
+            LicensePlanKind planKind;
+            if (!TryGetPlan(body.Meta, out planKind) || !IsActive(body.LicenseKey))
             {
                 await DeactivateAsync(licenseKey.Trim(), body.Instance.Id).ConfigureAwait(false);
                 return new LicenseOperationResult(LicenseOperationStatus.Invalid, "This license key is for a different product.");
@@ -98,7 +121,9 @@ namespace rattlepop.Licensing
             return new LicenseOperationResult(
                 LicenseOperationStatus.Success,
                 "rattlepop is activated.",
-                body.Instance.Id);
+                body.Instance.Id,
+                planKind,
+                body.Meta.VariantId);
         }
 
         public static async Task<LicenseOperationResult> ValidateAsync(string licenseKey, string instanceId)
@@ -135,7 +160,8 @@ namespace rattlepop.Licensing
                 return Invalid(body.Error, "This license is no longer valid.");
             }
 
-            if (!MatchesProduct(body.Meta) ||
+            LicensePlanKind planKind;
+            if (!TryGetPlan(body.Meta, out planKind) ||
                 !IsActive(body.LicenseKey) ||
                 body.Instance == null ||
                 !string.Equals(body.Instance.Id, instanceId, StringComparison.OrdinalIgnoreCase))
@@ -143,7 +169,12 @@ namespace rattlepop.Licensing
                 return new LicenseOperationResult(LicenseOperationStatus.Invalid, "The license response did not match this installation.");
             }
 
-            return new LicenseOperationResult(LicenseOperationStatus.Success, "License validated.", instanceId);
+            return new LicenseOperationResult(
+                LicenseOperationStatus.Success,
+                "License validated.",
+                instanceId,
+                planKind,
+                body.Meta.VariantId);
         }
 
         public static async Task<LicenseOperationResult> DeactivateAsync(string licenseKey, string instanceId)
@@ -193,9 +224,16 @@ namespace rattlepop.Licensing
             if (body.Activated != true ||
                 body.Instance == null ||
                 body.Instance.Id != "instance-1" ||
-                !MatchesProduct(body.Meta, 1, 2, 3))
+                GetPlan(body.Meta, 1, 2, 3, 4, 5) != LicensePlanKind.Monthly)
             {
                 throw new InvalidOperationException("License service self-check failed: activation response.");
+            }
+
+            if (GetPlan(new ProviderMeta { StoreId = 1, ProductId = 2, VariantId = 4 }, 1, 2, 3, 4, 5) != LicensePlanKind.Yearly ||
+                GetPlan(new ProviderMeta { StoreId = 1, ProductId = 2, VariantId = 5 }, 1, 2, 3, 4, 5) != LicensePlanKind.Lifetime ||
+                GetPlan(new ProviderMeta { StoreId = 1, ProductId = 2, VariantId = 6 }, 1, 2, 3, 4, 5) != LicensePlanKind.Unknown)
+            {
+                throw new InvalidOperationException("License service self-check failed: plan mapping.");
             }
 
             try
@@ -387,17 +425,35 @@ namespace rattlepop.Licensing
             }
         }
 
-        private static bool MatchesProduct(ProviderMeta meta)
+        private static bool TryGetPlan(ProviderMeta meta, out LicensePlanKind planKind)
         {
-            return MatchesProduct(meta, ExpectedStoreId, ExpectedProductId, ExpectedVariantId);
+            planKind = GetPlan(
+                meta,
+                ExpectedStoreId,
+                ExpectedProductId,
+                MonthlyVariantId,
+                YearlyVariantId,
+                LifetimeVariantId);
+            return planKind != LicensePlanKind.Unknown;
         }
 
-        private static bool MatchesProduct(ProviderMeta meta, long storeId, long productId, long variantId)
+        private static LicensePlanKind GetPlan(
+            ProviderMeta meta,
+            long storeId,
+            long productId,
+            long monthlyVariantId,
+            long yearlyVariantId,
+            long lifetimeVariantId)
         {
-            return meta != null &&
-                   meta.StoreId == storeId &&
-                   meta.ProductId == productId &&
-                   meta.VariantId == variantId;
+            if (meta == null || meta.StoreId != storeId || meta.ProductId != productId)
+            {
+                return LicensePlanKind.Unknown;
+            }
+
+            if (meta.VariantId == monthlyVariantId) return LicensePlanKind.Monthly;
+            if (meta.VariantId == yearlyVariantId) return LicensePlanKind.Yearly;
+            if (meta.VariantId == lifetimeVariantId) return LicensePlanKind.Lifetime;
+            return LicensePlanKind.Unknown;
         }
 
         private static bool IsActive(ProviderLicenseKey licenseKey)

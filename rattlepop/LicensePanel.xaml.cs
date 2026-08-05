@@ -89,6 +89,26 @@ namespace rattlepop
             }
         }
 
+        private async void RefreshLicenseButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            if (_licenseOperationActive)
+            {
+                return;
+            }
+
+            _licenseOperationActive = true;
+            UpdateLicenseUi();
+            try
+            {
+                await LicenseState.RefreshLicenseAsync(true);
+            }
+            finally
+            {
+                _licenseOperationActive = false;
+                UpdateLicenseUi();
+            }
+        }
+
         private void LicenseStateOnChanged(object sender, EventArgs e)
         {
             if (Dispatcher.CheckAccess())
@@ -104,6 +124,7 @@ namespace rattlepop
         private void UpdateLicenseUi()
         {
             LicenseStatusTextBlock.Text = LicenseState.StatusText;
+            LicenseDetailsTextBlock.Text = LicenseState.EntitlementDetailsText;
             LicenseMessageTextBlock.Text = LicenseState.Message;
             LicenseProviderNoticeTextBlock.Visibility = LicenseState.ProviderConfigured
                 ? Visibility.Collapsed
@@ -111,28 +132,31 @@ namespace rattlepop
 
             var canActivate = !_licenseOperationActive &&
                               LicenseState.ProviderConfigured &&
-                              !LicenseState.IsLicensed &&
+                              !LicenseState.HasActivatedLicense &&
                               LicenseState.Status != LicenseStatus.StorageError;
             LicenseKeyTextBox.IsEnabled = canActivate;
             ActivateLicenseButton.IsEnabled = canActivate;
             DeactivateLicenseButton.IsEnabled = !_licenseOperationActive &&
                                                 LicenseState.ProviderConfigured &&
-                                                LicenseState.IsLicensed;
+                                                LicenseState.HasActivatedLicense;
+            RefreshLicenseButton.IsEnabled = !_licenseOperationActive &&
+                                             LicenseState.ProviderConfigured &&
+                                             LicenseState.HasActivatedLicense;
         }
 
         private void BuyLicenseButton_OnClick(object sender, RoutedEventArgs e)
         {
-            OpenDestination("https://rattlepop.app/buy", "Open purchase page");
+            OpenDestination("https://rattlepop.click/#pricing", "Open purchase page");
         }
 
         private void PrivacyButton_OnClick(object sender, RoutedEventArgs e)
         {
-            OpenDestination("https://rattlepop.app/privacy", "Open privacy policy");
+            OpenDestination("https://rattlepop.click/privacy", "Open privacy policy");
         }
 
         private void SupportButton_OnClick(object sender, RoutedEventArgs e)
         {
-            OpenDestination("https://rattlepop.app/support", "Open support page");
+            OpenDestination("https://rattlepop.click/support", "Open support page");
         }
 
         private void EulaButton_OnClick(object sender, RoutedEventArgs e)

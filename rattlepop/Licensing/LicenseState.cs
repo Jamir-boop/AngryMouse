@@ -23,7 +23,7 @@ namespace rattlepop.Licensing
 
     internal static class LicenseState
     {
-        private const int SchemaVersion = 1;
+        private const int SchemaVersion = 2;
         private const int MaxStateBytes = 64 * 1024;
         private const int MaxProtectedKeyLength = 4096;
         private const int MaxLicenseKeyLength = 256;
@@ -31,7 +31,11 @@ namespace rattlepop.Licensing
         private const string RegistryPath = @"Software\rattlepop\License";
         private const string FirstRunValueName = "FirstRunUtc";
         private const string LastSeenValueName = "LastSeenUtc";
-        private static readonly TimeSpan TrialLength = TimeSpan.FromDays(7);
+        private static readonly TimeSpan TrialLength = TimeSpan.FromDays(14);
+        private static readonly TimeSpan RefreshAfter = TimeSpan.FromDays(10);
+        private static readonly TimeSpan WarnAfter = TimeSpan.FromDays(20);
+        private static readonly TimeSpan RequireAfter = TimeSpan.FromDays(30);
+        private static readonly TimeSpan RefreshRetry = TimeSpan.FromDays(1);
         private static readonly TimeSpan PersistInterval = TimeSpan.FromHours(1);
         private static readonly byte[] ProtectionEntropy = Encoding.UTF8.GetBytes("rattlepop-license-v1");
         private static readonly object SyncRoot = new object();
@@ -64,6 +68,19 @@ namespace rattlepop.Licensing
         public static bool IsLicensed
         {
             get { lock (SyncRoot) return _status == LicenseStatus.Licensed; }
+        }
+
+        public static bool HasActivatedLicense
+        {
+            get
+            {
+                lock (SyncRoot)
+                {
+                    return !string.IsNullOrWhiteSpace(_licenseKey) &&
+                           _data != null &&
+                           !string.IsNullOrWhiteSpace(_data.InstanceId);
+                }
+            }
         }
 
         public static bool IsTrialActive
@@ -100,6 +117,27 @@ namespace rattlepop.Licensing
             get { lock (SyncRoot) return _message; }
         }
 
+        public static string EntitlementDetailsText
+        {
+            get
+            {
+                lock (SyncRoot)
+                {
+                    if (string.IsNullOrWhiteSpace(_licenseKey) || _data == null)
+                    {
+                        return string.Empty;
+                    }
+
+                    DateTime lastValidatedUtc;
+                    var plan = ParsePlan(_data.PlanKind);
+                    var planText = PlanText(plan);
+                    return TryParseUtc(_data.LastValidatedUtc, out lastValidatedUtc)
+                        ? planText + " · Last checked " + lastValidatedUtc.ToLocalTime().ToString("d", CultureInfo.CurrentCulture)
+                        : planText;
+                }
+            }
+        }
+
         public static string StatusText
         {
             get
@@ -109,14 +147,16 @@ namespace rattlepop.Licensing
                     switch (_status)
                     {
                         case LicenseStatus.Licensed:
-                            return "Licensed";
+                            return PlanText(_data == null ? LicensePlanKind.Unknown : ParsePlan(_data.PlanKind));
                         case LicenseStatus.Trial:
                             return "Trial — " + _trialDaysRemaining +
                                    (_trialDaysRemaining == 1 ? " day remaining" : " days remaining");
                         case LicenseStatus.StorageError:
                             return "License data needs attention";
                         default:
-                            return "Trial expired — activate rattlepop";
+                            return !string.IsNullOrWhiteSpace(_licenseKey)
+                                ? "License refresh required"
+                                : "Trial expired — activate rattlepop";
                     }
                 }
             }
@@ -172,6 +212,7 @@ namespace rattlepop.Licensing
                     _firstRunUtc = _lastSeenUtc;
                 }
 
+                var loadedSchemaVersion = _data.SchemaVersion;
                 _data.SchemaVersion = SchemaVersion;
                 _data.FirstRunUtc = FormatUtc(_firstRunUtc);
                 _data.LastSeenUtc = FormatUtc(_lastSeenUtc);
@@ -191,6 +232,16 @@ namespace rattlepop.Licensing
                         _status = LicenseStatus.StorageError;
                         _message = "The saved license could not be read. Contact support before activating again.";
                     }
+                }
+
+                if (loadedSchemaVersion < SchemaVersion &&
+                    !string.IsNullOrWhiteSpace(_licenseKey) &&
+                    !string.IsNullOrWhiteSpace(_data.InstanceId))
+                {
+                    // Existing paid users receive a fresh validation window during schema migration.
+                    _data.LastValidatedUtc = FormatUtc(now);
+                    _data.PlanKind = LicensePlanKind.Unknown.ToString();
+                    _data.EntitlementInvalid = false;
                 }
 
                 RefreshSnapshot(now);
@@ -307,7 +358,13 @@ namespace rattlepop.Licensing
                     var candidate = _data.Clone();
                     candidate.ProtectedLicenseKey = protectedKey;
                     candidate.InstanceId = result.InstanceId;
-                    if (!TryWriteData(candidate))
+                    candidate.PlanKind = result.PlanKind.ToString();
+                    candidate.VariantId = result.VariantId;
+                    candidate.LastValidatedUtc = FormatUtc(DateTime.UtcNow);
+                    candidate.LastValidationAttemptUtc = candidate.LastValidatedUtc;
+                    candidate.EntitlementInvalid = false;
+                    candidate.ValidationWarningNotified = false;
+                    if (!TryWriteCandidateLocked(candidate))
                     {
                         result = new LicenseOperationResult(
                             LicenseOperationStatus.Error,
@@ -375,7 +432,13 @@ namespace rattlepop.Licensing
                     var candidate = _data.Clone();
                     candidate.ProtectedLicenseKey = null;
                     candidate.InstanceId = null;
-                    if (TryWriteData(candidate))
+                    candidate.PlanKind = null;
+                    candidate.VariantId = 0;
+                    candidate.LastValidatedUtc = null;
+                    candidate.LastValidationAttemptUtc = null;
+                    candidate.EntitlementInvalid = false;
+                    candidate.ValidationWarningNotified = false;
+                    if (TryWriteCandidateLocked(candidate))
                     {
                         _data = candidate;
                         _licenseKey = null;
@@ -403,8 +466,6 @@ namespace rattlepop.Licensing
 
         public static async Task<LicenseOperationResult> ValidateForUpdateAsync()
         {
-            string key;
-            string instanceId;
             lock (SyncRoot)
             {
                 EnsureInitialized();
@@ -418,12 +479,90 @@ namespace rattlepop.Licensing
                 {
                     return new LicenseOperationResult(LicenseOperationStatus.Invalid, "Activate rattlepop to download updates.");
                 }
-
-                key = _licenseKey;
-                instanceId = _data.InstanceId;
             }
 
-            return await LicenseService.ValidateAsync(key, instanceId).ConfigureAwait(false);
+            return await RefreshLicenseAsync(true).ConfigureAwait(false);
+        }
+
+        public static async Task<LicenseOperationResult> RefreshLicenseAsync(bool force)
+        {
+            await OperationLock.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                string key;
+                string instanceId;
+                DateTime lastValidatedUtc;
+                DateTime lastAttemptUtc;
+                var now = DateTime.UtcNow;
+                lock (SyncRoot)
+                {
+                    EnsureInitialized();
+                    key = _licenseKey;
+                    instanceId = _data.InstanceId;
+                    TryParseUtc(_data.LastValidatedUtc, out lastValidatedUtc);
+                    TryParseUtc(_data.LastValidationAttemptUtc, out lastAttemptUtc);
+
+                    if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(instanceId))
+                    {
+                        return new LicenseOperationResult(LicenseOperationStatus.Invalid, "No active license.");
+                    }
+
+                    if (!force && !ShouldRefresh(lastValidatedUtc, lastAttemptUtc, now))
+                    {
+                        return new LicenseOperationResult(LicenseOperationStatus.Success, "License refresh is not due.");
+                    }
+
+                    _data.LastValidationAttemptUtc = FormatUtc(now);
+                    TryPersistLocked();
+                }
+
+                var result = await LicenseService.ValidateAsync(key, instanceId).ConfigureAwait(false);
+                var warningRaised = false;
+                lock (SyncRoot)
+                {
+                    if (result.IsSuccess)
+                    {
+                        _data.PlanKind = result.PlanKind.ToString();
+                        _data.VariantId = result.VariantId;
+                        _data.LastValidatedUtc = FormatUtc(now);
+                        _data.EntitlementInvalid = false;
+                        _data.ValidationWarningNotified = false;
+                        _message = result.Message;
+                    }
+                    else if (result.Status == LicenseOperationStatus.Invalid)
+                    {
+                        _data.EntitlementInvalid = true;
+                        _message = result.Message;
+                    }
+                    else
+                    {
+                        if (ShouldWarn(lastValidatedUtc, now) && !_data.ValidationWarningNotified)
+                        {
+                            _data.ValidationWarningNotified = true;
+                            _message = "Connect to the internet to refresh your license before offline access ends.";
+                            warningRaised = true;
+                        }
+                    }
+
+                    RefreshSnapshot(now);
+                    if (!TryPersistLocked())
+                    {
+                        _status = LicenseStatus.StorageError;
+                        _message = "rattlepop could not save the local license state.";
+                        RefreshSnapshot(now);
+                        result = new LicenseOperationResult(LicenseOperationStatus.Error, _message);
+                    }
+                }
+
+                RaiseChanged();
+                return warningRaised
+                    ? new LicenseOperationResult(LicenseOperationStatus.Unavailable, _message)
+                    : result;
+            }
+            finally
+            {
+                OperationLock.Release();
+            }
         }
 
         public static void MarkTrialExpiryNotified()
@@ -447,24 +586,34 @@ namespace rattlepop.Licensing
             var first = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
             var active = EvaluateTrial(first, first.AddDays(2), first.AddDays(1));
             var rollbackProtected = EvaluateTrial(first, first.AddDays(1), first.AddDays(2));
-            var expired = EvaluateTrial(first, first.AddDays(7), first.AddDays(1));
+            var expired = EvaluateTrial(first, first.AddDays(14), first.AddDays(1));
             DateTime parsed;
-            if (!active.IsActive || active.DaysRemaining != 5 ||
-                !rollbackProtected.IsActive || rollbackProtected.DaysRemaining != 5 ||
+            if (!active.IsActive || active.DaysRemaining != 12 ||
+                !rollbackProtected.IsActive || rollbackProtected.DaysRemaining != 12 ||
                 expired.IsActive || expired.DaysRemaining != 0 ||
                 !TryParseUtc(FormatUtc(first), out parsed) || parsed != first)
             {
                 throw new InvalidOperationException("License state self-check failed: trial clock.");
             }
 
-            var trial = EvaluateSnapshot(false, false, false, first, first, first.AddDays(1));
-            var licensed = EvaluateSnapshot(false, true, true, first, first, first.AddDays(8));
-            var expiredState = EvaluateSnapshot(false, false, false, first, first, first.AddDays(8));
-            var storageError = EvaluateSnapshot(true, true, true, first, first, first);
+            var trial = EvaluateSnapshot(false, false, false, first, first, first.AddDays(1), DateTime.MinValue, false);
+            var licensed = EvaluateSnapshot(false, true, true, first, first, first.AddDays(8), first, false);
+            var expiredState = EvaluateSnapshot(false, false, false, first, first, first.AddDays(14), DateTime.MinValue, false);
+            var refreshExpired = EvaluateSnapshot(false, true, true, first, first, first.AddDays(30), first, false);
+            var revoked = EvaluateSnapshot(false, true, true, first, first, first.AddDays(1), first, true);
+            var storageError = EvaluateSnapshot(true, true, true, first, first, first, first, false);
             if (trial.Status != LicenseStatus.Trial || !trial.IsAllowed || !trial.IsTrialActive ||
                 licensed.Status != LicenseStatus.Licensed || !licensed.IsAllowed || licensed.IsTrialActive ||
                 expiredState.Status != LicenseStatus.Expired || expiredState.IsAllowed ||
+                refreshExpired.Status != LicenseStatus.Expired || refreshExpired.IsAllowed ||
+                revoked.Status != LicenseStatus.Expired || revoked.IsAllowed ||
                 storageError.Status != LicenseStatus.StorageError || storageError.IsAllowed ||
+                ShouldRefresh(first, first.AddDays(9), first.AddDays(9)) ||
+                !ShouldRefresh(first, first.AddDays(9), first.AddDays(10)) ||
+                ShouldRefresh(first, first.AddDays(10), first.AddDays(10.5)) ||
+                !ShouldRefresh(first, first.AddDays(10), first.AddDays(11)) ||
+                ShouldWarn(first, first.AddDays(19.99)) ||
+                !ShouldWarn(first, first.AddDays(20)) ||
                 !ShouldDenyActivation(true, false) || ShouldDenyActivation(false, false) ||
                 GetDeactivationExitCode(new LicenseOperationResult(LicenseOperationStatus.Success, string.Empty)) != 0 ||
                 GetDeactivationExitCode(new LicenseOperationResult(LicenseOperationStatus.Unavailable, string.Empty)) != 2 ||
@@ -551,17 +700,29 @@ namespace rattlepop.Licensing
 
         private static void RefreshSnapshot(DateTime nowUtc)
         {
+            DateTime lastValidatedUtc;
+            TryParseUtc(_data.LastValidatedUtc, out lastValidatedUtc);
             var snapshot = EvaluateSnapshot(
                 _status == LicenseStatus.StorageError,
                 !string.IsNullOrWhiteSpace(_licenseKey),
                 !string.IsNullOrWhiteSpace(_data.InstanceId),
                 _firstRunUtc,
                 _lastSeenUtc,
-                nowUtc);
+                nowUtc,
+                lastValidatedUtc,
+                _data.EntitlementInvalid);
             _status = snapshot.Status;
             _isAllowed = snapshot.IsAllowed;
             _isTrialActive = snapshot.IsTrialActive;
             _trialDaysRemaining = snapshot.TrialDaysRemaining;
+            if (snapshot.Status == LicenseStatus.Expired &&
+                !string.IsNullOrWhiteSpace(_licenseKey) &&
+                string.IsNullOrWhiteSpace(_message))
+            {
+                _message = _data.EntitlementInvalid
+                    ? "This license is no longer valid. Refresh it or contact support."
+                    : "Connect to the internet and refresh your license to continue.";
+            }
         }
 
         private static LicenseSnapshot EvaluateSnapshot(
@@ -570,7 +731,9 @@ namespace rattlepop.Licensing
             bool hasInstanceId,
             DateTime firstRunUtc,
             DateTime lastSeenUtc,
-            DateTime nowUtc)
+            DateTime nowUtc,
+            DateTime lastValidatedUtc,
+            bool entitlementInvalid)
         {
             if (hasStorageError)
             {
@@ -580,6 +743,13 @@ namespace rattlepop.Licensing
             var trial = EvaluateTrial(firstRunUtc, lastSeenUtc, nowUtc);
             if (hasLicenseKey && hasInstanceId)
             {
+                if (entitlementInvalid ||
+                    lastValidatedUtc == DateTime.MinValue ||
+                    nowUtc - lastValidatedUtc >= RequireAfter)
+                {
+                    return new LicenseSnapshot(LicenseStatus.Expired, false, false, trial.DaysRemaining);
+                }
+
                 return new LicenseSnapshot(LicenseStatus.Licensed, true, false, trial.DaysRemaining);
             }
 
@@ -598,6 +768,39 @@ namespace rattlepop.Licensing
         private static bool ShouldRetainLocalActivation(LicenseOperationResult result)
         {
             return result == null || !result.IsSuccess;
+        }
+
+        private static bool ShouldRefresh(DateTime lastValidatedUtc, DateTime lastAttemptUtc, DateTime nowUtc)
+        {
+            if (lastValidatedUtc == DateTime.MinValue)
+            {
+                return true;
+            }
+
+            return nowUtc - lastValidatedUtc >= RefreshAfter &&
+                   (lastAttemptUtc == DateTime.MinValue || nowUtc - lastAttemptUtc >= RefreshRetry);
+        }
+
+        private static bool ShouldWarn(DateTime lastValidatedUtc, DateTime nowUtc)
+        {
+            return lastValidatedUtc == DateTime.MinValue || nowUtc - lastValidatedUtc >= WarnAfter;
+        }
+
+        private static LicensePlanKind ParsePlan(string value)
+        {
+            LicensePlanKind plan;
+            return Enum.TryParse(value, true, out plan) ? plan : LicensePlanKind.Unknown;
+        }
+
+        private static string PlanText(LicensePlanKind plan)
+        {
+            switch (plan)
+            {
+                case LicensePlanKind.Monthly: return "Monthly subscription";
+                case LicensePlanKind.Yearly: return "Yearly subscription";
+                case LicensePlanKind.Lifetime: return "Lifetime license";
+                default: return "Licensed";
+            }
         }
 
         private static TrialSnapshot EvaluateTrial(DateTime firstRunUtc, DateTime lastSeenUtc, DateTime nowUtc)
@@ -650,6 +853,12 @@ namespace rattlepop.Licensing
             }
 
             return WriteRegistryTimes(RegistryPath, _firstRunUtc, _lastSeenUtc);
+        }
+
+        private static bool TryWriteCandidateLocked(LicenseData candidate)
+        {
+            return WriteRegistryTimes(RegistryPath, _firstRunUtc, _lastSeenUtc) &&
+                   TryWriteData(candidate);
         }
 
         private static bool TryWriteData(LicenseData data)
@@ -723,7 +932,7 @@ namespace rattlepop.Licensing
                     data = serializer.ReadObject(stream) as LicenseData;
                 }
 
-                return data != null && data.SchemaVersion == SchemaVersion;
+                return data != null && (data.SchemaVersion == 1 || data.SchemaVersion == SchemaVersion);
             }
             catch (Exception ex) when (
                 ex is IOException ||
@@ -928,6 +1137,24 @@ namespace rattlepop.Licensing
             [DataMember(Name = "trialExpiryNotified")]
             public bool TrialExpiryNotified { get; set; }
 
+            [DataMember(Name = "planKind", EmitDefaultValue = false)]
+            public string PlanKind { get; set; }
+
+            [DataMember(Name = "variantId", EmitDefaultValue = false)]
+            public long VariantId { get; set; }
+
+            [DataMember(Name = "lastValidatedUtc", EmitDefaultValue = false)]
+            public string LastValidatedUtc { get; set; }
+
+            [DataMember(Name = "lastValidationAttemptUtc", EmitDefaultValue = false)]
+            public string LastValidationAttemptUtc { get; set; }
+
+            [DataMember(Name = "entitlementInvalid", EmitDefaultValue = false)]
+            public bool EntitlementInvalid { get; set; }
+
+            [DataMember(Name = "validationWarningNotified", EmitDefaultValue = false)]
+            public bool ValidationWarningNotified { get; set; }
+
             public LicenseData Clone()
             {
                 return new LicenseData
@@ -938,7 +1165,13 @@ namespace rattlepop.Licensing
                     InstallId = InstallId,
                     FirstRunUtc = FirstRunUtc,
                     LastSeenUtc = LastSeenUtc,
-                    TrialExpiryNotified = TrialExpiryNotified
+                    TrialExpiryNotified = TrialExpiryNotified,
+                    PlanKind = PlanKind,
+                    VariantId = VariantId,
+                    LastValidatedUtc = LastValidatedUtc,
+                    LastValidationAttemptUtc = LastValidationAttemptUtc,
+                    EntitlementInvalid = EntitlementInvalid,
+                    ValidationWarningNotified = ValidationWarningNotified
                 };
             }
         }

@@ -4,12 +4,12 @@ Unicode true
 !include "MUI2.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "3.1.0"
+  !define APP_VERSION "3.2.0"
 !endif
 
 !define APP_NAME "rattlepop"
 !define APP_PUBLISHER "Jamir-boop"
-!define APP_WEBSITE "https://rattlepop.app"
+!define APP_WEBSITE "https://rattlepop.click"
 !define APP_UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}"
 !define LEGACY_UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\083d395670c91532"
 !define LEGACY_EXECUTABLE_PREFIX "rundll32.exe "
