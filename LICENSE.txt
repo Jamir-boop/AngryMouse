@@ -1,20 +1,70 @@
-RATTLEPOP SOFTWARE LICENSE
+RATTLEPOP END-USER LICENSE AGREEMENT
 
-Copyright (c) 2026 Jamir-boop. All rights reserved.
+Effective date: August 5, 2026
 
-Subject to payment of any applicable fee, a valid trial or product license
-allows one person to install and use rattlepop on up to three devices for
-personal or internal business use.
+This End-User License Agreement ("Agreement") is between Jamir-boop, operating
+rattlepop from Peru ("Licensor"), and the person who installs or uses rattlepop
+("you"). By installing or using rattlepop, you accept this Agreement. If you do
+not accept it, do not install or use the software.
 
-Except for the limited right above, no permission is granted to copy, modify,
-distribute, sublicense, rent, sell, resell, publish, or create derivative works
-from rattlepop. You may not reverse engineer, decompile, or disassemble the
-software except where applicable law expressly permits it.
+1. LICENSE
 
-The software is provided "as is", without warranties of any kind. To the
-maximum extent permitted by law, the copyright holder is not liable for any
-indirect, incidental, special, consequential, or punitive damages arising from
-use of the software.
+Subject to this Agreement and payment of any applicable fee, Licensor grants
+you a limited, personal, non-exclusive, non-transferable, revocable license to
+install and use rattlepop on up to three devices for personal or internal
+business use. The 14-day trial grants the same use rights for the trial period.
+
+Monthly and yearly licenses remain valid while the subscription is active.
+Subscriptions renew automatically at the interval and price shown at checkout
+until cancelled through Lemon Squeezy. Cancellation stops future renewals and
+normally leaves access active through the paid billing period.
+
+A lifetime license grants continued use of the purchased version and access to
+future rattlepop versions that Licensor actually releases. It does not promise
+that development, support, compatibility, or future releases will continue
+indefinitely.
+
+2. ACTIVATION AND UPDATES
+
+A paid license may require online activation and periodic validation. A license
+key may be activated on no more than three devices at once. You may deactivate
+a device before moving the license. Refunds, chargebacks, expiration, material
+breach, or a definitively invalid license may end access.
+
+Update checks only notify you when a new version is available. Downloads and
+installation remain your choice.
+
+3. OWNERSHIP AND RESTRICTIONS
+
+rattlepop is licensed, not sold. Licensor retains all rights not expressly
+granted. You may not copy, modify, distribute, sublicense, rent, sell, resell,
+publish, circumvent activation, or create derivative works from rattlepop. You
+may not reverse engineer, decompile, or disassemble it except where applicable
+law expressly permits those actions despite this restriction.
 
 Third-party components remain subject to their own licenses, listed in
 THIRD-PARTY-NOTICES.txt.
+
+4. TERMINATION
+
+This Agreement ends automatically if you materially breach it. When it ends,
+you must stop using and remove rattlepop. Provisions concerning ownership,
+restrictions, disclaimers, liability, and applicable law survive termination.
+
+5. DISCLAIMER AND LIABILITY
+
+rattlepop is provided "as is" and "as available." To the maximum extent
+permitted by law, Licensor disclaims implied warranties and is not liable for
+indirect, incidental, special, consequential, or punitive damages. Nothing in
+this Agreement excludes warranties, remedies, or consumer rights that cannot
+lawfully be excluded or limited.
+
+6. GENERAL
+
+Peruvian law governs this Agreement to the extent it may lawfully apply,
+without limiting mandatory consumer protections available where you live. If
+one provision is unenforceable, the remaining provisions continue in effect.
+Lemon Squeezy's buyer terms separately govern checkout and payment processing.
+
+Questions: support@rattlepop.click
+Current public terms: https://rattlepop.click/eula

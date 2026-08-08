@@ -2,7 +2,7 @@
 
 Last updated: 2026-08-05
 Target release: rattlepop 3.2.0
-Current status: 3.2.0 licensing and the commercial landing page are implemented. The static site is live on Cloudflare Pages at `rattlepop.click`; checkout, `version.json`, the installer, and Meta Pixel remain release-gated. Lemon Squeezy approval, three live variant IDs, live checkout, and end-to-end release verification remain blocked.
+Current status: 3.2.0 licensing, the redesigned commercial site, release legal pages, and support templates are implemented. The static site is live on Cloudflare Pages at `rattlepop.click`, but the redesign in the current worktree is not deployed yet. Checkout, `version.json`, the installer, and Meta Pixel remain release-gated. Lemon Squeezy approval, professional legal review, three live variant IDs, live checkout, and end-to-end release verification remain blocked.
 
 ## How to use this file
 
@@ -14,17 +14,15 @@ Current status: 3.2.0 licensing and the commercial landing page are implemented.
 
 ## Immediate next actions
 
-1. Complete Lemon Squeezy 2FA and recheck `shop.rattlepop.click`; DNS is correct but the storefront currently returns HTTP 403 after the nameserver migration.
-2. Complete Namecheap's registrant-contact verification and confirm one external message to `support@rattlepop.click` reaches Gmail.
-3. Monitor the submitted Lemon Squeezy application and respond to any reviewer request. Do not create another store or account.
-4. After approval, create monthly `$2`, yearly `$9.99`, and lifetime `$15` license-key variants; configure `LAUNCH33` as a `$5` lifetime discount for the first 30 days, receipt email, and post-purchase redirect.
-5. Record the live store, product, and all three variant IDs in `LicenseService.cs`; then build without `-AllowUnconfiguredLicensing`.
-6. Complete the live purchase, activation, update entitlement, refund/revocation, deactivation, installer, and upgrade tests before private beta.
+1. Monitor the submitted Lemon Squeezy application and respond to any reviewer request. Do not create another store or account.
+2. Obtain professional review of the EULA, privacy policy, refund policy, public brand-only identity, omitted claims-book link, student-verification flow, and lifetime-update wording.
+3. After approval, create monthly `$2`, yearly `$9.99`, and lifetime `$15` license-key variants; configure `LAUNCH33` as a `$5` lifetime discount for the first 30 days, receipt email, and post-purchase redirect.
+4. Record the live store, product, and all three variant IDs in `LicenseService.cs`; then build without `-AllowUnconfiguredLicensing`.
+5. Complete the live purchase, activation, update entitlement, refund/revocation, deactivation, installer, and upgrade tests before private beta.
 
 ### Current release blockers
 
 - Lemon Squeezy approval and live-mode access.
-- Lemon Squeezy custom-domain revalidation after the Cloudflare nameserver migration.
 - Verified live provider IDs; test IDs must never unblock a production build.
 - Final legal review and the manual Phase 2-6 release matrix.
 
@@ -49,6 +47,7 @@ Current status: 3.2.0 licensing and the commercial landing page are implemented.
 - [x] Keep product-owned Adwaita, Adwaita Yellow, Standard, and Standard Black collections and make Standard the fresh-install default.
 - [x] First paid Meta test: United States, ages 40-70, desktop-only placements.
 - [x] Use a private source repository and the product website for public distribution and support.
+- [x] Public legal pages identify the licensor as `Jamir-boop`, operating rattlepop from Peru; the owner chose not to publish an individual name, RUC, address, or claims-book link before legal review.
 
 ---
 
@@ -71,12 +70,14 @@ These tasks block public sale, not product implementation.
 
 - Registered `rattlepop.click` through Namecheap. The root hostname is reserved for the product website; `shop.rattlepop.click` is reserved for Lemon Squeezy checkout/store traffic.
 - Created the Lemon Squeezy store `rattlepop` with hosted slug `rattlepopapp`, USD currency, tax-inclusive pricing, and Peru seller details. Store activation was submitted and is awaiting review.
-- Migrated authoritative DNS to Cloudflare. `shop.rattlepop.click` has the required DNS-only A record to `3.33.255.208`; the storefront currently returns HTTP 403 and needs a Lemon Squeezy dashboard recheck after 2FA.
+- Migrated authoritative DNS to Cloudflare. Lemon Squeezy reports `shop.rattlepop.click` as connected; the public storefront remains unavailable while store activation is in review.
 - Created and published a `$10` test-mode product with perpetual license duration and a three-instance activation limit. Test identifiers are store `445857`, product `1268823`, and variant `1984101`; they are evidence only and must not be compiled into a production build.
 - Completed a test checkout and public License API activation, validation, product/variant matching, and deactivation. The test refund action did not complete, so refund/revocation remains an explicit live-provider test.
 - Submitted the business profile, identity, and Peru bank/CCI payout onboarding. Approval, payout currency, schedule, threshold, and account-specific fees still require confirmation in the approved live dashboard.
 - Deployed the framework-free static site under `website/public-site/` to the Cloudflare Pages project `rattlepop`. `rattlepop.click` serves the production deployment over HTTPS, `www` redirects permanently to the apex, and `website/deploy.ps1` validates and replaces future deployments with one command.
-- Enabled Cloudflare Email Routing and configured `support@rattlepop.click` to forward to the verified Gmail destination. Delivery from an external sender remains a manual check.
+- Enabled Cloudflare Email Routing and configured `support@rattlepop.click` to forward to the verified Gmail destination. Delivery from an external sender to Gmail passed.
+- Completed Namecheap registrant-contact verification for `rattlepop.click`.
+- Added and deployed complete public EULA, privacy, refund, and support pages plus internal response templates. They remain subject to professional legal review before checkout opens.
 - Kept `version.json`, the installer, checkout links, and Meta Pixel unavailable until the commercial release gates pass.
 
 ### Name, seller, and domain
@@ -85,6 +86,7 @@ These tasks block public sale, not product implementation.
 - [x] Record the search date, registries, relevant results, and final naming decision.
 - [x] Confirm availability of the selected product domain.
 - [x] Register `rattlepop.click` after the name check passes.
+- [x] Verify the Namecheap registrant contact before the registration deadline.
 - [x] Decide the public brand/publisher text: `rattlepop`, published by `Jamir-boop`.
 - [-] Seller identity is recorded with the provider; align contracts, receipts, and public legal notices during legal review.
 
@@ -113,6 +115,7 @@ These tasks block public sale, not product implementation.
 
 - [ ] Identify a reviewer familiar with Peru consumer and data-protection requirements and international software sales.
 - [ ] Review the EULA, privacy policy, refund policy, student-verification flow, and lifetime-update wording before checkout goes live.
+- [ ] Obtain explicit review of the brand-only public identity and the decision not to publish a claims-book link.
 
 ### Phase 0 exit criteria
 
@@ -338,11 +341,11 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 
 - [-] Use one product with monthly `$2`, yearly `$9.99`, and lifetime `$15` license-key variants; live creation awaits store approval.
 - [-] Enable license generation with three activations on every variant; subscription expiry follows Lemon Squeezy and lifetime has no expiry.
-- [-] Reverify `shop.rattlepop.click` in Lemon Squeezy after the DNS migration; its DNS record is correct but the public storefront currently returns HTTP 403.
+- [x] Reverify `shop.rattlepop.click` after the DNS migration; Lemon Squeezy reports the domain as connected.
 - [ ] Configure `LAUNCH33` as `$5` off lifetime with an end date exactly 30 days after launch, producing the `$10` launch price.
 - [ ] Create student lifetime codes individually: `$7` off, single use, seven-day expiry, producing the `$8` price.
 - [ ] Accept an institution-issued address or current enrollment proof; do not require `.edu` globally.
-- [ ] Delete student proof after issuing or refusing a code.
+- [x] Define deletion of student proof after issuing or refusing a code in the public policy and support process.
 - [ ] Configure receipt email with key, Windows download, SmartScreen instructions, support, EULA, privacy, and refund links.
 - [ ] Configure `/thanks` as the post-purchase redirect.
 - [ ] Enable Lemon Squeezy's native Meta Pixel integration.
@@ -350,33 +353,34 @@ Use .NET Framework APIs only. Do not add a licensing framework, provider interfa
 
 ### Website
 
-- [x] Build and validate the product website under `website/` with hero, three-step explanation, features, cursor collections, three pricing plans, SmartScreen guidance, FAQ, support, privacy, gated download, thanks page, and social card.
+- [x] Rebuild and validate the shared public-site visual system under `website/` with a real-product proof hero, three-step explanation, features, cursor collections, pricing, PowerToys comparison, SmartScreen guidance, FAQ, support, policy pages, gated download, thanks page, and matching social card.
 - [x] Publish through Cloudflare Pages Direct Upload, attach `rattlepop.click`, and redirect `www` permanently to the apex.
-- [-] The landing page is complete except for the real 6-9 second product demo, live trial installer, checkout URLs, and production Meta Pixel ID.
+- [x] Use the owner's clean 6-second real-product recording on the homepage and `/go/shake/`, with the enlarged yellow cursor retained as the poster and final frame.
+- [-] Live trial installer, checkout URLs, and production Meta Pixel ID remain gated.
 - [ ] Position rattlepop against PowerToys without attacking or misrepresenting it.
 - [x] Present monthly `$2`, yearly `$9.99`, regular lifetime `$15`, 30-day launch lifetime `$10`, and verified-student lifetime `$8` truthfully.
 - [x] Do not use a fake countdown or claim the regular price was previously charged.
 - [x] Add unsigned SmartScreen steps and explain the confirmation path.
 - [x] On mobile, state clearly that installation requires a Windows PC.
-- [x] Add student instructions, support address, privacy, refund, and license summaries; final EULA legal review remains.
+- [x] Add student instructions, support address, full EULA, privacy and refund pages, and homepage legal links; final professional legal review remains.
 - [-] Publish the release-gated download page now; keep `version.json` and the installer absent until the provider and release tests pass.
 - [x] Keep `/thanks` informational; do not fire a Purchase event there.
 - [x] Consent-gate optional Meta Pixel loading and leave it disabled until a production Pixel ID is supplied.
 
 ### Support
 
-- [-] Configure `support@rattlepop.click` through Cloudflare Email Routing; the destination and route are active, but external delivery still needs confirmation.
-- [ ] Prepare short responses for activation limits, lost seats, offline update validation, SmartScreen, refunds, and student verification.
+- [x] Configure `support@rattlepop.click` through Cloudflare Email Routing and verify external delivery to Gmail.
+- [x] Prepare short responses for activation limits, lost seats, offline update validation, SmartScreen, refunds, student verification, update failures, and privacy requests.
 - [ ] Define a manual process for resetting a stranded activation instance.
 
 ### Legal documents
 
-- [ ] EULA: non-transferable use on three installations, proprietary ownership, applicable-law exception, warranty/liability limits, termination, and governing-law review.
-- [ ] Define lifetime updates as every future rattlepop version actually released, without an obligation to continue development indefinitely.
-- [ ] Privacy: document license key, random installation ID, Lemon Squeezy, Cloudflare logs/email, Meta Pixel/cookies, support, student proof, retention, processors, transfers, rights, and contact details.
-- [ ] Consent-gate landing-page Meta tracking where required.
-- [ ] Refund policy: 14 days, no questions asked, plus instructions for requesting a refund.
-- [ ] Do not claim Lemon Squeezy absorbs chargebacks; account for dispute deductions and fees.
+- [x] EULA: non-transferable use on three installations, proprietary ownership, applicable-law exception, warranty/liability limits, termination, and governing-law wording.
+- [x] Define lifetime updates as every future rattlepop version actually released, without an obligation to continue development indefinitely.
+- [x] Privacy: document license key, random installation ID, Lemon Squeezy, Cloudflare logs/email, Meta Pixel/consent storage, support, student proof, retention, processors, transfers, rights, and contact details.
+- [x] Consent-gate landing-page Meta tracking where required.
+- [x] Refund policy: 14 calendar days for every initial or renewal charge, plus instructions for requesting a refund.
+- [x] Do not claim Lemon Squeezy absorbs chargebacks; account for dispute deductions and fees.
 - [ ] Complete legal review before enabling production checkout.
 
 ### Phase 5 exit criteria

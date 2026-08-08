@@ -3,91 +3,134 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>rattlepop — Find your mouse pointer instantly</title>
-  <meta name="description" content="Shake your mouse, press a hotkey, or tap Ctrl twice to enlarge your Windows pointer and find it instantly.">
-  <meta property="og:title" content="rattlepop — Find your mouse pointer instantly">
-  <meta property="og:description" content="Lost your mouse pointer? Shake it. rattlepop makes it easy to find on Windows.">
+  <title>rattlepop — Find your mouse pointer on Windows</title>
+  <meta name="description" content="Lost your mouse pointer? Shake the mouse and rattlepop makes the cursor grow. Try it free for 14 days on Windows 10 and 11.">
+  <meta property="og:title" content="rattlepop — Lost it? Shake it. Found.">
+  <meta property="og:description" content="Make the Windows pointer itself grow when you shake the mouse.">
   <meta property="og:image" content="https://rattlepop.click/og.png">
   <meta property="og:url" content="https://rattlepop.click/">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://rattlepop.click/">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/rattlepop.png" type="image/png">
   <link rel="stylesheet" href="/site.css">
   <script src="/meta-consent.js" defer></script>
 </head>
 <body data-meta-pixel-id="">
-<main>
-  <nav class="nav" aria-label="Main navigation">
-    <a class="brand" href="#top" aria-label="rattlepop home"><img src="/rattlepop.png" alt="" width="40" height="40"><span>rattlepop</span></a>
-    <div class="nav-links"><a href="#how">How it works</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></div>
+<!--
+THESIS: The cursor transformation is the live event; refuse the generic software split hero and card wall.
+OWN-WORLD: Warm paper, cobalt broadcast panels, signal yellow cues, near-black type, matte lower thirds, and thin registration marks.
+STORY: See the pointer become obvious, understand the three triggers, compare honestly, choose a plan, and download when the release gate opens.
+FIRST VIEWPORT: A full-width desktop demonstration fills the frame; promise, $10 lifetime action, and 14-day trial sit in one compact lower third.
+FORM: Full-Screen Cue, option 2 of 3, seed f2de90c2.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+-->
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+  <nav class="site-nav" aria-label="Main navigation">
+    <a class="brand" href="/" aria-label="rattlepop home"><img src="/rattlepop.png" alt="" width="38" height="38"><span>rattlepop</span></a>
+    <div class="nav-links"><a href="#how">How it works</a><a href="#compare">Compare</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a class="button button-blue nav-buy" href="/download">Get rattlepop</a></div>
   </nav>
-
-  <section class="hero" id="top">
-    <div>
-      <p class="eyebrow">A small Windows utility that solves a daily annoyance</p>
-      <h1>Lost your mouse pointer? <span>Shake it.</span></h1>
-      <p class="lede">rattlepop makes your cursor grow when you shake the mouse, press a hotkey, or tap Ctrl twice. Find it instantly, then carry on.</p>
-      <div class="actions"><a class="button primary" href="/download">Try free for 14 days</a><a class="button secondary" href="#how">See how it works</a></div>
-      <p class="fine">Windows 10 and 11 · No card or email required · Up to 3 devices when licensed</p>
-    </div>
-    <div class="demo" aria-label="Animated demonstration of the cursor growing">
-      <div class="screen-bar"><i></i><i></i><i></i><span>Where is the pointer?</span></div>
-      <div class="screen-content"><div class="fake-line long"></div><div class="fake-line"></div><div class="fake-line short"></div><div class="cursor-pulse"><img src="/cursor-yellow.png" alt="Enlarged yellow mouse pointer" width="155" height="155"></div></div>
-      <div class="demo-caption"><b>Shake</b><span>It grows</span><b>Found</b></div>
+</header>
+<main id="content">
+  <section class="hero-cue" aria-labelledby="hero-title">
+    <video class="hero-demo" autoplay muted playsinline preload="auto" poster="/media/rattlepop-find-demo-poster.webp" aria-label="The real rattlepop app enlarging a yellow pointer after the mouse shakes.">
+      <source src="/media/rattlepop-find-demo.mp4" type="video/mp4">
+    </video>
+    <div class="hero-lower-third">
+      <h1 id="hero-title">Lost it? Shake it. Found.</h1>
+      <p class="lede">rattlepop makes the pointer itself grow for a moment. Spot it, keep moving, and get back to what you were doing.</p>
+      <div class="hero-actions"><a class="button button-primary" href="/download">Get lifetime — $10</a><a class="button button-quiet" href="/download">Try free for 14 days</a></div>
+      <p class="hero-note">No card or email required for the trial. Checkout opens after final activation testing.</p>
     </div>
   </section>
+
+  <div class="proof-strip" aria-label="Product highlights">
+    <p><svg class="proof-icon windows-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5 10.5 3v8H3zm9-1.8L21 1v10h-9zM3 12.5h7.5v8L3 19zm9 0h9V23l-9-1.8z"/></svg>Windows 10 &amp; 11</p>
+    <p><svg class="proof-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="13" height="10" rx="1.5"/><path d="M7 19h4m-2-4v4m10-9.5h2.5v9H17v-4.3"/></svg>One license · up to 3 devices</p>
+    <p><svg class="proof-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v13H4zM7 3v7m10-7v7M4 11h16"/><path d="m8 16 2 2 5-5"/></svg>14-day refund window</p>
+  </div>
 
   <section class="section" id="how">
-    <p class="eyebrow">Three easy steps</p><h2>Find the pointer without stopping your work.</h2>
-    <div class="steps"><article><b>1</b><h3>Install</h3><p>Run the lightweight Windows installer.</p></article><article><b>2</b><h3>Choose your trigger</h3><p>Shake, use a hotkey, or tap Ctrl twice.</p></article><article><b>3</b><h3>Keep going</h3><p>The enlarged cursor appears and fades away automatically.</p></article></div>
-  </section>
-
-  <section class="section" id="features">
-    <p class="eyebrow">Simple by design</p><h2>One less thing to hunt for.</h2>
-    <div class="feature-grid">
-      <article class="feature"><span class="number">01</span><h3>Shake to find</h3><p>Move the mouse quickly and rattlepop enlarges the pointer exactly where it is.</p></article>
-      <article class="feature"><span class="number">02</span><h3>Keyboard options</h3><p>Use a hotkey or tap Ctrl twice when shaking is not convenient.</p></article>
-      <article class="feature"><span class="number">03</span><h3>Clear on every display</h3><p>Per-monitor DPI support keeps the enlarged pointer sharp across multiple screens.</p></article>
-      <article class="feature"><span class="number">04</span><h3>Make it yours</h3><p>Choose cursor collections, themes, size, speed, and how long the pointer stays visible.</p></article>
+    <div class="section-head"><h2>Three seconds. No hunting.</h2><p class="section-copy">The pointer changes where it already is. Nothing covers the rest of your screen.</p></div>
+    <div class="three-beat">
+      <article class="beat"><span class="beat-mark">1</span><h3>Lost</h3><p>The pointer disappears into a busy screen or a second display.</p></article>
+      <article class="beat"><span class="beat-mark">2</span><h3>Shake</h3><p>Move the mouse quickly, use your hotkey, or tap Ctrl twice.</p></article>
+      <article class="beat"><span class="beat-mark">3</span><h3>Found</h3><p>The cursor grows, stays visible for your chosen duration, then fades away.</p></article>
     </div>
   </section>
 
-  <section class="section collections">
-    <div><p class="eyebrow">Included cursor collections</p><h2>Easy to spot on light, dark, and busy screens.</h2><p class="section-copy">Every collection is bundled with the app. Pick one in seconds and tune the size to suit your setup.</p></div>
-    <div class="cursor-grid">
-      <article class="cursor-card"><img src="/cursor-standard.png" alt="Standard cursor" width="132" height="132"><span>Standard</span></article>
-      <article class="cursor-card"><img src="/cursor-black.png" alt="Standard Black cursor" width="132" height="132"><span>Standard Black</span></article>
-      <article class="cursor-card"><img src="/cursor-adwaita.png" alt="Classic Adwaita cursor" width="132" height="132"><span>Classic Adwaita</span></article>
-      <article class="cursor-card"><img src="/cursor-yellow.png" alt="Adwaita Yellow cursor" width="132" height="132"><span>Adwaita Yellow</span></article>
+  <section class="section product-stage" id="features">
+    <div><h2>The cursor changes. Your work does not.</h2><p class="section-copy">Choose the size, sensitivity, speed, visible duration, trigger, and cursor collection. Per-monitor DPI support keeps it clear across multiple displays.</p></div>
+    <div class="cursor-rack" aria-label="Included cursor collections">
+      <figure class="cursor-choice"><img src="/cursor-standard.png" alt="Standard white cursor" width="110" height="110"><figcaption>Standard</figcaption></figure>
+      <figure class="cursor-choice"><img src="/cursor-black.png" alt="Standard Black cursor" width="110" height="110"><figcaption>Standard Black</figcaption></figure>
+      <figure class="cursor-choice"><img src="/cursor-adwaita.png" alt="Classic Adwaita cursor" width="110" height="110"><figcaption>Classic Adwaita</figcaption></figure>
+      <figure class="cursor-choice"><img src="/cursor-yellow.png" alt="Adwaita Yellow cursor" width="110" height="110"><figcaption>Adwaita Yellow</figcaption></figure>
     </div>
   </section>
 
-  <section class="section price-section" id="pricing">
-    <div><p class="eyebrow">Choose what fits</p><h2>Start free. Pay only if it helps.</h2><p class="section-copy">Every paid plan works on up to three devices and includes updates while the plan is active. Lifetime includes future updates.</p></div>
-    <div class="pricing-grid">
-      <article class="price-card"><h3>Monthly</h3><div><span class="price">$2</span><span class="period">/month</span></div><p>Flexible. Cancel anytime.</p><a class="button secondary full" href="/download">Start free trial</a></article>
-      <article class="price-card"><span class="save">Save 58%</span><h3>Yearly</h3><div><span class="price">$9.99</span><span class="period">/year</span></div><p>About $0.83 per month.</p><a class="button secondary full" href="/download">Start free trial</a></article>
-      <article class="price-card featured"><span class="save">30-day launch offer</span><h3>Lifetime</h3><div><span class="was">$15</span><span class="price">$10</span><span class="period">once</span></div><p>Pay once and keep it.</p><a class="button primary full" href="/download">Start free trial</a></article>
+  <section class="section">
+    <div class="section-head"><h2>A focused utility, not another toolbox.</h2><p class="section-copy">Install it, choose how you want the pointer to appear, and leave it running in the tray.</p></div>
+    <div class="feature-rundown">
+      <article class="feature-row"><h3>Three triggers</h3><p>Shake the mouse, press your chosen hotkey, or tap Ctrl twice.</p></article>
+      <article class="feature-row"><h3>Four HD collections</h3><p>Choose a light, dark, classic, or yellow pointer without importing anything.</p></article>
+      <article class="feature-row"><h3>Multi-display clarity</h3><p>Per-monitor DPI behavior keeps the enlarged pointer sharp as it crosses screens.</p></article>
+      <article class="feature-row"><h3>Your timing</h3><p>Tune the growth speed, size, sensitivity, and how long the pointer remains visible.</p></article>
     </div>
-    <p class="student">Verified student? Get a lifetime license for <b>$8</b>. <a href="/support">See how to verify.</a></p>
   </section>
 
-  <section class="section install">
-    <div><p class="eyebrow">A note about installation</p><h2>Windows may ask you to confirm.</h2><p class="section-copy">Early unsigned releases can show “Windows protected your PC.” Choose <b>More info</b>, confirm the file name, then choose <b>Run anyway</b>. We publish the installer checksum on the download page.</p></div>
-    <ol><li>Open the downloaded installer.</li><li>Select <b>More info</b> if SmartScreen appears.</li><li>Select <b>Run anyway</b> and finish setup.</li></ol>
+  <section class="section" id="compare">
+    <div class="section-head"><h2>PowerToys is free. Here is the difference.</h2><p class="section-copy">Microsoft PowerToys Find My Mouse is a good choice for many people. rattlepop is for people who want the cursor itself to grow and look the way they choose.</p></div>
+    <div class="comparison-wrap">
+      <table class="comparison">
+        <thead><tr><th scope="col"> </th><th scope="col">PowerToys Find My Mouse</th><th scope="col">rattlepop</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">What appears</th><td>A spotlight around the pointer</td><td>The cursor itself grows</td></tr>
+          <tr><th scope="row">Cursor styles</th><td>The normal system pointer remains</td><td>Four included HD collections</td></tr>
+          <tr><th scope="row">Activation</th><td>Shake, Ctrl, or shortcut</td><td>Shake, Double-Ctrl, or hotkey</td></tr>
+          <tr><th scope="row">Product scope</th><td>Part of a broad utilities suite</td><td>A focused cursor utility</td></tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
-  <section class="section faq" id="faq">
-    <p class="eyebrow">Common questions</p><h2>Good to know.</h2>
-    <details><summary>Does the trial need a card or email?</summary><p>No. The full 14-day trial starts on first launch.</p></details>
-    <details><summary>What happens without internet?</summary><p>Paid licenses keep working offline. The app asks for a license refresh after 20 days and requires one after 30 days.</p></details>
-    <details><summary>Can I use it on more than one computer?</summary><p>Yes. One paid license activates on up to three devices.</p></details>
-    <details><summary>Does it run on macOS?</summary><p>No. rattlepop is for Windows 10 and Windows 11.</p></details>
+  <section class="section" id="pricing">
+    <div class="section-head"><h2>Start free. Keep the plan that fits.</h2><p class="section-copy">Every paid plan activates on up to three devices. Monthly and yearly plans include updates while active. Lifetime includes future versions that are actually released.</p></div>
+    <div class="pricing-program">
+      <article class="price-row"><h3>Monthly</h3><span class="price-value">$2</span><p>Flexible. Cancel anytime.</p><a class="button button-quiet" href="/download">Start trial</a></article>
+      <article class="price-row"><h3>Yearly</h3><span class="price-value">$9.99</span><p>About $0.83 per month. Save 58%.</p><a class="button button-quiet" href="/download">Start trial</a></article>
+      <article class="price-row featured"><h3>Lifetime launch</h3><span class="price-value">$10</span><p>Normally $15. Pay once and keep it.</p><a class="button" href="/download">Get lifetime</a></article>
+    </div>
+    <p class="student-line">Verified student? Get a lifetime license for <strong>$8</strong>. <a href="/support">See how to verify.</a></p>
   </section>
 
-  <section class="section support"><p class="eyebrow">Questions?</p><h2>We are here to help.</h2><p>Visit <a href="/support">support</a> for purchase help, refunds, student verification, or troubleshooting.</p></section>
-  <section class="legal"><article><h3>Privacy</h3><p>License activation sends your key and a hashed installation identifier to Lemon Squeezy. The app also checks rattlepop.click for update information.</p><a href="/privacy">Read the privacy policy</a></article><article><h3>Refunds</h3><p>Request a refund within 14 days of purchase. Approved refunds return to the original payment method.</p></article><article><h3>License</h3><p>A purchase grants a personal, non-transferable license for up to three devices. Redistribution and resale are prohibited.</p></article></section>
-  <footer><a class="brand" href="#top"><img src="/rattlepop.png" alt="" width="32" height="32"><span>rattlepop</span></a><p>© 2026 rattlepop. All rights reserved.</p></footer>
+  <section class="section">
+    <div class="install-note">
+      <div><h2>Windows may ask you to confirm.</h2><p>Early unsigned releases can show “Windows protected your PC.” We explain this before download so there are no surprises.</p></div>
+      <ol><li>Open the installer downloaded from rattlepop.click.</li><li>Select <strong>More info</strong> if SmartScreen appears.</li><li>Confirm the file name, select <strong>Run anyway</strong>, and finish setup.</li></ol>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="section-head"><h2>Straight answers.</h2><p class="section-copy">Still unsure? Email <a href="mailto:support@rattlepop.click">support@rattlepop.click</a>.</p></div>
+    <div class="faq-list">
+      <details><summary>Does the trial need a card or email?</summary><p>No. The full 14-day trial starts on first launch.</p></details>
+      <details><summary>What happens without internet?</summary><p>Paid licenses work offline. The app asks for a license refresh after 20 days and requires one after 30 days.</p></details>
+      <details><summary>Can I use it on more than one computer?</summary><p>Yes. One paid license activates on up to three devices.</p></details>
+      <details><summary>Does it run on macOS?</summary><p>No. rattlepop is for Windows 10 and Windows 11.</p></details>
+    </div>
+  </section>
+
+  <section class="closing-cue">
+    <div class="closing-copy"><h2>Stop searching for the pointer.</h2><p>Try the full app for 14 days. No card or email required.</p></div>
+    <div class="closing-action"><span class="closing-price">$10</span><a class="button button-blue" href="/download">Get lifetime access</a></div>
+  </section>
 </main>
+
+<footer class="site-footer">
+  <a class="brand" href="/"><img src="/rattlepop.png" alt="" width="38" height="38"><span>rattlepop</span></a>
+  <nav class="footer-links" aria-label="Legal"><a href="/eula">EULA</a><a href="/privacy">Privacy</a><a href="/refund">Refunds</a><a href="/support">Support</a></nav>
+  <p>© 2026 rattlepop.</p>
+</footer>
 </body>
 </html>
