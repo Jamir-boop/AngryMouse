@@ -94,26 +94,6 @@ namespace rattlepop.Animation
             var to = shaking ? GetTargetScale() : 0;
             var durationMs = CursorAnimationSettings.GetEffectiveLength();
 
-            DebugLog.Write(
-                "MouseAnimator transition: shaking=" +
-                (shaking ? "On" : "Off") +
-                ", fromX=" +
-                FormatDouble(fromX) +
-                ", fromY=" +
-                FormatDouble(fromY) +
-                ", to=" +
-                FormatDouble(to) +
-                ", configuredMs=" +
-                Properties.Settings.Default.CursorAnimationLength +
-                ", effectiveMs=" +
-                durationMs +
-                ", cursorVisualHeight=" +
-                FormatDouble(CursorVisualHeight) +
-                ", pixelsPerDip=" +
-                FormatDouble(DpiInfo.PixelsPerDip) +
-                ", timestamp=" +
-                timestamp.ToString("O", CultureInfo.InvariantCulture));
-
             _cursorScale.BeginAnimation(ScaleTransform.ScaleXProperty, CreateScaleAnimation(fromX, to, durationMs));
             _cursorScale.BeginAnimation(ScaleTransform.ScaleYProperty, CreateScaleAnimation(fromY, to, durationMs));
         }

@@ -905,6 +905,7 @@ namespace rattlepop.Mouse
             _toggleActive = !_toggleActive;
             ClearShakeVisibility();
             _hotkeyHeld = false;
+            QueueEffectiveStateUpdate();
             QueueDebugLog(
                 "Activation toggled: source=" +
                 source +
@@ -912,7 +913,6 @@ namespace rattlepop.Mouse
                 (_toggleActive ? "On" : "Off") +
                 ", " +
                 GetActivationSummary(DateTime.Now));
-            QueueEffectiveStateUpdate();
         }
 
         private void QueueEffectiveStateUpdate()
@@ -929,7 +929,7 @@ namespace rattlepop.Mouse
             }
 
             _effectiveStateUpdateQueued = true;
-            dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
             {
                 _effectiveStateUpdateQueued = false;
                 if (!_disposed)

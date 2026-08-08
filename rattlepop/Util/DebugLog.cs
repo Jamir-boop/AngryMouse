@@ -10,6 +10,7 @@ namespace rattlepop.Util
         private const long MaxLogBytes = 1024 * 1024;
         private const string LogFileName = "debug.log";
         private static readonly object SyncRoot = new object();
+        private static StreamWriter _writer;
 
         public static string LogPath
         {
@@ -71,13 +72,26 @@ namespace rattlepop.Util
 
         public static void OpenInNotepad()
         {
-            EnsureDirectory();
-            if (!File.Exists(LogPath))
+            lock (SyncRoot)
             {
-                File.WriteAllText(LogPath, string.Empty);
+                EnsureDirectory();
+                _writer?.Flush();
+                if (!File.Exists(LogPath))
+                {
+                    File.WriteAllText(LogPath, string.Empty);
+                }
             }
 
             Process.Start("notepad.exe", LogPath);
+        }
+
+        public static void Close()
+        {
+            lock (SyncRoot)
+            {
+                _writer?.Dispose();
+                _writer = null;
+            }
         }
 
         public static void TryOpenInNotepad()
@@ -97,11 +111,10 @@ namespace rattlepop.Util
             {
                 lock (SyncRoot)
                 {
-                    EnsureDirectory();
-                    RotateIfNeeded();
+                    EnsureWriter();
                     var line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", CultureInfo.InvariantCulture)
                                + " " + (message ?? string.Empty) + Environment.NewLine;
-                    File.AppendAllText(LogPath, line);
+                    _writer.Write(line);
                 }
             }
             catch
@@ -132,6 +145,23 @@ namespace rattlepop.Util
             }
 
             File.Move(LogPath, backupPath);
+        }
+
+        private static void EnsureWriter()
+        {
+            if (_writer != null && _writer.BaseStream.Length < MaxLogBytes)
+            {
+                return;
+            }
+
+            _writer?.Dispose();
+            _writer = null;
+            EnsureDirectory();
+            RotateIfNeeded();
+            _writer = new StreamWriter(new FileStream(LogPath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite))
+            {
+                AutoFlush = true
+            };
         }
     }
 }

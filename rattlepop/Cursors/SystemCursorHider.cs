@@ -101,14 +101,32 @@ namespace rattlepop.Cursors
         {
             lock (SyncRoot)
             {
-                var restored = RestoreSystemCursors();
-                if (restored)
+                if (!_isHidden)
                 {
-                    ClearHiddenCursorState();
+                    return true;
                 }
 
-                return restored;
+                return ForceRestoreCore();
             }
+        }
+
+        internal static bool ForceRestore()
+        {
+            lock (SyncRoot)
+            {
+                return ForceRestoreCore();
+            }
+        }
+
+        private static bool ForceRestoreCore()
+        {
+            var restored = RestoreSystemCursors();
+            if (restored)
+            {
+                ClearHiddenCursorState();
+            }
+
+            return restored;
         }
 
         public static bool TryGetHiddenCursorRoleKey(IntPtr cursorHandle, out string roleKey)

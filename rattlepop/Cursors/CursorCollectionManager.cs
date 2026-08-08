@@ -58,6 +58,10 @@ namespace rattlepop.Cursors
 
         private static readonly object MetadataCacheLock = new object();
 
+        private static readonly object BundledInstallLock = new object();
+
+        private static bool _bundledCollectionsInstalled;
+
         private static readonly Dictionary<string, Dictionary<string, string>> AssignmentsCache =
             new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
 
@@ -128,63 +132,74 @@ namespace rattlepop.Cursors
 
         public static void EnsureBundledCollectionsInstalled()
         {
-            var bundledRoot = GetBundledCollectionsRoot();
-            if (!Directory.Exists(bundledRoot))
+            lock (BundledInstallLock)
             {
-                return;
-            }
-
-            Directory.CreateDirectory(GetUserCollectionsRoot());
-            foreach (var bundledCollectionPath in Directory.GetDirectories(bundledRoot).OrderBy(Path.GetFileName))
-            {
-                var collectionName = Path.GetFileName(bundledCollectionPath);
-                var targetPath = GetCollectionPath(collectionName);
-
-                var sourceFiles = Directory.GetFiles(bundledCollectionPath, "*.png", SearchOption.TopDirectoryOnly);
-                if (sourceFiles.Length == 0)
+                if (_bundledCollectionsInstalled)
                 {
-                    var renderedPath = Path.Combine(bundledCollectionPath, "Rendered");
-                    if (Directory.Exists(renderedPath))
+                    return;
+                }
+
+                var bundledRoot = GetBundledCollectionsRoot();
+                if (!Directory.Exists(bundledRoot))
+                {
+                    _bundledCollectionsInstalled = true;
+                    return;
+                }
+
+                Directory.CreateDirectory(GetUserCollectionsRoot());
+                foreach (var bundledCollectionPath in Directory.GetDirectories(bundledRoot).OrderBy(Path.GetFileName))
+                {
+                    var collectionName = Path.GetFileName(bundledCollectionPath);
+                    var targetPath = GetCollectionPath(collectionName);
+
+                    var sourceFiles = Directory.GetFiles(bundledCollectionPath, "*.png", SearchOption.TopDirectoryOnly);
+                    if (sourceFiles.Length == 0)
                     {
-                        sourceFiles = Directory.GetFiles(renderedPath, "*.png", SearchOption.TopDirectoryOnly);
+                        var renderedPath = Path.Combine(bundledCollectionPath, "Rendered");
+                        if (Directory.Exists(renderedPath))
+                        {
+                            sourceFiles = Directory.GetFiles(renderedPath, "*.png", SearchOption.TopDirectoryOnly);
+                        }
+                    }
+
+                    if (sourceFiles.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    if (Directory.Exists(targetPath) &&
+                        Directory.GetFiles(targetPath, "*.png", SearchOption.TopDirectoryOnly).Length > 0 &&
+                        BundledCollectionDiffers(targetPath, sourceFiles))
+                    {
+                        ReplaceBundledCollection(targetPath, sourceFiles);
+                    }
+
+                    Directory.CreateDirectory(targetPath);
+
+                    foreach (var sourceFile in sourceFiles.OrderBy(Path.GetFileName))
+                    {
+                        var targetFile = Path.Combine(targetPath, Path.GetFileName(sourceFile));
+                        if (!File.Exists(targetFile))
+                        {
+                            File.Copy(sourceFile, targetFile);
+                        }
+                    }
+
+                    var bundledRoleSettingsPath = Path.Combine(bundledCollectionPath, RoleSettingsFileName);
+                    var targetRoleSettingsPath = GetRoleSettingsPath(collectionName);
+                    if (File.Exists(bundledRoleSettingsPath) && !File.Exists(targetRoleSettingsPath))
+                    {
+                        File.Copy(bundledRoleSettingsPath, targetRoleSettingsPath);
+                    }
+
+                    var assignmentsPath = GetAssignmentsPath(collectionName);
+                    if (!File.Exists(assignmentsPath) || LoadAssignments(collectionName).Count == 0)
+                    {
+                        SaveAssignments(collectionName, InferAssignments(collectionName));
                     }
                 }
 
-                if (sourceFiles.Length == 0)
-                {
-                    continue;
-                }
-
-                if (Directory.Exists(targetPath) &&
-                    Directory.GetFiles(targetPath, "*.png", SearchOption.TopDirectoryOnly).Length > 0 &&
-                    BundledCollectionDiffers(targetPath, sourceFiles))
-                {
-                    ReplaceBundledCollection(targetPath, sourceFiles);
-                }
-
-                Directory.CreateDirectory(targetPath);
-
-                foreach (var sourceFile in sourceFiles.OrderBy(Path.GetFileName))
-                {
-                    var targetFile = Path.Combine(targetPath, Path.GetFileName(sourceFile));
-                    if (!File.Exists(targetFile))
-                    {
-                        File.Copy(sourceFile, targetFile);
-                    }
-                }
-
-                var bundledRoleSettingsPath = Path.Combine(bundledCollectionPath, RoleSettingsFileName);
-                var targetRoleSettingsPath = GetRoleSettingsPath(collectionName);
-                if (File.Exists(bundledRoleSettingsPath) && !File.Exists(targetRoleSettingsPath))
-                {
-                    File.Copy(bundledRoleSettingsPath, targetRoleSettingsPath);
-                }
-
-                var assignmentsPath = GetAssignmentsPath(collectionName);
-                if (!File.Exists(assignmentsPath) || LoadAssignments(collectionName).Count == 0)
-                {
-                    SaveAssignments(collectionName, InferAssignments(collectionName));
-                }
+                _bundledCollectionsInstalled = true;
             }
         }
 

@@ -3,7 +3,7 @@ using rattlepop.Cursors;
 using rattlepop.Screen;
 using rattlepop.Util;
 using System;
-using System.Globalization;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -98,6 +98,7 @@ namespace rattlepop
         private int _followAnchorY;
         private int _lastMouseX;
         private int _lastMouseY;
+        private bool _mouseInScreen;
 
         /// <summary>
         /// Main constructor.
@@ -112,6 +113,23 @@ namespace rattlepop
             _screen = screen;
             _topmostRefreshTimer.Tick += TopmostRefreshTimer_Tick;
             _idleHideTimer.Tick += IdleHideTimer_Tick;
+        }
+
+        [Conditional("DEBUG")]
+        internal static void RunDebugSelfCheck()
+        {
+            if (!ShouldShowOverlay(true, true, false) ||
+                ShouldShowOverlay(false, true, false) ||
+                ShouldShowOverlay(true, false, false) ||
+                ShouldShowOverlay(true, true, true))
+            {
+                throw new InvalidOperationException("Overlay visibility self-check failed.");
+            }
+        }
+
+        private static bool ShouldShowOverlay(bool requested, bool mouseInScreen, bool systemCursorOverrideActive)
+        {
+            return requested && mouseInScreen && !systemCursorOverrideActive;
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -199,8 +217,8 @@ namespace rattlepop
             _lastMouseX = x;
             _lastMouseY = y;
 
-            var mouseInScreen = x >= _screen.BoundX && x < _screen.BoundX + _screen.BoundWidth &&
-                                y >= _screen.BoundY && y < _screen.BoundY + _screen.BoundHeight;
+            _mouseInScreen = x >= _screen.BoundX && x < _screen.BoundX + _screen.BoundWidth &&
+                             y >= _screen.BoundY && y < _screen.BoundY + _screen.BoundHeight;
             if (_debug)
             {
                 var infoBuilder = new StringBuilder();
@@ -209,7 +227,7 @@ namespace rattlepop
                     .AppendFormat("Primary {0}", _screen.Primary).AppendLine()
                     .AppendFormat("PixelsPerDip {0}", _dpiInfo.PixelsPerDip).AppendLine()
                     .AppendFormat("Mouse {0},{1}", x, y).AppendLine()
-                    .AppendFormat("InScreen {0}", mouseInScreen).AppendLine()
+                    .AppendFormat("InScreen {0}", _mouseInScreen).AppendLine()
                     .AppendFormat("Draw {0},{1}", x - _screen.BoundX, y - _screen.BoundY);
                 DebugInfo.Content = infoBuilder.ToString();
 
@@ -217,11 +235,23 @@ namespace rattlepop
                 Canvas.SetLeft(MousePosDebug, x - _screen.BoundX);
             }
 
-            var shouldShowCursor = mouseInScreen && !_systemCursorOverrideActive;
+            var shouldShowCursor = _mouseInScreen && !_systemCursorOverrideActive;
             CursorHost.Visibility = shouldShowCursor ? Visibility.Visible : Visibility.Hidden;
             if (!shouldShowCursor)
             {
+                _topmostRefreshTimer.Stop();
+                _idleHideTimer.Stop();
+                if (IsVisible)
+                {
+                    Hide();
+                }
                 return;
+            }
+
+            if (ShouldShowOverlay(_shouldBeVisible, _mouseInScreen, _systemCursorOverrideActive) && !IsVisible)
+            {
+                ShowOverlay();
+                _topmostRefreshTimer.Start();
             }
 
             // Move the small window so the cursor hotspot stays under the mouse.
@@ -308,25 +338,12 @@ namespace rattlepop
             }
 
             _shouldBeVisible = shaking;
-            DebugLog.Write(
-                "Overlay state requested: screen=" +
-                _screen.Name +
-                ", shaking=" +
-                (shaking ? "On" : "Off") +
-                ", isVisible=" +
-                (IsVisible ? "On" : "Off") +
-                ", animatorReady=" +
-                (_mouseAnimator != null ? "On" : "Off") +
-                ", systemCursorOverride=" +
-                (_systemCursorOverrideActive ? "On" : "Off") +
-                ", timestamp=" +
-                timestamp.ToString("O", CultureInfo.InvariantCulture));
 
-            if (shaking)
+            if (ShouldShowOverlay(shaking, _mouseInScreen, _systemCursorOverrideActive))
             {
                 ShowOverlay();
             }
-            else
+            else if (!shaking && IsVisible)
             {
                 ScheduleIdleHide();
             }
@@ -337,7 +354,7 @@ namespace rattlepop
                 return;
             }
 
-            if (shaking && !_systemCursorOverrideActive)
+            if (shaking && _mouseInScreen && !_systemCursorOverrideActive)
             {
                 RefreshTopmost();
                 if (!_topmostRefreshTimer.IsEnabled)
@@ -358,7 +375,6 @@ namespace rattlepop
             _idleHideTimer.Stop();
             if (!IsVisible)
             {
-                DebugLog.Write("Overlay show: screen=" + _screen.Name);
                 Show();
             }
 
@@ -374,15 +390,6 @@ namespace rattlepop
             _idleHideTimer.Stop();
             var animationLength = CursorAnimationSettings.GetEffectiveLength();
             _idleHideTimer.Interval = TimeSpan.FromMilliseconds(animationLength + 100);
-            DebugLog.Write(
-                "Overlay idle hide scheduled: screen=" +
-                _screen.Name +
-                ", configuredAnimationMs=" +
-                rattlepop.Properties.Settings.Default.CursorAnimationLength +
-                ", effectiveAnimationMs=" +
-                animationLength +
-                ", intervalMs=" +
-                (animationLength + 100));
             _idleHideTimer.Start();
         }
 
@@ -391,7 +398,6 @@ namespace rattlepop
             _idleHideTimer.Stop();
             if (!_shouldBeVisible && IsVisible)
             {
-                DebugLog.Write("Overlay hide: screen=" + _screen.Name);
                 Hide();
             }
         }
@@ -467,15 +473,24 @@ namespace rattlepop
             }
 
             _systemCursorOverrideActive = active;
-            DebugLog.Write(
-                "Overlay system cursor override: screen=" +
-                _screen.Name +
-                ", active=" +
-                (active ? "On" : "Off"));
             if (active)
             {
                 _topmostRefreshTimer.Stop();
                 CursorHost.Visibility = Visibility.Hidden;
+                _idleHideTimer.Stop();
+                if (IsVisible)
+                {
+                    Hide();
+                }
+            }
+            else
+            {
+                CursorHost.Visibility = _mouseInScreen ? Visibility.Visible : Visibility.Hidden;
+                if (ShouldShowOverlay(_shouldBeVisible, _mouseInScreen, _systemCursorOverrideActive))
+                {
+                    ShowOverlay();
+                    _topmostRefreshTimer.Start();
+                }
             }
         }
     }

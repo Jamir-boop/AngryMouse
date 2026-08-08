@@ -9,6 +9,7 @@ using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using System.Threading;
@@ -174,7 +175,7 @@ namespace rattlepop
                 return;
             }
 
-            RestoreAllSystemCursors();
+            ForceRestoreAllSystemCursors();
             RegisterSystemCursorRestoreHandlers();
             StartSingleInstanceSignalListener();
 
@@ -184,6 +185,7 @@ namespace rattlepop
             RunStartupDisplayPolicySelfCheck();
             UpdateCheck.RunDebugSelfCheck();
             CursorCollectionManager.RunDebugSelfCheck();
+            OverlayWindow.RunDebugSelfCheck();
             LicenseService.RunDebugSelfCheck();
             LicenseState.RunDebugSelfCheck();
             LicenseState.Initialize();
@@ -280,6 +282,7 @@ namespace rattlepop
                 _notifyIcon.Dispose();
                 _notifyIcon = null;
             }
+            DebugLog.Close();
             base.OnExit(e);
         }
 
@@ -299,13 +302,13 @@ namespace rattlepop
 
         private void AppOnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs args)
         {
-            RestoreAllSystemCursors();
+            ForceRestoreAllSystemCursors();
             DebugLog.WriteCrashException("Unhandled dispatcher exception", args.Exception);
         }
 
         private static void CurrentDomainOnUnhandledException(object sender, UnhandledExceptionEventArgs args)
         {
-            RestoreAllSystemCursors();
+            ForceRestoreAllSystemCursors();
             DebugLog.WriteCrashException("Unhandled application exception", args.ExceptionObject as Exception);
         }
 
@@ -318,6 +321,11 @@ namespace rattlepop
         {
             SystemCursorOverride.Restore();
             SystemCursorHider.Restore();
+        }
+
+        private static void ForceRestoreAllSystemCursors()
+        {
+            SystemCursorOverride.ForceRestore();
         }
 
         private void OnDisplaySettingsChanged(object sender, EventArgs e)
@@ -1048,21 +1056,13 @@ namespace rattlepop
                 return;
             }
 
+            var performanceTimer = e.IsShaking && DebugLog.IsEnabled ? Stopwatch.StartNew() : null;
+
             _detectorShaking = e.IsShaking;
             _lastDetectorShakeTimestamp = e.Timestamp;
-            DebugLog.Write(
-                "App mouse shake event: shaking=" +
-                (e.IsShaking ? "On" : "Off") +
-                ", rolePreview=" +
-                (_rolePreviewActive ? "On" : "Off") +
-                ", overlayCount=" +
-                _overlayWindows.Count +
-                ", systemCursorOverride=" +
-                (SystemCursorOverride.IsActive ? "On" : "Off") +
-                ", timestamp=" +
-                e.Timestamp.ToString("O", CultureInfo.InvariantCulture));
             ShellUiDetector.SetActive(e.IsShaking);
             UpdateSystemCursorVisibility();
+            var systemCursorMilliseconds = performanceTimer?.Elapsed.TotalMilliseconds ?? 0;
 
             if (_rolePreviewActive)
             {
@@ -1081,7 +1081,23 @@ namespace rattlepop
                 UpdateOverlayMousePosition();
             }
 
+            var visualMilliseconds = performanceTimer?.Elapsed.TotalMilliseconds ?? 0;
+
             _overlayWindows.ForEach(window => window.SetMouseShake(e.IsShaking, e.Timestamp));
+            if (performanceTimer != null)
+            {
+                DebugLog.Write(
+                    "Activation performance: systemCursorMs=" +
+                    systemCursorMilliseconds.ToString("F1", CultureInfo.InvariantCulture) +
+                    ", visualPositionMs=" +
+                    (visualMilliseconds - systemCursorMilliseconds).ToString("F1", CultureInfo.InvariantCulture) +
+                    ", overlayMs=" +
+                    (performanceTimer.Elapsed.TotalMilliseconds - visualMilliseconds).ToString("F1", CultureInfo.InvariantCulture) +
+                    ", totalMs=" +
+                    performanceTimer.Elapsed.TotalMilliseconds.ToString("F1", CultureInfo.InvariantCulture) +
+                    ", renderTier=" +
+                    (RenderCapability.Tier >> 16));
+            }
         }
 
         private void OnShellUiActiveChanged(bool active)
@@ -1150,6 +1166,20 @@ namespace rattlepop
                 e.PropertyName == "CursorCollectionName" ||
                 e.PropertyName == "CursorSize")
             {
+                if ((e.PropertyName == "CursorSourceMode" || e.PropertyName == "CursorCollectionName") &&
+                    string.Equals(
+                        rattlepop.Properties.Settings.Default.CursorSourceMode,
+                        CursorCollectionManager.CollectionMode,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    string fallbackCollectionName;
+                    if (CursorCollectionManager.TryFallbackMissingSelectedCollection(out fallbackCollectionName))
+                    {
+                        ShowCollectionFallbackNotification(fallbackCollectionName);
+                        return;
+                    }
+                }
+
                 if (SystemCursorOverride.IsActive)
                 {
                     SystemCursorOverride.Restore();
@@ -1290,16 +1320,6 @@ namespace rattlepop
             }
 
             var mode = rattlepop.Properties.Settings.Default.CursorSourceMode;
-            if (string.Equals(mode, CursorCollectionManager.CollectionMode, StringComparison.OrdinalIgnoreCase))
-            {
-                string fallbackCollectionName;
-                if (CursorCollectionManager.TryFallbackMissingSelectedCollection(out fallbackCollectionName))
-                {
-                    _lastCursorIdentity = null;
-                    mode = rattlepop.Properties.Settings.Default.CursorSourceMode;
-                    ShowCollectionFallbackNotification(fallbackCollectionName);
-                }
-            }
 
             if (_rolePreviewActive)
             {

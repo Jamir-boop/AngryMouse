@@ -37,14 +37,17 @@ namespace rattlepop.Cursors
                     return true;
                 }
 
-                SystemCursorHider.Restore();
+                if (SystemCursorHider.IsHidden && !SystemCursorHider.Restore())
+                {
+                    return false;
+                }
 
                 foreach (var role in CursorCollectionManager.Roles)
                 {
                     var cursor = CreateScaledCursor(role);
                     if (cursor == IntPtr.Zero)
                     {
-                        Restore();
+                        ForceRestore();
                         return false;
                     }
 
@@ -54,7 +57,7 @@ namespace rattlepop.Cursors
                     }
 
                     DestroyIcon(cursor);
-                    Restore();
+                    ForceRestore();
                     return false;
                 }
 
@@ -67,14 +70,32 @@ namespace rattlepop.Cursors
         {
             lock (SyncRoot)
             {
-                var restored = SystemCursorHider.Restore();
-                if (restored)
+                if (!_isActive)
                 {
-                    _isActive = false;
+                    return true;
                 }
 
-                return restored;
+                return ForceRestoreCore();
             }
+        }
+
+        public static bool ForceRestore()
+        {
+            lock (SyncRoot)
+            {
+                return ForceRestoreCore();
+            }
+        }
+
+        private static bool ForceRestoreCore()
+        {
+            var restored = SystemCursorHider.ForceRestore();
+            if (restored)
+            {
+                _isActive = false;
+            }
+
+            return restored;
         }
 
         private static IntPtr CreateScaledCursor(CursorRoleDefinition role)
