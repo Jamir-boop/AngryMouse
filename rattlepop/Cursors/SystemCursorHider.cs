@@ -120,7 +120,7 @@ namespace rattlepop.Cursors
 
         private static bool ForceRestoreCore()
         {
-            var restored = RestoreSystemCursors();
+            var restored = RestoreSystemCursors() || RestoreSystemCursors();
             if (restored)
             {
                 ClearHiddenCursorState();

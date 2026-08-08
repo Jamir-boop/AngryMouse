@@ -1086,15 +1086,16 @@ namespace rattlepop
             _overlayWindows.ForEach(window => window.SetMouseShake(e.IsShaking, e.Timestamp));
             if (performanceTimer != null)
             {
+                var totalMilliseconds = performanceTimer.Elapsed.TotalMilliseconds;
                 DebugLog.Write(
                     "Activation performance: systemCursorMs=" +
                     systemCursorMilliseconds.ToString("F1", CultureInfo.InvariantCulture) +
                     ", visualPositionMs=" +
                     (visualMilliseconds - systemCursorMilliseconds).ToString("F1", CultureInfo.InvariantCulture) +
                     ", overlayMs=" +
-                    (performanceTimer.Elapsed.TotalMilliseconds - visualMilliseconds).ToString("F1", CultureInfo.InvariantCulture) +
+                    (totalMilliseconds - visualMilliseconds).ToString("F1", CultureInfo.InvariantCulture) +
                     ", totalMs=" +
-                    performanceTimer.Elapsed.TotalMilliseconds.ToString("F1", CultureInfo.InvariantCulture) +
+                    totalMilliseconds.ToString("F1", CultureInfo.InvariantCulture) +
                     ", renderTier=" +
                     (RenderCapability.Tier >> 16));
             }
