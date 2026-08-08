@@ -492,7 +492,7 @@ Do not optimize for impressions, likes, or cheap clicks when purchases and succe
 ## Pre-launch marketing checklist
 
 - [x] Choose a landing rebuild option: Option B, `/go/shake/`.
-- [ ] Record the real product demonstration.
+- [x] Record and publish the real product demonstration.
 - [ ] Recruit five to ten beta users.
 - [ ] Collect only real, permissioned testimonials.
 - [ ] Complete Lemon Squeezy approval and live variants.

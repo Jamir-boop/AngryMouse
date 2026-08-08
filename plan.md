@@ -2,7 +2,7 @@
 
 Last updated: 2026-08-05
 Target release: rattlepop 3.2.0
-Current status: 3.2.0 licensing, the redesigned commercial site, release legal pages, and support templates are implemented. The static site is live on Cloudflare Pages at `rattlepop.click`, but the redesign in the current worktree is not deployed yet. Checkout, `version.json`, the installer, and Meta Pixel remain release-gated. Lemon Squeezy approval, professional legal review, three live variant IDs, live checkout, and end-to-end release verification remain blocked.
+Current status: 3.2.0 licensing, the redesigned commercial site, real product demo, release legal pages, and support templates are implemented and live on Cloudflare Pages at `rattlepop.click`. Checkout, `version.json`, the installer, and Meta Pixel remain release-gated. Lemon Squeezy approval, professional legal review, three live variant IDs, live checkout, and end-to-end release verification remain blocked.
 
 ## How to use this file
 
