@@ -1060,6 +1060,13 @@ namespace rattlepop
 
             _detectorShaking = e.IsShaking;
             _lastDetectorShakeTimestamp = e.Timestamp;
+
+            // Stop the overlay animator before ShellUiDetector synchronously restores native cursors.
+            if (!e.IsShaking && !_rolePreviewActive)
+            {
+                _overlayWindows.ForEach(window => window.SetMouseShake(false, e.Timestamp));
+            }
+
             ShellUiDetector.SetActive(e.IsShaking);
             UpdateSystemCursorVisibility();
             var systemCursorMilliseconds = performanceTimer?.Elapsed.TotalMilliseconds ?? 0;
@@ -1083,7 +1090,10 @@ namespace rattlepop
 
             var visualMilliseconds = performanceTimer?.Elapsed.TotalMilliseconds ?? 0;
 
-            _overlayWindows.ForEach(window => window.SetMouseShake(e.IsShaking, e.Timestamp));
+            if (e.IsShaking)
+            {
+                _overlayWindows.ForEach(window => window.SetMouseShake(true, e.Timestamp));
+            }
             if (performanceTimer != null)
             {
                 var totalMilliseconds = performanceTimer.Elapsed.TotalMilliseconds;

@@ -49,7 +49,10 @@ namespace rattlepop.Animation
             get => _cursorVisualHeight;
             set
             {
-                _cursorVisualHeight = Math.Max(1, value);
+                var normalizedHeight = Math.Max(1, value);
+                if (_cursorVisualHeight == normalizedHeight) return;
+
+                _cursorVisualHeight = normalizedHeight;
                 RefreshVisibleScale();
             }
         }
