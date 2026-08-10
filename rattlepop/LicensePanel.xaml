@@ -1,71 +1,49 @@
 <UserControl x:Class="rattlepop.LicensePanel"
-xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-Loaded="LicensePanel_OnLoaded"
-Unloaded="LicensePanel_OnUnloaded">
-<Grid Margin="8">
-<Grid.ColumnDefinitions>
-<ColumnDefinition Width="130" />
-<ColumnDefinition Width="*" />
-</Grid.ColumnDefinitions>
-<Grid.RowDefinitions>
-<RowDefinition Height="Auto" />
-<RowDefinition Height="Auto" />
-<RowDefinition Height="Auto" />
-<RowDefinition Height="Auto" />
-<RowDefinition Height="Auto" />
-</Grid.RowDefinitions>
-<Label Grid.Column="0" Grid.Row="0" Content="Status" Margin="2" />
-<StackPanel Grid.Column="1" Grid.Row="0" Margin="2,6,2,2">
-<TextBlock Name="LicenseStatusTextBlock" FontWeight="SemiBold" />
-<TextBlock Name="LicenseDetailsTextBlock" Margin="0,2,0,0" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
-</StackPanel>
-<Label Grid.Column="0" Grid.Row="1" Content="License key" Margin="2" />
-<StackPanel Grid.Column="1" Grid.Row="1" Orientation="Horizontal" Margin="2">
-<TextBox
-Name="LicenseKeyTextBox"
-Width="360"
-MaxLength="256"
-VerticalContentAlignment="Center"
-Margin="0,0,8,0" />
-<Button
-Name="ActivateLicenseButton"
-Content="_Activate"
-Padding="8,2"
-Margin="0,0,6,0"
-Click="ActivateLicenseButton_OnClick" />
-<Button
-Name="DeactivateLicenseButton"
-Content="_Deactivate"
-Padding="8,2"
-Margin="0,0,6,0"
-Click="DeactivateLicenseButton_OnClick" />
-<Button
-Name="RefreshLicenseButton"
-Content="_Refresh"
-Padding="8,2"
-Click="RefreshLicenseButton_OnClick" />
-</StackPanel>
-<TextBlock
-Name="LicenseMessageTextBlock"
-Grid.Column="1"
-Grid.Row="2"
-Margin="2,4,2,2"
-TextWrapping="Wrap"
-Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
-<TextBlock
-Name="LicenseProviderNoticeTextBlock"
-Grid.Column="1"
-Grid.Row="3"
-Margin="2,4,2,2"
-Text="Online activation is not configured in this build."
-TextWrapping="Wrap"
-Foreground="{DynamicResource Theme.AccentRedBrush}" />
-<StackPanel Grid.Column="1" Grid.Row="4" Orientation="Horizontal" Margin="2,8,2,2">
-<Button Content="_Buy rattlepop" Padding="8,2" Margin="0,0,6,0" Click="BuyLicenseButton_OnClick" />
-<Button Content="_Privacy" Padding="8,2" Margin="0,0,6,0" Click="PrivacyButton_OnClick" />
-<Button Content="_Support" Padding="8,2" Margin="0,0,6,0" Click="SupportButton_OnClick" />
-<Button Content="_EULA" Padding="8,2" Click="EulaButton_OnClick" />
-</StackPanel>
-</Grid>
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Loaded="LicensePanel_OnLoaded"
+             Unloaded="LicensePanel_OnUnloaded">
+    <StackPanel>
+        <TextBlock Text="License status" Style="{StaticResource SectionHeadingStyle}" />
+        <Grid Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="150" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="Status" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" Margin="0,4,0,0" />
+            <StackPanel Grid.Row="0" Grid.Column="1">
+                <TextBlock x:Name="LicenseStatusTextBlock" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock x:Name="LicenseDetailsTextBlock" Style="{StaticResource PageDescriptionStyle}" Margin="0,4,0,0" />
+            </StackPanel>
+
+            <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" Margin="0,18,0,18" />
+
+            <TextBlock Grid.Row="2" Text="License key" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" Margin="0,8,0,0" />
+            <StackPanel Grid.Row="2" Grid.Column="1">
+                <TextBox x:Name="LicenseKeyTextBox" MaxLength="256" MinHeight="36" VerticalContentAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button x:Name="ActivateLicenseButton" Content="Activate" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="ActivateLicenseButton_OnClick" />
+                    <Button x:Name="DeactivateLicenseButton" Content="Deactivate" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,8,0" Click="DeactivateLicenseButton_OnClick" />
+                    <Button x:Name="RefreshLicenseButton" Content="Refresh" Style="{StaticResource ToolbarButtonStyle}" Click="RefreshLicenseButton_OnClick" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock x:Name="LicenseMessageTextBlock" Style="{StaticResource PageDescriptionStyle}" Margin="150,16,0,0" />
+        <TextBlock x:Name="LicenseProviderNoticeTextBlock" Text="Online activation is not configured in this build." TextWrapping="Wrap" Foreground="{DynamicResource Theme.AccentRedBrush}" Margin="150,10,0,0" />
+
+        <Border BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" Margin="0,22,0,14" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Buy rattlepop" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Click="BuyLicenseButton_OnClick" />
+            <Button Content="Privacy" Style="{StaticResource LinkButtonStyle}" Margin="0,0,4,0" Click="PrivacyButton_OnClick" />
+            <Button Content="Support" Style="{StaticResource LinkButtonStyle}" Margin="0,0,4,0" Click="SupportButton_OnClick" />
+            <Button Content="EULA" Style="{StaticResource LinkButtonStyle}" Click="EulaButton_OnClick" />
+        </StackPanel>
+    </StackPanel>
 </UserControl>

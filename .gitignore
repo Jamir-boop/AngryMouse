@@ -270,6 +270,10 @@ __pycache__/
 .claude/*
 CLAUDE.md
 
+# Local agent-provider caches. The canonical Codex skill lives in .agents/.
+.gemini/
+.opencode/
+
 # .graphifyignore
 node_modules/
 dist/

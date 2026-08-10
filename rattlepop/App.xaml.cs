@@ -67,6 +67,8 @@ namespace rattlepop
 
         private ToolStripMenuItem _licenseMenuItem;
 
+        private ToolStripMenuItem _startupMenuItem;
+
         private UpdateInfo _availableUpdate;
 
         private bool _updateBalloonActive;
@@ -93,8 +95,6 @@ namespace rattlepop
         private readonly List<OverlayWindow> _overlayWindows = new List<OverlayWindow>();
 
         private SettingsWindow _settingsWindow;
-
-        private AboutWindow _aboutWindow;
 
         private DebugInfoWindow _debugInfoWindow;
 
@@ -232,8 +232,7 @@ namespace rattlepop
             if (_debug)
             {
                 // Debug window. Only shown when the -d option is used.
-                _debugInfoWindow = new DebugInfoWindow(_detector, _screenInfos);
-                _debugInfoWindow.Show();
+                OpenDiagnosticsWindow();
             }
 
             _singleInstanceReady = true;
@@ -577,23 +576,11 @@ namespace rattlepop
         {
             ContextMenuStrip menu = new ContextMenuStrip();
 
-            menu.Items.Add("Settings").Click += (s, e) => OpenSettingsWindow();
+            menu.Items.Add("Settings").Click += (s, e) => OpenSettingsWindow(SettingsSection.Overview);
             _licenseMenuItem = new ToolStripMenuItem();
             _licenseMenuItem.Click += (s, e) => OpenLicenseSettings();
             menu.Items.Add(_licenseMenuItem);
-            menu.Items.Add("About").Click += (s, e) =>
-            {
-                if (_aboutWindow != null)
-                {
-                    _aboutWindow.Focus();
-                }
-                else
-                {
-                    _aboutWindow = new AboutWindow();
-                    _aboutWindow.Show();
-                    _aboutWindow.Closed += (sender, args) => { _aboutWindow = null; };
-                }
-            };
+            menu.Items.Add("About").Click += (s, e) => OpenSettingsWindow(SettingsSection.About);
             _updateMenuItem = new ToolStripMenuItem("Check for updates...");
             _updateMenuItem.Click += async (s, e) =>
             {
@@ -606,21 +593,13 @@ namespace rattlepop
                 await CheckForUpdatesAsync(true);
             };
             menu.Items.Add(_updateMenuItem);
-            var startUpItem = new ToolStripMenuItem("Run at Windows startup");
-            startUpItem.Checked = RunOnStartup.isRunOnStartup();
-            startUpItem.Click += (s, e) =>
+            _startupMenuItem = new ToolStripMenuItem("Run at Windows startup");
+            _startupMenuItem.Checked = RunOnStartup.isRunOnStartup();
+            _startupMenuItem.Click += (s, e) =>
             {
-                startUpItem.Checked = !startUpItem.Checked;
-                if (startUpItem.Checked)
-                {
-                    RunOnStartup.setRunOnStartup(true);
-                }
-                else
-                {
-                    RunOnStartup.setRunOnStartup(false);
-                }
+                SetRunOnStartup(!_startupMenuItem.Checked);
             };
-            menu.Items.Add(startUpItem);
+            menu.Items.Add(_startupMenuItem);
             menu.Items.Add(new ToolStripSeparator());
             
             menu.Items.Add("Exit").Click += (s, e) => ExitApp();
@@ -874,6 +853,11 @@ namespace rattlepop
 
         private void OpenSettingsWindow()
         {
+            OpenSettingsWindow(SettingsSection.Overview);
+        }
+
+        private void OpenSettingsWindow(SettingsSection section)
+        {
             if (_settingsWindow != null)
             {
                 if (_settingsWindow.WindowState == WindowState.Minimized)
@@ -884,19 +868,54 @@ namespace rattlepop
                 _settingsWindow.Show();
                 _settingsWindow.Activate();
                 _settingsWindow.Focus();
+                _settingsWindow.SelectSection(section);
                 return;
             }
 
             _settingsWindow = new SettingsWindow();
             _settingsWindow.Closed += (sender, args) => { _settingsWindow = null; };
+            _settingsWindow.SelectSection(section);
             _settingsWindow.Show();
             _settingsWindow.Activate();
         }
 
         private void OpenLicenseSettings()
         {
-            OpenSettingsWindow();
+            OpenSettingsWindow(SettingsSection.License);
             _settingsWindow?.SelectLicenseTab();
+        }
+
+        internal void OpenDiagnosticsWindow()
+        {
+            if (_debugInfoWindow != null)
+            {
+                if (_debugInfoWindow.WindowState == WindowState.Minimized)
+                {
+                    _debugInfoWindow.WindowState = WindowState.Normal;
+                }
+
+                _debugInfoWindow.Show();
+                _debugInfoWindow.Activate();
+                return;
+            }
+
+            if (_detector == null || _screenInfos == null)
+            {
+                return;
+            }
+
+            _debugInfoWindow = new DebugInfoWindow(_detector, _screenInfos);
+            _debugInfoWindow.Closed += (sender, args) => { _debugInfoWindow = null; };
+            _debugInfoWindow.Show();
+        }
+
+        internal void SetRunOnStartup(bool enabled)
+        {
+            RunOnStartup.setRunOnStartup(enabled);
+            if (_startupMenuItem != null)
+            {
+                _startupMenuItem.Checked = RunOnStartup.isRunOnStartup();
+            }
         }
 
         private void LicenseClockTimerOnTick(object sender, EventArgs e)
@@ -1484,6 +1503,7 @@ namespace rattlepop
 
     internal static class AppTheme
     {
+        public const string SystemMode = "System";
         public const string DarkMode = "Dark";
         public const string LightMode = "Light";
 
@@ -1499,6 +1519,7 @@ namespace rattlepop
             _initialized = true;
             ApplySavedTheme();
             rattlepop.Properties.Settings.Default.PropertyChanged += SettingsOnPropertyChanged;
+            SystemEvents.UserPreferenceChanged += SystemEventsOnUserPreferenceChanged;
         }
 
         public static void Dispose()
@@ -1509,17 +1530,26 @@ namespace rattlepop
             }
 
             rattlepop.Properties.Settings.Default.PropertyChanged -= SettingsOnPropertyChanged;
+            SystemEvents.UserPreferenceChanged -= SystemEventsOnUserPreferenceChanged;
             _initialized = false;
         }
 
         public static bool IsDarkMode(string mode)
         {
-            return !string.Equals(mode, LightMode, StringComparison.OrdinalIgnoreCase);
+            var normalized = NormalizeThemeMode(mode);
+            return string.Equals(normalized, SystemMode, StringComparison.OrdinalIgnoreCase)
+                ? !IsWindowsLightTheme()
+                : string.Equals(normalized, DarkMode, StringComparison.OrdinalIgnoreCase);
         }
 
         public static string NormalizeThemeMode(string mode)
         {
-            return IsDarkMode(mode) ? DarkMode : LightMode;
+            if (string.Equals(mode, SystemMode, StringComparison.OrdinalIgnoreCase))
+            {
+                return SystemMode;
+            }
+
+            return string.Equals(mode, LightMode, StringComparison.OrdinalIgnoreCase) ? LightMode : DarkMode;
         }
 
         public static void ApplySavedTheme()
@@ -1542,6 +1572,17 @@ namespace rattlepop
         private static void SettingsOnPropertyChanged(object sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == "ThemeMode")
+            {
+                ApplySavedTheme();
+            }
+        }
+
+        private static void SystemEventsOnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            if (string.Equals(
+                NormalizeThemeMode(rattlepop.Properties.Settings.Default.ThemeMode),
+                SystemMode,
+                StringComparison.OrdinalIgnoreCase))
             {
                 ApplySavedTheme();
             }
@@ -1579,6 +1620,14 @@ namespace rattlepop
             SetBrush(resources, "Theme.SuccessBrush", light ? "#FF16A34A" : "#FF4ADE80");
             SetBrush(resources, "Theme.PreviewCheckerBaseBrush", light ? "#FFE5E7EB" : "#FF181A1F");
             SetBrush(resources, "Theme.PreviewCheckerAltBrush", light ? "#FFFFFFFF" : "#FF252830");
+            SetBrush(resources, "Theme.RailBackgroundBrush", light ? "#FFFBFBFA" : "#FF15181D");
+            SetBrush(resources, "Theme.SurfaceBrush", light ? "#FFFFFFFF" : "#FF1B1F25");
+            SetBrush(resources, "Theme.SurfaceAltBrush", light ? "#FFF5F6F7" : "#FF20252C");
+            SetBrush(resources, "Theme.AccentStrongBrush", light ? "#FF075CCB" : "#FF0A66E8");
+            SetBrush(resources, "Theme.AccentSoftBrush", light ? "#FFE8EEF8" : "#FF233044");
+            SetBrush(resources, "Theme.FocusBrush", light ? "#FF075CCB" : "#FF5AA2FF");
+            SetBrush(resources, "Theme.WarningBrush", light ? "#FFF0A900" : "#FFFFBE18");
+            SetBrush(resources, "Theme.CheckerCornerBrush", light ? "#FF075CCB" : "#FF2B8DFF");
 
             SetBrush(resources, SystemColors.WindowBrushKey, light ? "#FFFFFFFF" : "#FF15171B");
             SetBrush(resources, SystemColors.WindowTextBrushKey, light ? "#FF111827" : "#FFE5E7EB");
@@ -1591,6 +1640,26 @@ namespace rattlepop
             SetBrush(resources, SystemColors.MenuTextBrushKey, light ? "#FF111827" : "#FFE5E7EB");
             SetBrush(resources, SystemColors.InfoBrushKey, "#FFFFFFFF");
             SetBrush(resources, SystemColors.InfoTextBrushKey, "#FF000000");
+        }
+
+        private static bool IsWindowsLightTheme()
+        {
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                {
+                    var value = key?.GetValue("AppsUseLightTheme");
+                    return !(value is int) || (int)value != 0;
+                }
+            }
+            catch (Exception ex) when (
+                ex is UnauthorizedAccessException ||
+                ex is System.Security.SecurityException ||
+                ex is System.IO.IOException)
+            {
+                DebugLog.WriteException("Windows theme read failed", ex);
+                return false;
+            }
         }
 
         private static void SetBrush(ResourceDictionary resources, object key, string color)

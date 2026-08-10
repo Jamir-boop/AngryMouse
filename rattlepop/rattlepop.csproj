@@ -191,6 +191,14 @@
     <None Include="Resources\IconPng.png" />
   </ItemGroup>
   <ItemGroup>
+    <Resource Include="..\website\public-site\fonts\BarlowCondensed-SemiBold.ttf">
+      <Link>Resources\Fonts\BarlowCondensed-SemiBold.ttf</Link>
+    </Resource>
+    <Resource Include="..\website\public-site\fonts\BarlowCondensed-ExtraBold.ttf">
+      <Link>Resources\Fonts\BarlowCondensed-ExtraBold.ttf</Link>
+    </Resource>
+  </ItemGroup>
+  <ItemGroup>
     <Content Include="Resources\CursorCollections\**\*.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

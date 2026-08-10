@@ -1,4 +1,6 @@
 using rattlepop.Cursors;
+using rattlepop.Licensing;
+using rattlepop.Startup;
 using rattlepop.Util;
 using Microsoft.Win32;
 using System;
@@ -17,6 +19,16 @@ using Input = System.Windows.Input;
 
 namespace rattlepop
 {
+    internal enum SettingsSection
+    {
+        Overview,
+        Cursor,
+        Triggers,
+        License,
+        Advanced,
+        About
+    }
+
     /// <summary>
     /// Interaction logic for SettingsWindow.xaml
     /// </summary>
@@ -31,6 +43,8 @@ namespace rattlepop
         private bool _needsCollectionUiAvailabilityUpdate;
         private bool _needsPrewarmRestart;
         private bool _settingsSaveErrorShown;
+        private bool _syncingCollectionSelector;
+        private bool _licenseStateSubscribed;
         private readonly HashSet<string> _recordingHotkeyModifiers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private bool _recordingHotkey;
         private bool _suppressNextAltGrControlKeyUp;
@@ -64,6 +78,7 @@ namespace rattlepop
             LoadActivationComboItems();
             Title = App.DisplayNameWithVersion;
             VersionTextBlock.Text = App.DisplayNameWithVersion;
+            OverviewNavigationButton.IsChecked = true;
             _debounceTimer = new DispatcherTimer
             {
                 Interval = TimeSpan.FromMilliseconds(100)
@@ -79,8 +94,17 @@ namespace rattlepop
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
             CursorCollectionManager.InitializeDefaults();
+            LoadBundledCollectionImages();
             LoadSettingsToControls();
             _loading = false;
+            if (!_licenseStateSubscribed)
+            {
+                LicenseState.Changed += LicenseStateOnChanged;
+                _licenseStateSubscribed = true;
+            }
+
+            UpdateShellSummary();
+            UpdateAboutInformation();
             ScheduleDebouncedUpdate();
             StartPrewarmSelectedCollection();
         }
@@ -90,8 +114,9 @@ namespace rattlepop
             _loading = true;
 
             SelectCursorSourceMode(GetSavedCursorSourceMode());
-            DarkModeCheckBox.IsChecked = AppTheme.IsDarkMode(Properties.Settings.Default.ThemeMode);
+            SelectThemeMode(Properties.Settings.Default.ThemeMode);
             StartMinimizedToTrayCheckBox.IsChecked = Properties.Settings.Default.StartMinimizedToTray;
+            RunAtWindowsStartupCheckBox.IsChecked = RunOnStartup.isRunOnStartup();
             DebugEnabledCheckBox.IsChecked = Properties.Settings.Default.DebugEnabled;
             LoadCollectionsToControls();
             NormalizeCursorTimingSettings();
@@ -118,6 +143,8 @@ namespace rattlepop
             UpdateCursorStatus();
             UpdateRemoveCollectionButton();
             UpdateCollectionUiAvailability();
+            UpdateShellSummary();
+            UpdateAboutInformation();
         }
 
         private void LoadCollectionsToControls()
@@ -131,6 +158,7 @@ namespace rattlepop
             }
 
             SelectCollection(Properties.Settings.Default.CursorCollectionName);
+            UpdateBundledCollectionSelector();
             LoadRemoveCollections(collectionNames, null);
         }
 
@@ -144,6 +172,59 @@ namespace rattlepop
 
             SelectRemoveCollection(preferredCollectionName);
             UpdateRemoveCollectionButton();
+        }
+
+        private void LoadBundledCollectionImages()
+        {
+            LoadCollectionImage(CursorCollectionManager.DefaultCollectionName, StandardCollectionImage);
+            LoadCollectionImage("Standard Black", StandardBlackCollectionImage);
+            LoadCollectionImage("Adwaita", ClassicAdwaitaCollectionImage);
+            LoadCollectionImage("Adwaita Yellow", AdwaitaYellowCollectionImage);
+        }
+
+        private static void LoadCollectionImage(string collectionName, Image image)
+        {
+            try
+            {
+                var assignments = CursorCollectionManager.LoadAssignments(collectionName);
+                string fileName;
+                if (!assignments.TryGetValue("arrow", out fileName) || string.IsNullOrWhiteSpace(fileName))
+                {
+                    return;
+                }
+
+                var filePath = Path.Combine(CursorCollectionManager.GetCollectionPath(collectionName), Path.GetFileName(fileName));
+                image.Source = File.Exists(filePath) ? CursorVisualLoader.LoadPngPreview(filePath) : null;
+            }
+            catch (Exception ex) when (IsExpectedUserFileException(ex))
+            {
+                DebugLog.WriteException("Collection selector preview failed: " + collectionName, ex);
+            }
+        }
+
+        private void SelectThemeMode(string mode)
+        {
+            var normalized = AppTheme.NormalizeThemeMode(mode);
+            SystemThemeRadioButton.IsChecked = string.Equals(normalized, AppTheme.SystemMode, StringComparison.OrdinalIgnoreCase);
+            LightThemeRadioButton.IsChecked = string.Equals(normalized, AppTheme.LightMode, StringComparison.OrdinalIgnoreCase);
+            DarkThemeRadioButton.IsChecked = string.Equals(normalized, AppTheme.DarkMode, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void UpdateBundledCollectionSelector()
+        {
+            var selected = GetSelectedCollectionName();
+            _syncingCollectionSelector = true;
+            try
+            {
+                StandardCollectionRadioButton.IsChecked = string.Equals(selected, "Standard", StringComparison.OrdinalIgnoreCase);
+                StandardBlackCollectionRadioButton.IsChecked = string.Equals(selected, "Standard Black", StringComparison.OrdinalIgnoreCase);
+                ClassicAdwaitaCollectionRadioButton.IsChecked = string.Equals(selected, "Adwaita", StringComparison.OrdinalIgnoreCase);
+                AdwaitaYellowCollectionRadioButton.IsChecked = string.Equals(selected, "Adwaita Yellow", StringComparison.OrdinalIgnoreCase);
+            }
+            finally
+            {
+                _syncingCollectionSelector = false;
+            }
         }
 
         private void SelectCursorSourceMode(string mode)
@@ -202,6 +283,86 @@ namespace rattlepop
         {
             var comboBoxItem = comboBox.SelectedItem as ComboBoxItem;
             return comboBoxItem?.Tag as string ?? fallback;
+        }
+
+        internal void SelectSection(SettingsSection section)
+        {
+            var navigationButton = GetNavigationButton(section);
+            if (navigationButton.IsChecked == true)
+            {
+                ShowSection(section);
+                return;
+            }
+
+            navigationButton.IsChecked = true;
+        }
+
+        private RadioButton GetNavigationButton(SettingsSection section)
+        {
+            switch (section)
+            {
+                case SettingsSection.Cursor:
+                    return CursorNavigationButton;
+                case SettingsSection.Triggers:
+                    return TriggersNavigationButton;
+                case SettingsSection.License:
+                    return LicenseNavigationButton;
+                case SettingsSection.Advanced:
+                    return AdvancedNavigationButton;
+                case SettingsSection.About:
+                    return AboutNavigationButton;
+                default:
+                    return OverviewNavigationButton;
+            }
+        }
+
+        private void NavigationButton_OnChecked(object sender, RoutedEventArgs e)
+        {
+            var button = sender as RadioButton;
+            SettingsSection section;
+            if (button == null || !Enum.TryParse(button.Tag as string, true, out section))
+            {
+                return;
+            }
+
+            ShowSection(section);
+        }
+
+        private void ShowSection(SettingsSection section)
+        {
+            OverviewPage.Visibility = section == SettingsSection.Overview ? Visibility.Visible : Visibility.Collapsed;
+            CursorPage.Visibility = section == SettingsSection.Cursor ? Visibility.Visible : Visibility.Collapsed;
+            TriggersPage.Visibility = section == SettingsSection.Triggers ? Visibility.Visible : Visibility.Collapsed;
+            LicensePage.Visibility = section == SettingsSection.License ? Visibility.Visible : Visibility.Collapsed;
+            AdvancedPage.Visibility = section == SettingsSection.Advanced ? Visibility.Visible : Visibility.Collapsed;
+            AboutPage.Visibility = section == SettingsSection.About ? Visibility.Visible : Visibility.Collapsed;
+
+            if (section != SettingsSection.Cursor)
+            {
+                (Application.Current as App)?.EndCursorRolePreview();
+            }
+
+            if (section == SettingsSection.License)
+            {
+                LicensePanelControl.FocusLicenseKey();
+            }
+
+            if (section == SettingsSection.About)
+            {
+                UpdateAboutInformation();
+            }
+
+            MainScrollViewer.ScrollToTop();
+        }
+
+        private void OverviewRouteButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            var button = sender as FrameworkElement;
+            SettingsSection section;
+            if (button != null && Enum.TryParse(button.Tag as string, true, out section))
+            {
+                SelectSection(section);
+            }
         }
 
         private void SelectCollection(string collectionName)
@@ -337,6 +498,8 @@ namespace rattlepop
             {
                 DebugLog.Write("Activation settings saved: " + newConfig);
             }
+
+            UpdateShellSummary();
         }
 
         private void UpdateActivationUiAvailability()
@@ -720,6 +883,7 @@ namespace rattlepop
             _needsPrewarmRestart = true;
 
             ScheduleDebouncedUpdate();
+            UpdateShellSummary();
         }
 
         private void CollectionComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -728,6 +892,7 @@ namespace rattlepop
 
             Properties.Settings.Default.CursorCollectionName = GetSelectedCollectionName();
             SaveSettings();
+            UpdateBundledCollectionSelector();
 
             _needsCursorEditorUpdate = true;
             _needsCursorStatusUpdate = true;
@@ -735,6 +900,43 @@ namespace rattlepop
             _needsPrewarmRestart = true;
 
             ScheduleDebouncedUpdate();
+            UpdateShellSummary();
+        }
+
+        private void BundledCollectionRadioButton_OnChecked(object sender, RoutedEventArgs e)
+        {
+            if (_loading || _syncingCollectionSelector)
+            {
+                return;
+            }
+
+            var button = sender as RadioButton;
+            var collectionName = button?.Tag as string;
+            if (string.IsNullOrWhiteSpace(collectionName))
+            {
+                return;
+            }
+
+            _loading = true;
+            try
+            {
+                SelectCursorSourceMode(CursorCollectionManager.CollectionMode);
+                SelectCollection(collectionName);
+            }
+            finally
+            {
+                _loading = false;
+            }
+
+            Properties.Settings.Default.CursorSourceMode = CursorCollectionManager.CollectionMode;
+            Properties.Settings.Default.CursorCollectionName = collectionName;
+            SaveSettings();
+            SyncHideBuiltInCursorAvailability(saveWhenChanged: true);
+            UpdateCursorEditor(loadPreviews: false);
+            UpdateCursorStatus();
+            UpdateCollectionUiAvailability();
+            UpdateShellSummary();
+            StartPrewarmSelectedCollection();
         }
 
         private void ImportCollectionButton_OnClick(object sender, RoutedEventArgs e)
@@ -920,16 +1122,15 @@ namespace rattlepop
             UpdateRemoveCollectionButton();
         }
 
-        private void DarkModeCheckBox_OnChanged(object sender, RoutedEventArgs e)
+        private void ThemeModeRadioButton_OnChecked(object sender, RoutedEventArgs e)
         {
             if (_loading) return;
 
-            Properties.Settings.Default.ThemeMode = DarkModeCheckBox.IsChecked == true
-                ? AppTheme.DarkMode
-                : AppTheme.LightMode;
+            var button = sender as RadioButton;
+            Properties.Settings.Default.ThemeMode = AppTheme.NormalizeThemeMode(button?.Tag as string);
             SaveSettings();
             AppTheme.ApplySavedTheme();
-            CursorRoleDataGrid.Items.Refresh();
+            CursorRoleListBox.Items.Refresh();
         }
 
         private void StartMinimizedToTrayCheckBox_OnChanged(object sender, RoutedEventArgs e)
@@ -938,6 +1139,15 @@ namespace rattlepop
 
             Properties.Settings.Default.StartMinimizedToTray = StartMinimizedToTrayCheckBox.IsChecked == true;
             SaveSettings();
+            UpdateShellSummary();
+        }
+
+        private void RunAtWindowsStartupCheckBox_OnChanged(object sender, RoutedEventArgs e)
+        {
+            if (_loading) return;
+
+            (Application.Current as App)?.SetRunOnStartup(RunAtWindowsStartupCheckBox.IsChecked == true);
+            UpdateShellSummary();
         }
 
         private void DebugEnabledCheckBox_OnChanged(object sender, RoutedEventArgs e)
@@ -959,6 +1169,114 @@ namespace rattlepop
             {
                 ShowOperationError(this, "Open debug log", "Open debug log", ex);
             }
+        }
+
+        private void OpenDiagnosticsButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            (Application.Current as App)?.OpenDiagnosticsWindow();
+        }
+
+        private void ManageCollectionsButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            CursorSettingsPanel.Visibility = Visibility.Collapsed;
+            CursorPreviewCenterPanel.Visibility = Visibility.Visible;
+            UpdateCursorEditor(loadPreviews: true);
+            if (CursorRoleListBox.SelectedIndex < 0 && CursorRoleListBox.Items.Count > 0)
+            {
+                CursorRoleListBox.SelectedIndex = 0;
+            }
+
+            MainScrollViewer.ScrollToTop();
+        }
+
+        private void BackToCursorSettingsButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            (Application.Current as App)?.EndCursorRolePreview();
+            CursorPreviewCenterPanel.Visibility = Visibility.Collapsed;
+            CursorSettingsPanel.Visibility = Visibility.Visible;
+            MainScrollViewer.ScrollToTop();
+        }
+
+        private void CursorRoleListBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            (Application.Current as App)?.EndCursorRolePreview();
+        }
+
+        private void CursorRoleListBox_OnMouseLeave(object sender, Input.MouseEventArgs e)
+        {
+            (Application.Current as App)?.EndCursorRolePreview();
+        }
+
+        private void PreviewCurrentCursorButton_OnMouseDown(object sender, Input.MouseButtonEventArgs e)
+        {
+            (Application.Current as App)?.BeginCursorRolePreview("arrow");
+        }
+
+        private void PreviewCurrentCursorButton_OnMouseUp(object sender, Input.MouseButtonEventArgs e)
+        {
+            (Application.Current as App)?.EndCursorRolePreview();
+        }
+
+        private void PreviewCurrentCursorButton_OnMouseLeave(object sender, Input.MouseEventArgs e)
+        {
+            (Application.Current as App)?.EndCursorRolePreview();
+        }
+
+        private void LicenseStateOnChanged(object sender, EventArgs e)
+        {
+            if (Dispatcher.CheckAccess())
+            {
+                UpdateShellSummary();
+            }
+            else
+            {
+                Dispatcher.BeginInvoke(new Action(UpdateShellSummary));
+            }
+        }
+
+        private void UpdateShellSummary()
+        {
+            if (!IsLoaded && !_loading)
+            {
+                return;
+            }
+
+            var collection = GetCollectionDisplayName(Properties.Settings.Default.CursorCollectionName);
+            var triggers = GetEnabledTriggerSummary();
+            StatusReadyTextBlock.Text = "Ready";
+            StatusSummaryTextBlock.Text = collection + "  ·  " + triggers;
+            OverviewCollectionTextBlock.Text = collection;
+            OverviewTriggersTextBlock.Text = triggers;
+            OverviewLicenseTextBlock.Text = LicenseState.StatusText;
+            OverviewStartupTextBlock.Text = RunOnStartup.isRunOnStartup() ? "Enabled" : "Disabled";
+            CurrentCollectionNameTextBlock.Text = collection;
+        }
+
+        private static string GetEnabledTriggerSummary()
+        {
+            var enabled = new List<string>();
+            if (Properties.Settings.Default.ShakeActivationEnabled)
+            {
+                enabled.Add("Shake");
+            }
+
+            if (Properties.Settings.Default.HotkeyActivationEnabled)
+            {
+                enabled.Add(HotkeySettings.IsDoubleControlMethod(Properties.Settings.Default.HotkeyActivationMethod)
+                    ? "Double Ctrl"
+                    : "Hotkey");
+            }
+
+            return enabled.Count == 0 ? "No triggers" : string.Join(" + ", enabled);
+        }
+
+        private void UpdateAboutInformation()
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            AboutDpiTextBlock.Text = dpi.DpiScaleX.ToString("0.##", CultureInfo.InvariantCulture) + "x";
+            AboutScreenCountTextBlock.Text = System.Windows.Forms.Screen.AllScreens.Length.ToString(CultureInfo.InvariantCulture);
+            AboutCursorSourceTextBlock.Text = Properties.Settings.Default.CursorSourceMode;
+            AboutCollectionTextBlock.Text = GetCollectionDisplayName(Properties.Settings.Default.CursorCollectionName);
         }
 
         private void ChangeRoleButton_OnClick(object sender, RoutedEventArgs e)
@@ -1109,8 +1427,8 @@ namespace rattlepop
 
         internal void SelectLicenseTab()
         {
-            ActivationTabControl.SelectedItem = LicenseTabItem;
-            ((LicensePanel)LicenseTabItem.Content).FocusLicenseKey();
+            SelectSection(SettingsSection.License);
+            LicensePanelControl.FocusLicenseKey();
         }
 
         private void HotkeyActivationMethodComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -1176,6 +1494,7 @@ namespace rattlepop
             AppTheme.ApplySavedTheme();
             LoadSettingsToControls();
             _loading = false;
+            UpdateShellSummary();
             StartPrewarmSelectedCollection();
         }
 
@@ -1200,6 +1519,11 @@ namespace rattlepop
 
             (Application.Current as App)?.EndCursorRolePreview();
             CancelPrewarm();
+            if (_licenseStateSubscribed)
+            {
+                LicenseState.Changed -= LicenseStateOnChanged;
+                _licenseStateSubscribed = false;
+            }
         }
 
         private void CursorRolePreview_OnMouseEnter(object sender, Input.MouseEventArgs e)
@@ -1234,7 +1558,8 @@ namespace rattlepop
 
             if (!IsCollectionMode())
             {
-                CursorRoleDataGrid.ItemsSource = null;
+                CursorRoleListBox.ItemsSource = null;
+                CurrentSelectionImage.Source = null;
                 return;
             }
 
@@ -1244,8 +1569,10 @@ namespace rattlepop
             var rows = new List<CursorRoleRow>();
             var assignedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+            var roleNumber = 0;
             foreach (var role in CursorCollectionManager.Roles)
             {
+                roleNumber++;
                 string assignedFile;
                 assignments.TryGetValue(role.Key, out assignedFile);
 
@@ -1262,6 +1589,7 @@ namespace rattlepop
                 {
                     RoleKey = role.Key,
                     Role = role.DisplayName,
+                    ContactSheetLabel = roleNumber.ToString(CultureInfo.InvariantCulture) + ". " + role.DisplayName,
                     FilePath = exists ? filePath : null,
                     AssignedFile = string.IsNullOrWhiteSpace(assignedFile) ? "" : Path.GetFileName(assignedFile),
                     Status = GetRoleStatus(assignedFile, exists),
@@ -1283,6 +1611,7 @@ namespace rattlepop
                         rows.Add(new CursorRoleRow
                         {
                             Role = "Unassigned",
+                            ContactSheetLabel = "Unassigned",
                             AssignedFile = fileName,
                             Status = "Unassigned",
                             ZoomPreview = loadPreviews ? CursorVisualLoader.LoadPngPreview(file) : null,
@@ -1292,7 +1621,14 @@ namespace rattlepop
                 }
             }
 
-            CursorRoleDataGrid.ItemsSource = rows;
+            var selectedRoleKey = (CursorRoleListBox.SelectedItem as CursorRoleRow)?.RoleKey;
+            CursorRoleListBox.ItemsSource = rows;
+            CursorRoleListBox.SelectedItem = rows.FirstOrDefault(row =>
+                string.Equals(row.RoleKey, selectedRoleKey, StringComparison.OrdinalIgnoreCase)) ?? rows.FirstOrDefault();
+
+            var arrow = rows.FirstOrDefault(row => string.Equals(row.RoleKey, "arrow", StringComparison.OrdinalIgnoreCase));
+            CurrentSelectionImage.Source = arrow?.ZoomPreview;
+            CurrentCollectionNameTextBlock.Text = GetCollectionDisplayName(collectionName);
         }
 
         private void StartPrewarmSelectedCollection()
@@ -1438,7 +1774,7 @@ namespace rattlepop
             ExportSettingsButton.IsEnabled = true;
             RemoveCollectionComboBox.IsEnabled = collectionMode;
             CursorRenderPanel.Visibility = collectionMode ? Visibility.Visible : Visibility.Collapsed;
-            CursorRoleDataGrid.Visibility = collectionMode ? Visibility.Visible : Visibility.Collapsed;
+            CursorRoleListBox.Visibility = collectionMode ? Visibility.Visible : Visibility.Collapsed;
             // Always enable the checkbox, but maybe adjust its text/tooltip based on mode?
             IncludeCollectionsCheckBox.IsEnabled = true;
 
@@ -1446,7 +1782,7 @@ namespace rattlepop
             {
                 CancelPrewarm();
                 HideCursorRenderStatus();
-                CursorRoleDataGrid.ItemsSource = null;
+                CursorRoleListBox.ItemsSource = null;
             }
 
             UpdateRemoveCollectionButton();
@@ -1484,7 +1820,14 @@ namespace rattlepop
                 return File.Exists(Path.Combine(CursorCollectionManager.GetCollectionPath(collectionName), Path.GetFileName(assignedFile)));
             });
 
-            CursorStatusTextBlock.Text = "Using collection: " + collectionName + " (" + validCount + "/" + CursorCollectionManager.Roles.Length + " roles assigned).";
+            CursorStatusTextBlock.Text = "Using collection: " + GetCollectionDisplayName(collectionName) + " (" + validCount + "/" + CursorCollectionManager.Roles.Length + " roles assigned).";
+        }
+
+        private static string GetCollectionDisplayName(string collectionName)
+        {
+            return string.Equals(collectionName, "Adwaita", StringComparison.OrdinalIgnoreCase)
+                ? "Classic Adwaita"
+                : collectionName;
         }
 
         private static string GetRoleStatus(string assignedFile, bool exists)
@@ -1750,6 +2093,8 @@ namespace rattlepop
             public string RoleKey { get; set; }
 
             public string Role { get; set; }
+
+            public string ContactSheetLabel { get; set; }
 
             public string FilePath { get; set; }
 

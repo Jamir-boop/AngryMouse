@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo workspace</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { background: #eef2f7; color: #243044; font: 16px/1.4 "Segoe UI", sans-serif; }
+    header { height: 64px; display: flex; align-items: center; gap: 18px; padding: 0 28px; background: #fff; border-bottom: 1px solid #d9e0e9; }
+    .mark { width: 30px; height: 30px; border-radius: 9px; background: #2459f3; box-shadow: inset 0 0 0 8px #ffd43b; }
+    .title { font-weight: 700; }
+    .search { margin-left: auto; width: 320px; height: 36px; border-radius: 10px; background: #f1f4f8; border: 1px solid #e0e5ec; }
+    main { display: grid; grid-template-columns: 230px 1fr; height: calc(100% - 64px); }
+    nav { padding: 28px 18px; background: #172035; color: #cbd4e5; }
+    nav strong { display: block; color: white; margin: 0 10px 22px; }
+    nav span { display: block; margin: 7px 0; padding: 11px 12px; border-radius: 8px; }
+    nav .active { background: #2b3854; color: white; }
+    section { padding: 42px 48px; }
+    h1 { margin: 0 0 8px; font-size: 34px; }
+    p { color: #657087; margin: 0 0 28px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .card { min-height: 150px; padding: 22px; background: white; border: 1px solid #dfe5ed; border-radius: 14px; box-shadow: 0 8px 24px rgba(25, 39, 68, .07); }
+    .card b { display: block; margin-bottom: 28px; }
+    .value { font-size: 34px; font-weight: 750; color: #2459f3; }
+    .table { margin-top: 22px; background: white; border: 1px solid #dfe5ed; border-radius: 14px; overflow: hidden; }
+    .row { display: grid; grid-template-columns: 2fr 1fr 1fr; padding: 16px 22px; border-bottom: 1px solid #edf0f4; }
+    .row:last-child { border: 0; }
+    .head { color: #68748a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  </style>
+</head>
+<body>
+  <header><div class="mark"></div><div class="title">Workspace overview</div><div class="search"></div></header>
+  <main>
+    <nav><strong>My workspace</strong><span class="active">Overview</span><span>Projects</span><span>Calendar</span><span>Documents</span></nav>
+    <section>
+      <h1>Good morning</h1>
+      <p>Everything you need for today, in one place.</p>
+      <div class="cards">
+        <div class="card"><b>Tasks today</b><div class="value">8</div></div>
+        <div class="card"><b>Projects</b><div class="value">3</div></div>
+        <div class="card"><b>Focus time</b><div class="value">4h</div></div>
+      </div>
+      <div class="table">
+        <div class="row head"><span>Project</span><span>Status</span><span>Due</span></div>
+        <div class="row"><span>Website refresh</span><span>In progress</span><span>Today</span></div>
+        <div class="row"><span>Quarterly review</span><span>Ready</span><span>Thursday</span></div>
+        <div class="row"><span>Client notes</span><span>Draft</span><span>Friday</span></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

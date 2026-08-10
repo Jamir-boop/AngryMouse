@@ -74,7 +74,7 @@ namespace rattlepop
             _role = CursorCollectionManager.GetRole(_roleKey);
             var settings = CursorCollectionManager.GetRoleSettings(_collectionName, _roleKey);
 
-            RoleTextBlock.Text = _role.DisplayName + " - " + Path.GetFileName(_filePath);
+            RoleTextBlock.Text = _collectionName + " / " + _role.DisplayName + Environment.NewLine + Path.GetFileName(_filePath);
             _previewCursorPosition = System.Windows.Forms.Cursor.Position;
             _systemCursorVisual = CursorVisualLoader.LoadSystemCursorRole(_role.WindowsCursorId);
             SystemCursorImage.Source = _systemCursorVisual.Bitmap;

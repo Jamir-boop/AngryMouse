@@ -1,0 +1,57 @@
+{
+  "title": "Choose rattlepop's visual world",
+  "question": "Keep the rolled broadcast direction, choose a challenger, take the familiar route, or re-roll.",
+  "options": [
+    {
+      "id": "broadcast-clarity",
+      "label": "Broadcast Clarity",
+      "kicker": "THE ROLL",
+      "lineage": "public-information television, program guides, and broadcast cue cards",
+      "thesis": "The cursor transformation is the live event, framed with the directness of a trusted broadcast.",
+      "palette": ["#F2F0E8", "#1246A0", "#FFD400", "#171717", "#D94A36"],
+      "materials": ["matte cue cards", "broadcast lower thirds", "printed program guides"],
+      "viewport": "A real Windows cursor demonstration owns the frame while the promise, price, and purchase action read as one crisp lower-third system.",
+      "risk": "It becomes retro nostalgia if television artifacts overpower the real product.",
+      "sketch": ".impeccable/sketches/broadcast-clarity.webp"
+    },
+    {
+      "id": "first-light",
+      "label": "First Light",
+      "kicker": "CHALLENGER",
+      "lineage": "theater cycloramas moving from black night through cobalt and rose into day",
+      "thesis": "The lost pointer moves from darkness into unmistakable light in one controlled cue.",
+      "case": "Highly memorable and clear in motion, but less familiar and less practical than the broadcast system.",
+      "palette": ["#050506", "#0A2BFF", "#D24BFF", "#FF7BAE", "#FFFFFF"],
+      "materials": ["matte stage black", "cobalt horizon light", "soft dawn wash"],
+      "viewport": "A full-width real desktop emerges across a dark-to-day horizon while the enlarged cursor becomes the brightest point and the CTA sits below the cue line.",
+      "risk": "Atmosphere can obscure price and installation trust if the light effect becomes the product.",
+      "sketch": ".impeccable/sketches/first-light.webp",
+      "hero": "https://impeccable.style/worlds/cards/stagecraft-theater-lighting-cyclorama-dawn-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/stagecraft-theater-lighting-cyclorama-dawn.webp"
+    },
+    {
+      "id": "darkroom-enlarger",
+      "label": "Darkroom Enlarger",
+      "kicker": "CHALLENGER",
+      "lineage": "amber safelight darkrooms, exposure strips, and photographic enlargers",
+      "thesis": "A tiny cursor develops into a large, crisp image you cannot miss.",
+      "case": "The enlargement metaphor is exact and human, but the specialist world may feel narrower than the audience.",
+      "palette": ["#FFB100", "#B36A00", "#2A1B0B", "#F3E6C4", "#0D0D0D"],
+      "materials": ["amber safelight", "fiber paper", "enamel trays", "exposure strips"],
+      "viewport": "The real desktop appears like a developing print, with the cursor enlarging under a focused amber beam and the offer printed on an exposure strip.",
+      "risk": "A single amber register can resemble the current dark-and-yellow site unless the paper and photography materials are fully committed.",
+      "sketch": ".impeccable/sketches/darkroom-enlarger.webp",
+      "hero": "https://impeccable.style/worlds/cards/signals-instruments-darkroom-safelight-bay-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/signals-instruments-darkroom-safelight-bay.webp"
+    }
+  ],
+  "reroll": true,
+  "canon": true,
+  "canonCard": {
+    "label": "The familiar premium utility",
+    "thesis": "A conventional Windows-software landing page executed with excellent typography, real product media, and clear trust signals.",
+    "viewport": "A polished split hero, product demonstration, purchase action, and familiar feature sequence.",
+    "sketch": ".impeccable/sketches/canon.webp"
+  },
+  "steer": true
+}
