@@ -127,6 +127,37 @@ legacy_cancel:
   Abort
 FunctionEnd
 
+Function WaitForAppFileUnlock
+  Push $0
+  Push $1
+  StrCpy $0 40
+
+app_unlock_retry:
+  ClearErrors
+  FileOpen $1 "$INSTDIR\rattlepop.exe" a
+  IfErrors app_unlock_locked app_unlock_ready
+
+app_unlock_locked:
+  IntOp $0 $0 - 1
+  IntCmp $0 0 app_unlock_timeout app_unlock_timeout app_unlock_wait
+
+app_unlock_wait:
+  Sleep 250
+  Goto app_unlock_retry
+
+app_unlock_ready:
+  FileClose $1
+  Pop $1
+  Pop $0
+  Return
+
+app_unlock_timeout:
+  Pop $1
+  Pop $0
+  MessageBox MB_OK|MB_ICONSTOP "rattlepop could not close. Exit it from the notification area, then run the installer again."
+  Abort
+FunctionEnd
+
 Section "rattlepop (required)" SEC_APP
   SectionIn RO
 
@@ -136,6 +167,7 @@ Section "rattlepop (required)" SEC_APP
   ${AndIf} ${FileExists} "$INSTDIR\rattlepop.exe"
     DetailPrint "Closing rattlepop..."
     ExecWait '"$INSTDIR\rattlepop.exe" --shutdown'
+    Call WaitForAppFileUnlock
   ${EndIf}
 
   SetOutPath "$INSTDIR"

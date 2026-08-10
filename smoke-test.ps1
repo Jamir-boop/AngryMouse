@@ -15,6 +15,14 @@ if ($LASTEXITCODE -ne 0) {
 $sourceRoot = Join-Path $PSScriptRoot "rattlepop\Resources\CursorCollections"
 $outputRoot = Join-Path $PSScriptRoot "rattlepop\bin\Debug\Resources\CursorCollections"
 $expectedCollections = @("Adwaita", "Adwaita Yellow", "Standard", "Standard Black")
+$roleHotspots = @{
+    arrow = @(0.0, 0.0); ibeam = @(0.5, 0.5); wait = @(0.5, 0.5)
+    appstarting = @(0.0, 0.0); crosshair = @(0.5, 0.5); uparrow = @(0.5, 0.0)
+    sizens = @(0.5, 0.5); sizewe = @(0.5, 0.5); sizenwse = @(0.5, 0.5)
+    sizenesw = @(0.5, 0.5); sizeall = @(0.5, 0.5); no = @(0.5, 0.5)
+    hand = @(0.25, (1.0 / 24.0)); help = @(0.0, 0.0)
+}
+Add-Type -AssemblyName System.Drawing
 foreach ($collectionName in $expectedCollections) {
     $sourceCollection = Join-Path $sourceRoot $collectionName
     $outputCollection = Join-Path $outputRoot $collectionName
@@ -22,16 +30,50 @@ foreach ($collectionName in $expectedCollections) {
         (Get-ChildItem -LiteralPath $outputCollection -File -Filter *.png -Recurse).Count -ne 14) {
         throw "$collectionName must contain exactly 14 PNG cursor files in source and build output."
     }
-}
 
-$yellowSettings = Join-Path $outputRoot "Adwaita Yellow\cursor-settings.txt"
-if (-not (Test-Path -LiteralPath $yellowSettings)) {
-    throw "Adwaita Yellow hotspot settings were not copied to the build output."
+    $sourceSettingsPath = Join-Path $sourceCollection "cursor-settings.txt"
+    $outputSettingsPath = Join-Path $outputCollection "cursor-settings.txt"
+    if (-not (Test-Path -LiteralPath $sourceSettingsPath) -or
+        -not (Test-Path -LiteralPath $outputSettingsPath) -or
+        [IO.File]::ReadAllText($sourceSettingsPath) -cne [IO.File]::ReadAllText($outputSettingsPath)) {
+        throw "$collectionName hotspot settings are missing or differ in the build output."
+    }
+
+    $renderSettings = ConvertFrom-StringData (Get-Content -LiteralPath $sourceSettingsPath -Raw)
+    if ($renderSettings.Count -ne 28) {
+        throw "$collectionName hotspot settings must contain exactly 28 values."
+    }
+
+    foreach ($role in $roleHotspots.Keys) {
+        $xKey = "$role.hotspotOffsetX"
+        $yKey = "$role.hotspotOffsetY"
+        if (-not $renderSettings.ContainsKey($xKey) -or -not $renderSettings.ContainsKey($yKey)) {
+            throw "$collectionName hotspot settings are incomplete for $role."
+        }
+
+        $imagePath = Get-ChildItem -LiteralPath $sourceCollection -File -Filter "$role.png" -Recurse | Select-Object -First 1 -ExpandProperty FullName
+        $image = [System.Drawing.Image]::FromFile($imagePath)
+        try {
+            $runtimeWidth = [Math]::Max(1, [Math]::Round($image.Width * 254.0 / $image.Height))
+            $hotspotX = $roleHotspots[$role][0] * $runtimeWidth + [double]::Parse($renderSettings[$xKey], [Globalization.CultureInfo]::InvariantCulture)
+            $hotspotY = $roleHotspots[$role][1] * 254.0 + [double]::Parse($renderSettings[$yKey], [Globalization.CultureInfo]::InvariantCulture)
+            if ($hotspotX -lt 0 -or $hotspotX -ge $runtimeWidth -or $hotspotY -lt 0 -or $hotspotY -ge 254) {
+                throw "$collectionName $role hotspot is outside the runtime bitmap."
+            }
+        }
+        finally {
+            $image.Dispose()
+        }
+    }
 }
 
 $installerScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot "installer\rattlepop.nsi") -Raw
 if ($installerScript -notmatch 'RMDir /r "\$INSTDIR\\Resources\\CursorCollections"') {
     throw "Installer does not remove stale bundled collections before an upgrade."
+}
+if (-not $installerScript.Contains('Call WaitForAppFileUnlock') -or
+    -not $installerScript.Contains('FileOpen $1 "$INSTDIR\rattlepop.exe" a')) {
+    throw "Installer does not wait for the running executable to unlock."
 }
 if ($installerScript -notmatch '\$0 != 0' -or
     $installerScript -notmatch 'License deactivation failed with exit code \$0') {
