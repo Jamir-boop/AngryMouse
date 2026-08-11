@@ -49,30 +49,12 @@ namespace rattlepop
         private bool _cursorSectionInitialized;
         private bool _needsSettingsSave;
         private bool _closed;
-        private readonly HashSet<string> _recordingHotkeyModifiers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        private bool _recordingHotkey;
-        private bool _suppressNextAltGrControlKeyUp;
-        private string _recordingHotkeyKey = HotkeySettings.DefaultKey;
         private static readonly string[] CursorSettingNames =
         {
             "CursorSize",
             "CursorAnimationLength",
             "CursorVisibleDuration",
             "HideBuiltInCursor"
-        };
-
-        private static readonly string[] ShakeSettingNames =
-        {
-            "ShakeActivationEnabled",
-            "HotkeyActivationEnabled",
-            "HotkeyActivationMode",
-            "HotkeyActivationMethod",
-            "HotkeyDoubleControlRequireWindowsKey",
-            "HotkeyModifiers",
-            "HotkeyKey",
-            "ShakeTrackingInterval",
-            "ShakeMinimumSpeed",
-            "ShakeMinimumTurns"
         };
 
         public SettingsWindow()
@@ -116,6 +98,7 @@ namespace rattlepop
         {
             LoadSettingsToControls();
             _loading = false;
+            SubscribeLaserPointerState();
             if (!_licenseStateSubscribed)
             {
                 LicenseState.Changed += LicenseStateOnChanged;
@@ -135,11 +118,14 @@ namespace rattlepop
             HotkeyActivationEnabledCheckBox.IsChecked = Properties.Settings.Default.HotkeyActivationEnabled;
             EnsureActivationSourceSelected();
             NormalizeHotkeySettingValues();
+            NormalizeLaserHotkeySettingValues();
             SelectComboBoxItemByTag(HotkeyActivationModeComboBox, Properties.Settings.Default.HotkeyActivationMode);
             SelectComboBoxItemByTag(HotkeyActivationMethodComboBox, Properties.Settings.Default.HotkeyActivationMethod);
             HotkeyDoubleControlRequireWindowsKeyCheckBox.IsChecked =
                 Properties.Settings.Default.HotkeyDoubleControlRequireWindowsKey;
             UpdateHotkeyDisplay();
+            UpdateLaserHotkeyDisplay();
+            SyncLaserPointerState();
             UpdateActivationUiAvailability();
             ShakeTrackingIntervalSlider.Value = Properties.Settings.Default.ShakeTrackingInterval;
             ShakeMinimumSpeedSlider.Value = Properties.Settings.Default.ShakeMinimumSpeed;
@@ -609,322 +595,6 @@ namespace rattlepop
                        Properties.Settings.Default.HotkeyKey);
         }
 
-        private void HotkeyRecordButton_OnClick(object sender, RoutedEventArgs e)
-        {
-            if (_loading) return;
-
-            StartHotkeyRecording();
-        }
-
-        private void HotkeyResetButton_OnClick(object sender, RoutedEventArgs e)
-        {
-            if (_loading) return;
-
-            if (_recordingHotkey)
-            {
-                StopHotkeyRecording();
-            }
-
-            SaveHotkeyShortcut(HotkeySettings.DefaultModifiers, HotkeySettings.DefaultKey, "Hotkey shortcut reset");
-        }
-
-        private void StartHotkeyRecording()
-        {
-            _recordingHotkey = true;
-            _suppressNextAltGrControlKeyUp = false;
-            _recordingHotkeyModifiers.Clear();
-            _recordingHotkeyKey = HotkeySettings.DefaultKey;
-            HotkeyDisplayTextBox.Text = "Press shortcut...";
-            HotkeyRecordButton.Content = "Recording";
-            HotkeyDisplayTextBox.Focus();
-            Input.Keyboard.Focus(HotkeyDisplayTextBox);
-
-            // Silence the live hotkey detector so keys typed into the recorder do not
-            // activate the overlay while recording.
-            (Application.Current as App)?.SetHotkeyRecording(true);
-        }
-
-        private void StopHotkeyRecording()
-        {
-            var wasRecording = _recordingHotkey;
-            _recordingHotkey = false;
-            _suppressNextAltGrControlKeyUp = false;
-            _recordingHotkeyModifiers.Clear();
-            _recordingHotkeyKey = HotkeySettings.DefaultKey;
-            HotkeyRecordButton.Content = "_Record";
-
-            if (wasRecording)
-            {
-                (Application.Current as App)?.SetHotkeyRecording(false);
-            }
-        }
-
-        private void CancelHotkeyRecording()
-        {
-            StopHotkeyRecording();
-            UpdateHotkeyDisplay();
-            DebugLog.Write("Hotkey shortcut recording canceled.");
-        }
-
-        private void HotkeyDisplayTextBox_OnLostKeyboardFocus(object sender, Input.KeyboardFocusChangedEventArgs e)
-        {
-            if (_recordingHotkey)
-            {
-                CancelHotkeyRecording();
-            }
-        }
-
-        private void HotkeyDisplayTextBox_OnPreviewKeyDown(object sender, Input.KeyEventArgs e)
-        {
-            if (!_recordingHotkey)
-            {
-                return;
-            }
-
-            e.Handled = true;
-            var key = GetEffectiveKey(e);
-            if (IsAltGrActive(key))
-            {
-                IgnoreAltGrRecordingKey();
-                return;
-            }
-
-            if (key == Input.Key.Escape)
-            {
-                CancelHotkeyRecording();
-                return;
-            }
-
-            if (key == Input.Key.Back || key == Input.Key.Delete)
-            {
-                StopHotkeyRecording();
-                SaveHotkeyShortcut(HotkeySettings.DefaultModifiers, HotkeySettings.DefaultKey, "Hotkey shortcut reset");
-                return;
-            }
-
-            CaptureCurrentModifiers();
-            var modifier = GetModifierFromInputKey(key);
-            if (modifier != null)
-            {
-                _recordingHotkeyModifiers.Add(modifier);
-                UpdateRecordingHotkeyDisplay();
-                return;
-            }
-
-            var settingKey = GetSettingKeyFromInputKey(key);
-            if (settingKey != null)
-            {
-                // A non-modifier key completes the shortcut (e.g. Ctrl+A). Commit immediately
-                // so the user does not have to release keys in a particular order.
-                _recordingHotkeyKey = settingKey;
-                UpdateRecordingHotkeyDisplay();
-                FinalizeHotkeyRecording();
-                return;
-            }
-
-            // Non-modifier key we cannot bind: tell the user instead of silently ignoring it.
-            HotkeyDisplayTextBox.Text = "Unsupported key. Use letters, digits, F1-F12 or Space.";
-        }
-
-        private void HotkeyDisplayTextBox_OnPreviewKeyUp(object sender, Input.KeyEventArgs e)
-        {
-            if (!_recordingHotkey)
-            {
-                return;
-            }
-
-            e.Handled = true;
-            var key = GetEffectiveKey(e);
-            if (IsAltGrActive(key))
-            {
-                IgnoreAltGrRecordingKey();
-                return;
-            }
-
-            if (_suppressNextAltGrControlKeyUp && IsControlInputKey(key))
-            {
-                _suppressNextAltGrControlKeyUp = false;
-                _recordingHotkeyModifiers.Remove("Control");
-                UpdateRecordingHotkeyDisplay();
-                return;
-            }
-
-            // A non-modifier key commits on key-down. On key-up we only finalize modifier-only
-            // shortcuts, and only once every tracked key is released, so combos like Ctrl+Shift
-            // can be built up without an early partial-release commit.
-            if (HasRecordedHotkey() && AreAllRecordingKeysReleased())
-            {
-                FinalizeHotkeyRecording();
-            }
-        }
-
-        private static bool AreAllRecordingKeysReleased()
-        {
-            return !Input.Keyboard.IsKeyDown(Input.Key.LeftCtrl) &&
-                   !Input.Keyboard.IsKeyDown(Input.Key.RightCtrl) &&
-                   !Input.Keyboard.IsKeyDown(Input.Key.LeftAlt) &&
-                   !Input.Keyboard.IsKeyDown(Input.Key.RightAlt) &&
-                   !Input.Keyboard.IsKeyDown(Input.Key.LeftShift) &&
-                   !Input.Keyboard.IsKeyDown(Input.Key.RightShift);
-        }
-
-        private void UpdateRecordingHotkeyDisplay()
-        {
-            HotkeyDisplayTextBox.Text = HasRecordedHotkey()
-                ? HotkeySettings.FormatDisplay(GetRecordingModifiers(), _recordingHotkeyKey)
-                : "Press shortcut...";
-        }
-
-        private bool HasRecordedHotkey()
-        {
-            return _recordingHotkeyModifiers.Count > 0 ||
-                   !string.Equals(_recordingHotkeyKey, HotkeySettings.DefaultKey, StringComparison.OrdinalIgnoreCase);
-        }
-
-        private void FinalizeHotkeyRecording()
-        {
-            var modifiers = GetRecordingModifiers();
-            var key = _recordingHotkeyKey;
-            StopHotkeyRecording();
-            SaveHotkeyShortcut(modifiers, key, "Hotkey shortcut recorded");
-        }
-
-        private void SaveHotkeyShortcut(string modifiers, string key, string logMessage)
-        {
-            var normalizedModifiers = HotkeySettings.NormalizeModifiers(modifiers);
-            var normalizedKey = HotkeySettings.NormalizeKey(key);
-            if (HotkeySettings.IsEmpty(normalizedModifiers, normalizedKey))
-            {
-                normalizedModifiers = HotkeySettings.DefaultModifiers;
-                normalizedKey = HotkeySettings.DefaultKey;
-            }
-
-            var oldConfig = GetActivationLogSummary();
-            Properties.Settings.Default.HotkeyModifiers = normalizedModifiers;
-            Properties.Settings.Default.HotkeyKey = normalizedKey;
-            SaveSettings();
-            UpdateHotkeyDisplay();
-            UpdateActivationUiAvailability();
-
-            var newConfig = GetActivationLogSummary();
-            if (!string.Equals(oldConfig, newConfig, StringComparison.Ordinal))
-            {
-                DebugLog.Write("Activation settings saved: " + newConfig);
-            }
-
-            DebugLog.Write(logMessage + ": " + HotkeySettings.FormatDisplay(normalizedModifiers, normalizedKey));
-        }
-
-        private void CaptureCurrentModifiers()
-        {
-            if (Input.Keyboard.IsKeyDown(Input.Key.LeftCtrl) ||
-                Input.Keyboard.IsKeyDown(Input.Key.RightCtrl))
-            {
-                _recordingHotkeyModifiers.Add("Control");
-            }
-
-            if (Input.Keyboard.IsKeyDown(Input.Key.LeftAlt))
-            {
-                _recordingHotkeyModifiers.Add("Alt");
-            }
-
-            if (Input.Keyboard.IsKeyDown(Input.Key.LeftShift) ||
-                Input.Keyboard.IsKeyDown(Input.Key.RightShift))
-            {
-                _recordingHotkeyModifiers.Add("Shift");
-            }
-        }
-
-        private string GetRecordingModifiers()
-        {
-            var parts = new List<string>();
-            if (_recordingHotkeyModifiers.Contains("Control"))
-            {
-                parts.Add("Control");
-            }
-
-            if (_recordingHotkeyModifiers.Contains("Alt"))
-            {
-                parts.Add("Alt");
-            }
-
-            if (_recordingHotkeyModifiers.Contains("Shift"))
-            {
-                parts.Add("Shift");
-            }
-
-            return parts.Count == 0 ? HotkeySettings.DefaultKey : string.Join("+", parts);
-        }
-
-        private static Input.Key GetEffectiveKey(Input.KeyEventArgs e)
-        {
-            if (e.Key == Input.Key.System && e.SystemKey != Input.Key.None)
-            {
-                return e.SystemKey;
-            }
-
-            return e.Key == Input.Key.ImeProcessed && e.ImeProcessedKey != Input.Key.None
-                ? e.ImeProcessedKey
-                : e.Key;
-        }
-
-        private void IgnoreAltGrRecordingKey()
-        {
-            // Ignore only the AltGr event itself. The synthetic Left-Ctrl that Windows injects
-            // with AltGr is removed on its key-up via _suppressNextAltGrControlKeyUp. Do not wipe
-            // an in-progress combo the user already recorded.
-            _suppressNextAltGrControlKeyUp = true;
-            _recordingHotkeyModifiers.Remove("Alt");
-            UpdateRecordingHotkeyDisplay();
-        }
-
-        private static bool IsAltGrActive(Input.Key key)
-        {
-            return key == Input.Key.RightAlt || Input.Keyboard.IsKeyDown(Input.Key.RightAlt);
-        }
-
-        private static bool IsControlInputKey(Input.Key key)
-        {
-            return key == Input.Key.LeftCtrl || key == Input.Key.RightCtrl;
-        }
-
-        private static string GetModifierFromInputKey(Input.Key key)
-        {
-            switch (key)
-            {
-                case Input.Key.LeftCtrl:
-                case Input.Key.RightCtrl:
-                    return "Control";
-                case Input.Key.LeftAlt:
-                    return "Alt";
-                case Input.Key.LeftShift:
-                case Input.Key.RightShift:
-                    return "Shift";
-                default:
-                    return null;
-            }
-        }
-
-        private static string GetSettingKeyFromInputKey(Input.Key key)
-        {
-            if (key >= Input.Key.A && key <= Input.Key.Z)
-            {
-                return key.ToString();
-            }
-
-            if (key >= Input.Key.D0 && key <= Input.Key.D9)
-            {
-                return key.ToString();
-            }
-
-            if (key >= Input.Key.F1 && key <= Input.Key.F12)
-            {
-                return key.ToString();
-            }
-
-            return key == Input.Key.Space ? "Space" : null;
-        }
-
         private void CursorSourceComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_loading) return;
@@ -1321,7 +991,7 @@ namespace rattlepop
             UpdateShellSummary();
         }
 
-        private static string GetEnabledTriggerSummary()
+        private string GetEnabledTriggerSummary()
         {
             var enabled = new List<string>();
             if (Properties.Settings.Default.ShakeActivationEnabled)
@@ -1334,6 +1004,11 @@ namespace rattlepop
                 enabled.Add(HotkeySettings.IsDoubleControlMethod(Properties.Settings.Default.HotkeyActivationMethod)
                     ? "Double Ctrl"
                     : "Hotkey");
+            }
+
+            if ((Application.Current as App)?.IsLaserPointerActive == true)
+            {
+                enabled.Add("Laser");
             }
 
             return enabled.Count == 0 ? "No triggers" : string.Join(" + ", enabled);
@@ -1483,67 +1158,10 @@ namespace rattlepop
             SaveSettings();
         }
 
-        private void ActivationSourceCheckBox_OnChanged(object sender, RoutedEventArgs e)
-        {
-            if (_loading) return;
-
-            SaveActivationSettings(sender);
-        }
-
-        private void HotkeyActivationModeComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_loading) return;
-
-            SaveActivationSettings();
-        }
-
         internal void SelectLicenseTab()
         {
             SelectSection(SettingsSection.License);
             LicensePanelControl.FocusLicenseKey();
-        }
-
-        private void HotkeyActivationMethodComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_loading) return;
-
-            if (_recordingHotkey)
-            {
-                StopHotkeyRecording();
-            }
-
-            SaveActivationSettings();
-        }
-
-        private void HotkeyDoubleControlRequireWindowsKeyCheckBox_OnChanged(object sender, RoutedEventArgs e)
-        {
-            if (_loading) return;
-
-            SaveActivationSettings();
-        }
-
-        private void ShakeTrackingIntervalSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            if (_loading) return;
-
-            Properties.Settings.Default.ShakeTrackingInterval = (int)e.NewValue;
-            ScheduleSettingsSave();
-        }
-
-        private void ShakeMinimumSpeedSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            if (_loading) return;
-
-            Properties.Settings.Default.ShakeMinimumSpeed = Math.Round(e.NewValue, 1);
-            ScheduleSettingsSave();
-        }
-
-        private void ShakeMinimumTurnsSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-        {
-            if (_loading) return;
-
-            Properties.Settings.Default.ShakeMinimumTurns = (int)e.NewValue;
-            ScheduleSettingsSave();
         }
 
         private void ResetDefaultsButton_OnClick(object sender, RoutedEventArgs e)
@@ -1559,6 +1177,7 @@ namespace rattlepop
                 return;
             }
 
+            (Application.Current as App)?.SetLaserPointerActive(false);
             Properties.Settings.Default.Reset();
             Properties.Settings.Default.Tuned3001DefaultsApplied = true;
             CursorCollectionManager.InitializeDefaults();
@@ -1576,12 +1195,6 @@ namespace rattlepop
             ReloadControlsAfterReset();
         }
 
-        private void ResetShakeSettingsButton_OnClick(object sender, RoutedEventArgs e)
-        {
-            ResetSettingsToDefaults(ShakeSettingNames);
-            ReloadControlsAfterReset();
-        }
-
         private void Window_Closing(object sender, CancelEventArgs e)
         {
             FlushPendingSettingsSave();
@@ -1591,12 +1204,13 @@ namespace rattlepop
         {
             _closed = true;
             _debounceTimer.Stop();
-            if (_recordingHotkey)
+            if (IsRecordingHotkey)
             {
                 StopHotkeyRecording();
             }
 
             (Application.Current as App)?.EndCursorRolePreview();
+            UnsubscribeLaserPointerState();
             if (_licenseStateSubscribed)
             {
                 LicenseState.Changed -= LicenseStateOnChanged;

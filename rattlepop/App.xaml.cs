@@ -69,6 +69,8 @@ namespace rattlepop
 
         private ToolStripMenuItem _startupMenuItem;
 
+        private ToolStripMenuItem _laserPointerMenuItem;
+
         private UpdateInfo _availableUpdate;
 
         private bool _updateBalloonActive;
@@ -93,6 +95,14 @@ namespace rattlepop
         /// The list of overlay windows that draw the big mouse.
         /// </summary>
         private readonly List<OverlayWindow> _overlayWindows = new List<OverlayWindow>();
+
+        private readonly List<LaserOverlayWindow> _laserOverlayWindows = new List<LaserOverlayWindow>();
+
+        private LaserTrailState _laserTrailState;
+
+        private bool _laserPointerActive;
+
+        private bool _laserLeftButtonDown;
 
         private SettingsWindow _settingsWindow;
 
@@ -121,6 +131,10 @@ namespace rattlepop
         private string _rolePreviewRoleKey;
 
         private bool _shellUiActive;
+
+        internal event EventHandler LaserPointerActiveChanged;
+
+        internal bool IsLaserPointerActive => _laserPointerActive;
 
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -186,6 +200,8 @@ namespace rattlepop
             UpdateCheck.RunDebugSelfCheck();
             CursorCollectionManager.RunDebugSelfCheck();
             OverlayWindow.RunDebugSelfCheck();
+            LaserTrailSurface.RunDebugSelfCheck();
+            LaserTrailState.RunDebugSelfCheck();
             DebugLog.RunDebugSelfCheck();
             LicenseService.RunDebugSelfCheck();
             LicenseState.RunDebugSelfCheck();
@@ -229,6 +245,10 @@ namespace rattlepop
             _detector = new MouseShakeDetector();
             _detector.MouseShake += OnMouseShake;
             _detector.MouseMove += OnMouseMove;
+            _detector.MouseDown += OnMouseDown;
+            _detector.MouseUp += OnMouseUp;
+            _detector.LaserToggleRequested += OnLaserToggleRequested;
+            _detector.LaserCancelRequested += OnLaserCancelRequested;
 
             if (_debug)
             {
@@ -259,6 +279,10 @@ namespace rattlepop
 
         protected override void OnExit(ExitEventArgs e)
         {
+            ClearLaserPointerState();
+            CloseLaserOverlayWindows();
+            _laserTrailState?.Dispose();
+            _laserTrailState = null;
             if (_licenseClockTimer != null)
             {
                 _licenseClockTimer.Stop();
@@ -336,6 +360,8 @@ namespace rattlepop
                 return;
             }
 
+            SetLaserPointerActive(false);
+            CloseLaserOverlayWindows();
             foreach (var window in _overlayWindows)
             {
                 window.Close();
@@ -362,6 +388,37 @@ namespace rattlepop
                 window.Show();
                 _overlayWindows.Add(window);
             }
+        }
+
+        private void EnsureLaserOverlayWindows()
+        {
+            if (_laserOverlayWindows.Count > 0)
+            {
+                return;
+            }
+
+            if (_laserTrailState == null)
+            {
+                _laserTrailState = new LaserTrailState();
+            }
+
+            foreach (var screen in _screenInfos)
+            {
+                var window = new LaserOverlayWindow(screen, _laserTrailState);
+                window.Show();
+                window.Hide();
+                _laserOverlayWindows.Add(window);
+            }
+        }
+
+        private void CloseLaserOverlayWindows()
+        {
+            foreach (var window in _laserOverlayWindows)
+            {
+                window.Close();
+            }
+
+            _laserOverlayWindows.Clear();
         }
 
         private static bool HasFlag(IEnumerable<string> args, params string[] names)
@@ -578,6 +635,9 @@ namespace rattlepop
             ContextMenuStrip menu = new ContextMenuStrip();
 
             menu.Items.Add("Settings").Click += (s, e) => OpenSettingsWindow(SettingsSection.Overview);
+            _laserPointerMenuItem = new ToolStripMenuItem("Laser pointer");
+            _laserPointerMenuItem.Click += (s, e) => SetLaserPointerActive(!_laserPointerActive);
+            menu.Items.Add(_laserPointerMenuItem);
             _licenseMenuItem = new ToolStripMenuItem();
             _licenseMenuItem.Click += (s, e) => OpenLicenseSettings();
             menu.Items.Add(_licenseMenuItem);
@@ -928,8 +988,13 @@ namespace rattlepop
         {
             if (!Dispatcher.CheckAccess())
             {
-                Dispatcher.BeginInvoke(new Action(UpdateLicenseUi));
+                Dispatcher.BeginInvoke(new Action(() => LicenseStateOnChanged(sender, e)));
                 return;
+            }
+
+            if (_laserPointerActive && LicenseState.IsActivationDenied(true))
+            {
+                SetLaserPointerActive(false);
             }
 
             UpdateLicenseUi();
@@ -944,7 +1009,7 @@ namespace rattlepop
 
             if (_notifyIcon != null)
             {
-                _notifyIcon.Text = DisplayNameWithVersion + " — " + LicenseState.StatusText;
+                UpdateNotifyIconText();
             }
 
             if (LicenseState.Status == LicenseStatus.Expired &&
@@ -989,6 +1054,74 @@ namespace rattlepop
         internal void SetHotkeyRecording(bool active)
         {
             _detector?.SetRecordingActive(active);
+        }
+
+        internal void SetLaserPointerActive(bool active)
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(new Action(() => SetLaserPointerActive(active)));
+                return;
+            }
+
+            if (active && LicenseState.IsActivationDenied(true))
+            {
+                ClearLaserPointerState();
+                ShowLicensePrompt();
+                return;
+            }
+
+            if (active)
+            {
+                EnsureLaserOverlayWindows();
+            }
+
+            if (_laserPointerActive == active)
+            {
+                UpdateLaserPointerUi();
+                return;
+            }
+
+            _laserPointerActive = active;
+            if (!active)
+            {
+                _laserLeftButtonDown = false;
+                _laserTrailState?.Clear();
+            }
+
+            DebugLog.Write("Laser pointer mode changed: " + (active ? "On" : "Off"));
+            UpdateLaserPointerUi();
+            LaserPointerActiveChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        private void ClearLaserPointerState()
+        {
+            _laserPointerActive = false;
+            _laserLeftButtonDown = false;
+            _laserTrailState?.Clear();
+            UpdateLaserPointerUi();
+        }
+
+        private void UpdateLaserPointerUi()
+        {
+            if (_laserPointerMenuItem != null)
+            {
+                _laserPointerMenuItem.Checked = _laserPointerActive;
+            }
+
+            UpdateNotifyIconText();
+        }
+
+        private void UpdateNotifyIconText()
+        {
+            if (_notifyIcon == null)
+            {
+                return;
+            }
+
+            var text = DisplayNameWithVersion + " — " + LicenseState.StatusText +
+                       (_laserPointerActive ? " — Laser on" : string.Empty);
+            _notifyIcon.Text = text.Length > 63 ? text.Substring(0, 63) : text;
         }
 
         internal void BeginCursorRolePreview(string roleKey)
@@ -1052,6 +1185,10 @@ namespace rattlepop
             CancelActiveCollectionPrewarm();
             _detector.MouseMove -= OnMouseMove;
             _detector.MouseShake -= OnMouseShake;
+            _detector.MouseDown -= OnMouseDown;
+            _detector.MouseUp -= OnMouseUp;
+            _detector.LaserToggleRequested -= OnLaserToggleRequested;
+            _detector.LaserCancelRequested -= OnLaserCancelRequested;
             _detector.Dispose();
             Current.Shutdown();
         }
@@ -1165,6 +1302,65 @@ namespace rattlepop
             Current.Dispatcher.BeginInvoke(new Action(ProcessPendingMouseMove));
         }
 
+        private void OnMouseDown(object sender, MouseEventExtArgs e)
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(new Action(() => OnMouseDown(sender, e)));
+                return;
+            }
+
+            if (!_laserPointerActive || e.Button != MouseButtons.Left)
+            {
+                return;
+            }
+
+            _laserLeftButtonDown = true;
+            _laserTrailState?.StartStroke(e.X, e.Y);
+        }
+
+        private void OnMouseUp(object sender, MouseEventExtArgs e)
+        {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(new Action(() => OnMouseUp(sender, e)));
+                return;
+            }
+
+            if (!_laserLeftButtonDown || e.Button != MouseButtons.Left)
+            {
+                return;
+            }
+
+            _laserLeftButtonDown = false;
+            _laserTrailState?.EndStroke(e.X, e.Y);
+        }
+
+        private void OnLaserToggleRequested(object sender, EventArgs e)
+        {
+            Dispatcher.BeginInvoke(
+                DispatcherPriority.Input,
+                new Action(() => SetLaserPointerActive(!_laserPointerActive)));
+        }
+
+        private void OnLaserCancelRequested(object sender, EventArgs e)
+        {
+            if (!_laserPointerActive)
+            {
+                return;
+            }
+
+            Dispatcher.BeginInvoke(
+                DispatcherPriority.Input,
+                new Action(() =>
+                {
+                    if (_laserPointerActive)
+                    {
+                        SetLaserPointerActive(false);
+                    }
+                }));
+        }
+
         private void ProcessPendingMouseMove()
         {
             int x;
@@ -1175,6 +1371,11 @@ namespace rattlepop
                 x = _pendingMouseX;
                 y = _pendingMouseY;
                 _mouseMoveQueued = false;
+            }
+
+            if (_laserPointerActive && _laserLeftButtonDown)
+            {
+                _laserTrailState?.AddPoint(x, y);
             }
 
             // Nothing is visible while idle: skip all per-move work (cost #2).

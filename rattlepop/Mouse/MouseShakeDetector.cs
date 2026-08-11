@@ -43,6 +43,11 @@ namespace rattlepop.Mouse
         private bool _shakeVisibleActive;
         private bool _hotkeyHeld;
         private bool _hotkeyMatched;
+        private bool _laserHotkeyMatched;
+        private HashSet<Forms.Keys> _hotkeyRequiredModifiers;
+        private Forms.Keys _hotkeyKey;
+        private HashSet<Forms.Keys> _laserHotkeyRequiredModifiers;
+        private Forms.Keys _laserHotkeyKey;
         private bool _toggleActive;
         private bool _shakeGestureActive;
         private bool _recordingActive;
@@ -76,6 +81,14 @@ namespace rattlepop.Mouse
         /// </summary>
         public event EventHandler<MouseEventExtArgs> MouseMove;
 
+        internal event EventHandler<MouseEventExtArgs> MouseDown;
+
+        internal event EventHandler<MouseEventExtArgs> MouseUp;
+
+        internal event EventHandler LaserToggleRequested;
+
+        internal event EventHandler LaserCancelRequested;
+
         /// <summary>
         /// Timer for hiding the mouse when it's not moving.
         /// </summary>
@@ -89,6 +102,7 @@ namespace rattlepop.Mouse
         {
             DoubleControlGestureTracker.RunDebugSelfCheck();
             RunKeyboardAdapterDebugSelfCheck();
+            RefreshShortcutCache();
             _doubleControlHoldTimer = new DispatcherTimer(DispatcherPriority.Background)
             {
                 Interval = TimeSpan.FromMilliseconds(DoubleControlHoldGraceMilliseconds)
@@ -97,6 +111,8 @@ namespace rattlepop.Mouse
             _mouseEvents = StaticHook.GlobalEvents();
 
             _mouseEvents.MouseMoveExt += OnMouseMove;
+            _mouseEvents.MouseDownExt += OnMouseDown;
+            _mouseEvents.MouseUpExt += OnMouseUp;
             _mouseEvents.KeyDown += OnKeyDown;
             _mouseEvents.KeyUp += OnKeyUp;
             Properties.Settings.Default.PropertyChanged += SettingsOnPropertyChanged;
@@ -222,6 +238,16 @@ namespace rattlepop.Mouse
             return avgSpeed >= MinimumSpeed && sharpTurns >= MinimumTurns;
         }
 
+        private void OnMouseDown(object sender, MouseEventExtArgs e)
+        {
+            MouseDown?.Invoke(this, e);
+        }
+
+        private void OnMouseUp(object sender, MouseEventExtArgs e)
+        {
+            MouseUp?.Invoke(this, e);
+        }
+
         private static int TrackingInterval => Math.Max(1, Properties.Settings.Default.ShakeTrackingInterval);
 
         private static double MinimumSpeed => Math.Max(0, Properties.Settings.Default.ShakeMinimumSpeed);
@@ -259,6 +285,12 @@ namespace rattlepop.Mouse
 
         private static string HotkeyKey => HotkeySettings.NormalizeKey(Properties.Settings.Default.HotkeyKey);
 
+        private static string LaserHotkeyModifiers =>
+            HotkeySettings.NormalizeModifiers(Properties.Settings.Default.LaserHotkeyModifiers);
+
+        private static string LaserHotkeyKey =>
+            HotkeySettings.NormalizeKey(Properties.Settings.Default.LaserHotkeyKey);
+
         /// <summary>
         /// While the settings window is recording a shortcut, the detector must not track keys
         /// or activate the overlay. Clears held-key state so a shortcut recorded with keys still
@@ -281,6 +313,7 @@ namespace rattlepop.Mouse
             _toggleActive = false;
             _hotkeyHeld = false;
             _hotkeyMatched = false;
+            _laserHotkeyMatched = false;
             _shakeGestureActive = false;
             _mousePositions.Clear();
             ClearShakeVisibility();
@@ -290,11 +323,13 @@ namespace rattlepop.Mouse
 
         private void OnDesktopSwitched()
         {
+            LaserCancelRequested?.Invoke(this, EventArgs.Empty);
             QueueTransientInputReset("desktop switch");
         }
 
         private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
         {
+            LaserCancelRequested?.Invoke(this, EventArgs.Empty);
             QueueTransientInputReset("session switch: " + e.Reason);
         }
 
@@ -337,6 +372,7 @@ namespace rattlepop.Mouse
             _rightWindowsKeyDown = false;
             _rightAltKeyDown = false;
             _hotkeyMatched = false;
+            _laserHotkeyMatched = false;
             _hotkeyHeld = false;
             DebugLog.Write(
                 "Transient input state reset: reason=" + reason +
@@ -349,6 +385,11 @@ namespace rattlepop.Mouse
             if (_recordingActive)
             {
                 return;
+            }
+
+            if (IsLaserCancelKey(e.KeyCode))
+            {
+                LaserCancelRequested?.Invoke(this, EventArgs.Empty);
             }
 
             if (IsRightAltKey(e))
@@ -486,6 +527,23 @@ namespace rattlepop.Mouse
 
         private void UpdateHotkeyState()
         {
+            var laserMatched = IsLaserShortcutMatched(
+                _pressedKeys,
+                _laserHotkeyRequiredModifiers,
+                _laserHotkeyKey,
+                IsWindowsKeyDown,
+                exactModifiers: true);
+            var laserCorePressed = IsLaserShortcutMatched(
+                _pressedKeys,
+                _laserHotkeyRequiredModifiers,
+                _laserHotkeyKey,
+                IsWindowsKeyDown,
+                exactModifiers: false);
+            if (ConsumeShortcutRisingEdge(laserMatched, laserCorePressed, ref _laserHotkeyMatched))
+            {
+                LaserToggleRequested?.Invoke(this, EventArgs.Empty);
+            }
+
             if (DoubleControlActivation)
             {
                 _hotkeyMatched = false;
@@ -695,6 +753,70 @@ namespace rattlepop.Mouse
             {
                 throw new InvalidOperationException("Ambiguous generic Control input must be rejected.");
             }
+
+            var pressed = new HashSet<Forms.Keys>();
+            var noModifiers = GetRequiredModifiers("None");
+            var noKey = ParseKey("None");
+            if (IsLaserShortcutMatched(pressed, noModifiers, noKey, false, true))
+            {
+                throw new InvalidOperationException("Unassigned laser shortcut must not match.");
+            }
+
+            var controlModifier = GetRequiredModifiers("Control");
+            var aKey = ParseKey("A");
+            pressed.Add(Forms.Keys.ControlKey);
+            pressed.Add(Forms.Keys.A);
+            if (!IsLaserShortcutMatched(pressed, controlModifier, aKey, false, true))
+            {
+                throw new InvalidOperationException("Laser shortcut match self-check failed.");
+            }
+
+            foreach (var windowsKey in new[] { Forms.Keys.LWin, Forms.Keys.RWin })
+            {
+                pressed.Add(windowsKey);
+                if (IsLaserShortcutMatched(pressed, controlModifier, aKey, true, true) ||
+                    !IsLaserShortcutMatched(pressed, controlModifier, aKey, true, false))
+                {
+                    throw new InvalidOperationException("Windows-key laser shortcut self-check failed.");
+                }
+
+                pressed.Remove(windowsKey);
+            }
+
+            pressed.Clear();
+            pressed.Add(Forms.Keys.Escape);
+            if (IsLaserShortcutMatched(pressed, noModifiers, ParseKey("Escape"), false, true))
+            {
+                throw new InvalidOperationException("Escape must remain reserved for laser cancellation.");
+            }
+
+            var defaultModifiers = GetRequiredModifiers("None");
+            defaultModifiers.Add(Forms.Keys.ControlKey);
+            pressed.Clear();
+            pressed.Add(Forms.Keys.ControlKey);
+            if (!IsShortcutMatched(pressed, defaultModifiers, Forms.Keys.None, true))
+            {
+                throw new InvalidOperationException("Default Control shortcut self-check failed.");
+            }
+
+            var previous = false;
+            if (!ConsumeShortcutRisingEdge(true, true, ref previous) ||
+                ConsumeShortcutRisingEdge(true, true, ref previous) ||
+                ConsumeShortcutRisingEdge(false, false, ref previous) ||
+                !ConsumeShortcutRisingEdge(true, true, ref previous) ||
+                !IsLaserCancelKey(Forms.Keys.Escape))
+            {
+                throw new InvalidOperationException("Laser shortcut lifecycle self-check failed.");
+            }
+
+            previous = false;
+            if (ConsumeShortcutRisingEdge(false, true, ref previous) ||
+                ConsumeShortcutRisingEdge(true, true, ref previous) ||
+                ConsumeShortcutRisingEdge(false, false, ref previous) ||
+                !ConsumeShortcutRisingEdge(true, true, ref previous))
+            {
+                throw new InvalidOperationException("Windows-key release must not toggle the laser shortcut.");
+            }
         }
 
         private static void ExpectControlSide(
@@ -774,25 +896,54 @@ namespace rattlepop.Mouse
 
         private bool IsHotkeyMatched()
         {
-            var requiredModifiers = GetRequiredModifiers(HotkeyModifiers);
-            var key = ParseKey(HotkeyKey);
-            if (requiredModifiers.Count == 0 && key == Forms.Keys.None)
-            {
-                requiredModifiers.Add(Forms.Keys.ControlKey);
-            }
+            return IsShortcutMatched(_pressedKeys, _hotkeyRequiredModifiers, _hotkeyKey, true);
+        }
 
-            foreach (var modifier in ModifierKeys)
+        private bool AreHotkeyCoreKeysPressed()
+        {
+            return IsShortcutMatched(_pressedKeys, _hotkeyRequiredModifiers, _hotkeyKey, false);
+        }
+
+        private static bool IsLaserShortcutMatched(
+            HashSet<Forms.Keys> pressedKeys,
+            HashSet<Forms.Keys> requiredModifiers,
+            Forms.Keys key,
+            bool windowsKeyDown,
+            bool exactModifiers)
+        {
+            return (!exactModifiers || !windowsKeyDown) &&
+                   (requiredModifiers.Count > 0 || key != Forms.Keys.None) &&
+                   key != Forms.Keys.Escape &&
+                   IsShortcutMatched(pressedKeys, requiredModifiers, key, exactModifiers);
+        }
+
+        private static bool IsShortcutMatched(
+            HashSet<Forms.Keys> pressedKeys,
+            HashSet<Forms.Keys> requiredModifiers,
+            Forms.Keys key,
+            bool exactModifiers)
+        {
+            IEnumerable<Forms.Keys> modifiersToCheck = exactModifiers
+                ? (IEnumerable<Forms.Keys>)ModifierKeys
+                : requiredModifiers;
+            foreach (var modifier in modifiersToCheck)
             {
-                if (_pressedKeys.Contains(modifier) != requiredModifiers.Contains(modifier))
+                if (pressedKeys.Contains(modifier) != requiredModifiers.Contains(modifier))
                 {
                     return false;
                 }
             }
 
-            return key == Forms.Keys.None || _pressedKeys.Contains(key);
+            return key == Forms.Keys.None || pressedKeys.Contains(key);
         }
 
-        private bool AreHotkeyCoreKeysPressed()
+        private void RefreshShortcutCache()
+        {
+            RefreshHotkeyShortcutCache();
+            RefreshLaserShortcutCache();
+        }
+
+        private void RefreshHotkeyShortcutCache()
         {
             var requiredModifiers = GetRequiredModifiers(HotkeyModifiers);
             var key = ParseKey(HotkeyKey);
@@ -801,15 +952,27 @@ namespace rattlepop.Mouse
                 requiredModifiers.Add(Forms.Keys.ControlKey);
             }
 
-            foreach (var modifier in requiredModifiers)
-            {
-                if (!_pressedKeys.Contains(modifier))
-                {
-                    return false;
-                }
-            }
+            _hotkeyRequiredModifiers = requiredModifiers;
+            _hotkeyKey = key;
+        }
 
-            return key == Forms.Keys.None || _pressedKeys.Contains(key);
+        private void RefreshLaserShortcutCache()
+        {
+            _laserHotkeyRequiredModifiers = GetRequiredModifiers(LaserHotkeyModifiers);
+            _laserHotkeyKey = ParseKey(LaserHotkeyKey);
+            _laserHotkeyMatched = false;
+        }
+
+        private static bool ConsumeShortcutRisingEdge(bool matched, bool corePressed, ref bool previous)
+        {
+            var risingEdge = matched && !previous;
+            previous = corePressed;
+            return risingEdge;
+        }
+
+        private static bool IsLaserCancelKey(Forms.Keys key)
+        {
+            return key == Forms.Keys.Escape;
         }
 
         private static HashSet<Forms.Keys> GetRequiredModifiers(string value)
@@ -969,6 +1132,17 @@ namespace rattlepop.Mouse
 
         private void SettingsOnPropertyChanged(object sender, PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == "LaserHotkeyModifiers" || e.PropertyName == "LaserHotkeyKey")
+            {
+                RefreshLaserShortcutCache();
+                return;
+            }
+
+            if (e.PropertyName == "HotkeyModifiers" || e.PropertyName == "HotkeyKey")
+            {
+                RefreshHotkeyShortcutCache();
+            }
+
             switch (e.PropertyName)
             {
                 case "ShakeActivationEnabled":
@@ -1150,6 +1324,8 @@ namespace rattlepop.Mouse
 
             _disposed = true;
             _mouseEvents.MouseMoveExt -= OnMouseMove;
+            _mouseEvents.MouseDownExt -= OnMouseDown;
+            _mouseEvents.MouseUpExt -= OnMouseUp;
             _mouseEvents.KeyDown -= OnKeyDown;
             _mouseEvents.KeyUp -= OnKeyUp;
             Properties.Settings.Default.PropertyChanged -= SettingsOnPropertyChanged;

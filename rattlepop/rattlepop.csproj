@@ -95,9 +95,13 @@
     <Compile Include="LicensePanel.xaml.cs">
       <DependentUpon>LicensePanel.xaml</DependentUpon>
     </Compile>
+    <Compile Include="LaserOverlayWindow.cs" />
     <Compile Include="Mouse\StaticHook.cs" />
     <Compile Include="Screen\ScreenInfo.cs" />
     <Compile Include="SettingsWindow.xaml.cs">
+      <DependentUpon>SettingsWindow.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="SettingsWindow.Triggers.cs">
       <DependentUpon>SettingsWindow.xaml</DependentUpon>
     </Compile>
     <Compile Include="Startup\RunOnStartup.cs">

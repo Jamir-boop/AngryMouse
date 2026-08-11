@@ -289,6 +289,30 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("None")]
+        public string LaserHotkeyModifiers {
+            get {
+                return ((string)(this["LaserHotkeyModifiers"]));
+            }
+            set {
+                this["LaserHotkeyModifiers"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("None")]
+        public string LaserHotkeyKey {
+            get {
+                return ((string)(this["LaserHotkeyKey"]));
+            }
+            set {
+                this["LaserHotkeyKey"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("False")]
         public bool Tuned3001DefaultsApplied {
             get {

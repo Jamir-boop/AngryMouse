@@ -944,6 +944,8 @@ namespace rattlepop.Cursors
                     CreateSettingElement("HotkeyDoubleControlRequireWindowsKey", settings.HotkeyDoubleControlRequireWindowsKey.ToString().ToLowerInvariant()),
                     CreateSettingElement("HotkeyModifiers", HotkeySettings.NormalizeModifiers(settings.HotkeyModifiers)),
                     CreateSettingElement("HotkeyKey", HotkeySettings.NormalizeKey(settings.HotkeyKey)),
+                    CreateSettingElement("LaserHotkeyModifiers", HotkeySettings.NormalizeModifiers(settings.LaserHotkeyModifiers)),
+                    CreateSettingElement("LaserHotkeyKey", HotkeySettings.NormalizeKey(settings.LaserHotkeyKey)),
                     CreateSettingElement("HideBuiltInCursor", settings.HideBuiltInCursor.ToString().ToLowerInvariant()),
                     CreateSettingElement("CursorSourceMode", settings.CursorSourceMode ?? string.Empty),
                     CreateSettingElement("CursorCollectionName", settings.CursorCollectionName ?? string.Empty),
@@ -1237,6 +1239,22 @@ namespace rattlepop.Cursors
             if (TryGetSettingValue(values, "HotkeyKey", out stringValue))
             {
                 settings.HotkeyKey = HotkeySettings.NormalizeKey(stringValue);
+            }
+
+            if (TryGetSettingValue(values, "LaserHotkeyModifiers", out stringValue))
+            {
+                settings.LaserHotkeyModifiers = HotkeySettings.NormalizeModifiers(stringValue);
+            }
+
+            if (TryGetSettingValue(values, "LaserHotkeyKey", out stringValue))
+            {
+                settings.LaserHotkeyKey = HotkeySettings.NormalizeKey(stringValue);
+            }
+
+            if (string.Equals(settings.LaserHotkeyKey, "Escape", StringComparison.OrdinalIgnoreCase))
+            {
+                settings.LaserHotkeyModifiers = HotkeySettings.DefaultKey;
+                settings.LaserHotkeyKey = HotkeySettings.DefaultKey;
             }
 
             NormalizeActivationSettings(settings);
