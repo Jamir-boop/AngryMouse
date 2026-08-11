@@ -45,12 +45,17 @@ test("publishes the gated Meta campaign control", async () => {
   assert.doesNotMatch(campaign, /checkout\.lemonsqueezy\.com|\.exe(?:["?])/i);
 });
 
-test("ships the real one-shot cursor demonstration", async () => {
+test("ships real Cursor and Laser product proof", async () => {
+  const home = await readFile(path.join(site, "index.html"), "utf8");
+  assert.match(home, /Find it\. Then point it out\./);
+  assert.match(home, /Leave a fading trail\./);
+  assert.match(home, /src="\/media\/rattlepop-laser-settings\.webp"/);
   const campaign = await readFile(path.join(site, "go/shake/index.html"), "utf8");
   assert.match(campaign, /<video[^>]+autoplay[^>]+muted[^>]+playsinline/);
   assert.doesNotMatch(campaign, /<video[^>]+loop/);
   assert.equal(existsSync(path.join(site, "media/rattlepop-find-demo.mp4")), true);
   assert.equal(existsSync(path.join(site, "media/rattlepop-find-demo-poster.webp")), true);
+  assert.equal(existsSync(path.join(site, "media/rattlepop-laser-settings.webp")), true);
 });
 
 test("publishes consistent legal and privacy terms", async () => {

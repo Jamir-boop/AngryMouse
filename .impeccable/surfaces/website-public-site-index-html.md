@@ -30,6 +30,22 @@ related_targets: ["website/public-site/go/shake/index.html","website/public-site
 | Pricing | schedule-like rows with lifetime as the single colored interruption | semantic HTML/CSS |
 | Policy pages | long-form warm-paper reading surface with shared navigation and footer | semantic HTML/CSS |
 
+## Cursor and Laser homepage feature
+
+- **Approved composition:** Two-Beat Rundown at `.impeccable/mocks/website-cursor-laser-two-beat-rundown.png`.
+- **Placement:** Replace the current `#features` composition after “Three seconds. No hunting.” and before “A focused utility, not another toolbox.” Do not add a separate campaign section or navigation item.
+- **Sequence:** “Find it. Then point it out.” opens the feature. A warm-paper cursor-finder row leads into a cobalt Laser row, followed by the existing four-cursor collection strip.
+- **Proof:** Use real 3.4.2 captures for cursor enlargement and the thin red fading Laser trail. The generated Windows scenes and `COMPOSITION PREVIEW` label are not production content.
+- **Behavior:** Describe tray or shortcut activation, left-drag, pass-through interaction, and Esc cancellation. Do not imply configurable Laser color, width, or fade duration.
+- **Responsive rule:** Preserve the order Cursor finder → Laser pointer → cursor collections when stacked on small screens.
+
+| Ingredient | Commitment | Medium |
+| --- | --- | --- |
+| Section opening | “Find it. Then point it out.” with “Two focused tools, one small tray utility.” | semantic HTML/CSS |
+| Cursor proof row | warm-paper explanation paired with real enlarged-cursor capture | real product video/poster + semantic HTML/CSS |
+| Laser proof row | wide real trail capture paired with a cobalt explanation field | real product video/poster + semantic HTML/CSS |
+| Cursor collection strip | Standard, Standard Black, Classic Adwaita, and Adwaita Yellow using existing assets | existing PNG assets + semantic HTML/CSS |
+
 ## Grammar
 
 - Corners: 12–16px only for controls, hero frame, and consent; information structure uses lines and open space.

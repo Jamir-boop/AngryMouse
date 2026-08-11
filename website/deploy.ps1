@@ -8,6 +8,7 @@ $required = @(
     "privacy\index.html", "refund\index.html", "support\index.html",
     "thanks\index.html", "404.html", "site.css",
     "meta-consent.js", "rattlepop.png", "og.png", "media\rattlepop-find-demo.mp4", "media\rattlepop-find-demo-poster.webp",
+    "media\rattlepop-laser-settings.webp",
     "cursor-standard.png", "cursor-black.png", "cursor-adwaita.png",
     "cursor-yellow.png", "fonts\BarlowCondensed-SemiBold.ttf", "fonts\BarlowCondensed-ExtraBold.ttf",
     "fonts\OFL-BarlowCondensed.txt", "_headers"
