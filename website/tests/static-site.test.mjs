@@ -21,7 +21,10 @@ test("keeps checkout, downloads, updates, and Meta Pixel gated", async () => {
   assert.equal(files.some((file) => path.basename(file).toLowerCase() === "version.json"), false);
   const download = await readFile(path.join(site, "download/index.html"), "utf8");
   assert.match(download, /almost ready/i);
-  assert.match(download, /cannot activate/i);
+  assert.match(download, /rattlepop 3\.3\.5/i);
+  assert.match(download, /approved the store/i);
+  assert.match(download, /production licensing is verified/i);
+  assert.doesNotMatch(download, /after Lemon Squeezy approves/i);
   const home = await readFile(path.join(site, "index.html"), "utf8");
   assert.match(home, /data-meta-pixel-id=""/);
   assert.doesNotMatch(home, /checkout\.lemonsqueezy\.com|\.exe(?:["?])/i);
