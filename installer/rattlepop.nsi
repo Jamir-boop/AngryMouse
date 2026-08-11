@@ -4,7 +4,7 @@ Unicode true
 !include "MUI2.nsh"
 
 !ifndef APP_VERSION
-  !define APP_VERSION "3.3.0"
+  !error "APP_VERSION must be supplied by build.ps1."
 !endif
 
 !define APP_NAME "rattlepop"

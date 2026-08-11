@@ -5,6 +5,7 @@ using rattlepop.Util;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -45,6 +46,9 @@ namespace rattlepop
         private bool _settingsSaveErrorShown;
         private bool _syncingCollectionSelector;
         private bool _licenseStateSubscribed;
+        private bool _cursorSectionInitialized;
+        private bool _needsSettingsSave;
+        private bool _closed;
         private readonly HashSet<string> _recordingHotkeyModifiers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private bool _recordingHotkey;
         private bool _suppressNextAltGrControlKeyUp;
@@ -74,16 +78,33 @@ namespace rattlepop
         public SettingsWindow()
         {
             InitializeComponent();
+            ConstrainToWorkArea();
             AnimationLengthSlider.Minimum = CursorAnimationSettings.MinimumAnimationLength;
             LoadActivationComboItems();
             Title = App.DisplayNameWithVersion;
             VersionTextBlock.Text = App.DisplayNameWithVersion;
             OverviewNavigationButton.IsChecked = true;
+            LicensePanelControl.ActivationCelebrationChanged += LicensePanelControl_OnActivationCelebrationChanged;
             _debounceTimer = new DispatcherTimer
             {
                 Interval = TimeSpan.FromMilliseconds(100)
             };
             _debounceTimer.Tick += DebounceTimer_Tick;
+        }
+
+        private void ConstrainToWorkArea()
+        {
+            const double windowMargin = 16;
+            var workArea = SystemParameters.WorkArea;
+            var availableWidth = Math.Max(1, workArea.Width - windowMargin);
+            var availableHeight = Math.Max(1, workArea.Height - windowMargin);
+
+            MinWidth = Math.Min(MinWidth, availableWidth);
+            MinHeight = Math.Min(MinHeight, availableHeight);
+            MaxWidth = availableWidth;
+            MaxHeight = availableHeight;
+            Width = Math.Min(Width, availableWidth);
+            Height = Math.Min(Height, availableHeight);
         }
 
         /// <summary>
@@ -93,8 +114,6 @@ namespace rattlepop
         /// <param name="e"></param>
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            CursorCollectionManager.InitializeDefaults();
-            LoadBundledCollectionImages();
             LoadSettingsToControls();
             _loading = false;
             if (!_licenseStateSubscribed)
@@ -102,29 +121,16 @@ namespace rattlepop
                 LicenseState.Changed += LicenseStateOnChanged;
                 _licenseStateSubscribed = true;
             }
-
-            UpdateShellSummary();
-            UpdateAboutInformation();
-            ScheduleDebouncedUpdate();
-            StartPrewarmSelectedCollection();
         }
 
         private void LoadSettingsToControls()
         {
             _loading = true;
 
-            SelectCursorSourceMode(GetSavedCursorSourceMode());
             SelectThemeMode(Properties.Settings.Default.ThemeMode);
             StartMinimizedToTrayCheckBox.IsChecked = Properties.Settings.Default.StartMinimizedToTray;
             RunAtWindowsStartupCheckBox.IsChecked = RunOnStartup.isRunOnStartup();
             DebugEnabledCheckBox.IsChecked = Properties.Settings.Default.DebugEnabled;
-            LoadCollectionsToControls();
-            NormalizeCursorTimingSettings();
-            SizeSlider.Value = Properties.Settings.Default.CursorSize;
-            AnimationLengthSlider.Value = Properties.Settings.Default.CursorAnimationLength;
-            VisibleDurationSlider.Value = Properties.Settings.Default.CursorVisibleDuration;
-            HideBuiltInCursorCheckBox.IsChecked = Properties.Settings.Default.HideBuiltInCursor;
-            SyncHideBuiltInCursorAvailability(saveWhenChanged: true);
             ShakeActivationEnabledCheckBox.IsChecked = Properties.Settings.Default.ShakeActivationEnabled;
             HotkeyActivationEnabledCheckBox.IsChecked = Properties.Settings.Default.HotkeyActivationEnabled;
             EnsureActivationSourceSelected();
@@ -139,12 +145,51 @@ namespace rattlepop
             ShakeMinimumSpeedSlider.Value = Properties.Settings.Default.ShakeMinimumSpeed;
             ShakeMinimumTurnsSlider.Value = Properties.Settings.Default.ShakeMinimumTurns;
 
+            if (_cursorSectionInitialized)
+            {
+                LoadCursorSettingsToControls();
+            }
+
+            UpdateShellSummary();
+            UpdateAboutInformation();
+        }
+
+        private void LoadCursorSettingsToControls()
+        {
+            SelectCursorSourceMode(GetSavedCursorSourceMode());
+            LoadCollectionsToControls();
+            NormalizeCursorTimingSettings();
+            SizeSlider.Value = Properties.Settings.Default.CursorSize;
+            AnimationLengthSlider.Value = Properties.Settings.Default.CursorAnimationLength;
+            VisibleDurationSlider.Value = Properties.Settings.Default.CursorVisibleDuration;
+            HideBuiltInCursorCheckBox.IsChecked = Properties.Settings.Default.HideBuiltInCursor;
+            SyncHideBuiltInCursorAvailability(saveWhenChanged: true);
             UpdateCursorEditor(loadPreviews: false);
             UpdateCursorStatus();
             UpdateRemoveCollectionButton();
             UpdateCollectionUiAvailability();
-            UpdateShellSummary();
-            UpdateAboutInformation();
+        }
+
+        private void EnsureCursorSectionInitialized()
+        {
+            if (_cursorSectionInitialized)
+            {
+                return;
+            }
+
+            _cursorSectionInitialized = true;
+            var wasLoading = _loading;
+            _loading = true;
+            try
+            {
+                CursorCollectionManager.InitializeDefaults();
+                LoadBundledCollectionImages();
+                LoadCursorSettingsToControls();
+            }
+            finally
+            {
+                _loading = wasLoading;
+            }
         }
 
         private void LoadCollectionsToControls()
@@ -330,6 +375,11 @@ namespace rattlepop
 
         private void ShowSection(SettingsSection section)
         {
+            if (section == SettingsSection.Cursor)
+            {
+                EnsureCursorSectionInitialized();
+            }
+
             OverviewPage.Visibility = section == SettingsSection.Overview ? Visibility.Visible : Visibility.Collapsed;
             CursorPage.Visibility = section == SettingsSection.Cursor ? Visibility.Visible : Visibility.Collapsed;
             TriggersPage.Visibility = section == SettingsSection.Triggers ? Visibility.Visible : Visibility.Collapsed;
@@ -404,7 +454,7 @@ namespace rattlepop
         private string GetCursorSourceMode()
         {
             var comboBoxItem = CursorSourceComboBox.SelectedItem as ComboBoxItem;
-            return comboBoxItem?.Tag as string ?? CursorCollectionManager.CollectionMode;
+            return comboBoxItem?.Tag as string ?? GetSavedCursorSourceMode();
         }
 
         private static string GetSavedCursorSourceMode()
@@ -416,7 +466,14 @@ namespace rattlepop
 
         private string GetSelectedCollectionName()
         {
-            return CollectionComboBox.SelectedItem as string ?? CursorCollectionManager.DefaultCollectionName;
+            var selected = CollectionComboBox.SelectedItem as string;
+            if (!string.IsNullOrWhiteSpace(selected))
+            {
+                return selected;
+            }
+
+            var saved = Properties.Settings.Default.CursorCollectionName;
+            return string.IsNullOrWhiteSpace(saved) ? CursorCollectionManager.DefaultCollectionName : saved;
         }
 
         private string GetSelectedRemoveCollectionName()
@@ -1129,7 +1186,6 @@ namespace rattlepop
             var button = sender as RadioButton;
             Properties.Settings.Default.ThemeMode = AppTheme.NormalizeThemeMode(button?.Tag as string);
             SaveSettings();
-            AppTheme.ApplySavedTheme();
             CursorRoleListBox.Items.Refresh();
         }
 
@@ -1243,13 +1299,26 @@ namespace rattlepop
 
             var collection = GetCollectionDisplayName(Properties.Settings.Default.CursorCollectionName);
             var triggers = GetEnabledTriggerSummary();
-            StatusReadyTextBlock.Text = "Ready";
-            StatusSummaryTextBlock.Text = collection + "  ·  " + triggers;
+            if (LicensePanelControl.IsActivationCelebrationVisible)
+            {
+                StatusReadyTextBlock.Text = "License signal confirmed";
+                StatusSummaryTextBlock.Text = "Licensed  ·  " + LicenseState.StatusText;
+            }
+            else
+            {
+                StatusReadyTextBlock.Text = "Ready";
+                StatusSummaryTextBlock.Text = collection + "  ·  " + triggers;
+            }
             OverviewCollectionTextBlock.Text = collection;
             OverviewTriggersTextBlock.Text = triggers;
             OverviewLicenseTextBlock.Text = LicenseState.StatusText;
             OverviewStartupTextBlock.Text = RunOnStartup.isRunOnStartup() ? "Enabled" : "Disabled";
             CurrentCollectionNameTextBlock.Text = collection;
+        }
+
+        private void LicensePanelControl_OnActivationCelebrationChanged(object sender, EventArgs e)
+        {
+            UpdateShellSummary();
         }
 
         private static string GetEnabledTriggerSummary()
@@ -1373,7 +1442,7 @@ namespace rattlepop
             if (_loading) return;
 
             Properties.Settings.Default.CursorSize = e.NewValue;
-            SaveSettings();
+            ScheduleSettingsSave();
         }
 
         private void AnimationLengthSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -1382,12 +1451,15 @@ namespace rattlepop
 
             var animationLength = CursorAnimationSettings.NormalizeLength((int)e.NewValue);
             Properties.Settings.Default.CursorAnimationLength = animationLength;
-            SaveSettings();
-            DebugLog.Write(
-                "Cursor animation length saved: configuredMs=" +
-                (int)e.NewValue +
-                ", effectiveMs=" +
-                animationLength);
+            ScheduleSettingsSave();
+            if (DebugLog.IsEnabled)
+            {
+                DebugLog.Write(
+                    "Cursor animation length changed: configuredMs=" +
+                    (int)e.NewValue +
+                    ", effectiveMs=" +
+                    animationLength);
+            }
         }
 
         private void VisibleDurationSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -1395,7 +1467,7 @@ namespace rattlepop
             if (_loading) return;
 
             Properties.Settings.Default.CursorVisibleDuration = (int)e.NewValue;
-            SaveSettings();
+            ScheduleSettingsSave();
         }
 
         private void HideBuiltInCursorCheckBox_OnChanged(object sender, RoutedEventArgs e)
@@ -1455,7 +1527,7 @@ namespace rattlepop
             if (_loading) return;
 
             Properties.Settings.Default.ShakeTrackingInterval = (int)e.NewValue;
-            SaveSettings();
+            ScheduleSettingsSave();
         }
 
         private void ShakeMinimumSpeedSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -1463,7 +1535,7 @@ namespace rattlepop
             if (_loading) return;
 
             Properties.Settings.Default.ShakeMinimumSpeed = Math.Round(e.NewValue, 1);
-            SaveSettings();
+            ScheduleSettingsSave();
         }
 
         private void ShakeMinimumTurnsSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -1471,7 +1543,7 @@ namespace rattlepop
             if (_loading) return;
 
             Properties.Settings.Default.ShakeMinimumTurns = (int)e.NewValue;
-            SaveSettings();
+            ScheduleSettingsSave();
         }
 
         private void ResetDefaultsButton_OnClick(object sender, RoutedEventArgs e)
@@ -1510,15 +1582,21 @@ namespace rattlepop
             ReloadControlsAfterReset();
         }
 
+        private void Window_Closing(object sender, CancelEventArgs e)
+        {
+            FlushPendingSettingsSave();
+        }
+
         private void Window_Closed(object sender, EventArgs e)
         {
+            _closed = true;
+            _debounceTimer.Stop();
             if (_recordingHotkey)
             {
                 StopHotkeyRecording();
             }
 
             (Application.Current as App)?.EndCursorRolePreview();
-            CancelPrewarm();
             if (_licenseStateSubscribed)
             {
                 LicenseState.Changed -= LicenseStateOnChanged;
@@ -1567,7 +1645,6 @@ namespace rattlepop
             var collectionPath = CursorCollectionManager.GetCollectionPath(collectionName);
             var assignments = CursorCollectionManager.LoadAssignments(collectionName);
             var rows = new List<CursorRoleRow>();
-            var assignedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             var roleNumber = 0;
             foreach (var role in CursorCollectionManager.Roles)
@@ -1580,10 +1657,6 @@ namespace rattlepop
                     ? null
                     : Path.Combine(collectionPath, Path.GetFileName(assignedFile));
                 var exists = !string.IsNullOrWhiteSpace(filePath) && File.Exists(filePath);
-                if (exists)
-                {
-                    assignedFiles.Add(Path.GetFileName(filePath));
-                }
 
                 rows.Add(new CursorRoleRow
                 {
@@ -1598,27 +1671,6 @@ namespace rattlepop
                     CanAdjust = exists,
                     CanPreview = exists
                 });
-            }
-
-            if (Directory.Exists(collectionPath))
-            {
-                foreach (var file in Directory.GetFiles(collectionPath, "*.png", SearchOption.TopDirectoryOnly)
-                             .OrderBy(Path.GetFileName))
-                {
-                    var fileName = Path.GetFileName(file);
-                    if (!assignedFiles.Contains(fileName))
-                    {
-                        rows.Add(new CursorRoleRow
-                        {
-                            Role = "Unassigned",
-                            ContactSheetLabel = "Unassigned",
-                            AssignedFile = fileName,
-                            Status = "Unassigned",
-                            ZoomPreview = loadPreviews ? CursorVisualLoader.LoadPngPreview(file) : null,
-                            RoleCursor = Input.Cursors.Arrow
-                        });
-                    }
-                }
             }
 
             var selectedRoleKey = (CursorRoleListBox.SelectedItem as CursorRoleRow)?.RoleKey;
@@ -1659,7 +1711,7 @@ namespace rattlepop
 
             var progress = new Progress<CursorPrewarmProgress>(item =>
             {
-                if (source.IsCancellationRequested)
+                if (_closed || source.IsCancellationRequested)
                 {
                     return;
                 }
@@ -1673,6 +1725,12 @@ namespace rattlepop
             CursorRenderPrewarmer.PrewarmCollectionAsync(collectionName, progress, source.Token)
                 .ContinueWith(task =>
                 {
+                    if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+                    {
+                        source.Dispose();
+                        return;
+                    }
+
                     Dispatcher.BeginInvoke(new Action(() =>
                     {
                         var isCurrent = ReferenceEquals(_prewarmCancellation, source);
@@ -1684,6 +1742,11 @@ namespace rattlepop
                         }
 
                         _prewarmCancellation = null;
+                        if (_closed)
+                        {
+                            return;
+                        }
+
                         CursorRenderProgressBar.Visibility = Visibility.Collapsed;
 
                         if (task.IsCanceled)
@@ -1706,7 +1769,7 @@ namespace rattlepop
                         DebugLog.Write("Settings prewarm completed: " + collectionName);
                         CursorRenderStatusTextBlock.Visibility = Visibility.Collapsed;
                         CursorRenderStatusTextBlock.Text = "";
-                        UpdateCursorEditor(loadPreviews: true);
+                        UpdateCursorEditor(loadPreviews: CursorPreviewCenterPanel.Visibility == Visibility.Visible);
                         UpdateCursorStatus();
                     }));
                 }, TaskScheduler.Default);
@@ -2022,6 +2085,7 @@ namespace rattlepop
             try
             {
                 Properties.Settings.Default.Save();
+                _needsSettingsSave = false;
                 _settingsSaveErrorShown = false;
             }
             catch (Exception ex) when (
@@ -2043,6 +2107,22 @@ namespace rattlepop
                     MessageBoxButton.OK,
                     MessageBoxImage.Warning);
             }
+        }
+
+        private void ScheduleSettingsSave()
+        {
+            _needsSettingsSave = true;
+            ScheduleDebouncedUpdate();
+        }
+
+        private void FlushPendingSettingsSave()
+        {
+            if (!_needsSettingsSave)
+            {
+                return;
+            }
+
+            SaveSettings();
         }
 
         private void ScheduleDebouncedUpdate()
@@ -2086,6 +2166,8 @@ namespace rattlepop
                 _needsPrewarmRestart = false;
                 StartPrewarmSelectedCollection();
             }
+
+            FlushPendingSettingsSave();
         }
 
         private sealed class CursorRoleRow

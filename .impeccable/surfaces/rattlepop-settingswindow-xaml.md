@@ -67,3 +67,11 @@ related_targets: ["rattlepop/CursorRoleAdjustWindow.xaml"]
 | Adjust position, Change file, and Clear actions | Existing role-edit handlers |
 | Import, export, remove, and package controls | Existing collection management handlers |
 | Render progress | Existing cursor prewarmer progress |
+
+## Licensed activation acknowledgement
+
+- **Approved composition:** “Signal Confirmed” at `.impeccable/mocks/license-thank-you-signal-confirmed.png`.
+- **Trigger:** Show once in memory immediately after a new successful license activation. Do not show it for startup validation, refresh, or later licensed visits.
+- **Topology:** Replace the normal License management content in place with a 42/58 cursor-registration stage and thank-you acknowledgement. Keep the Signal Rail shell and navigation visible.
+- **Feedback:** While the acknowledgement is visible, the cobalt ribbon reads “License signal confirmed” and names the active plan. Continue returns to the normal License page and restores the usual Ready summary.
+- **Motion:** Resolve the registration frame once with a short ease-out. Move keyboard focus to Continue. Do not use a modal, confetti, sound, glow, or repeating animation.

@@ -2,7 +2,6 @@ using rattlepop.Util;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -76,7 +75,6 @@ namespace rattlepop.Cursors
             var items = new List<PrewarmItem>();
             var collectionPath = CursorCollectionManager.GetCollectionPath(collectionName);
             var assignments = CursorCollectionManager.LoadAssignments(collectionName);
-            var assignedPreviewFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var role in CursorCollectionManager.Roles)
             {
@@ -95,23 +93,7 @@ namespace rattlepop.Cursors
                     continue;
                 }
 
-                assignedPreviewFiles.Add(Path.GetFullPath(assignedPath));
                 items.Add(new PrewarmItem(role.DisplayName + " preview", () => CursorVisualCache.GetPreview(collectionName, roleKey, assignedPath)));
-            }
-
-            if (Directory.Exists(collectionPath))
-            {
-                foreach (var file in Directory.GetFiles(collectionPath, "*.png", SearchOption.TopDirectoryOnly)
-                             .OrderBy(Path.GetFileName))
-                {
-                    var fullPath = Path.GetFullPath(file);
-                    if (assignedPreviewFiles.Contains(fullPath))
-                    {
-                        continue;
-                    }
-
-                    items.Add(new PrewarmItem(Path.GetFileName(file), () => CursorVisualCache.GetPreview(file)));
-                }
             }
 
             return items;

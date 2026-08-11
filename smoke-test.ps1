@@ -67,6 +67,41 @@ foreach ($collectionName in $expectedCollections) {
     }
 }
 
+$collectionManagerSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\Cursors\CursorCollectionManager.cs") -Raw
+if ($collectionManagerSource -match 'ResetBundledRoleSettings|BundledHotspotsV1Applied') {
+    throw "Bundled cursor setup still contains the destructive hotspot reset migration."
+}
+if ($collectionManagerSource -notmatch 'File\.Exists\(bundledRoleSettingsPath\)\s*&&\s*!File\.Exists\(targetRoleSettingsPath\)') {
+    throw "Bundled cursor setup does not preserve existing role adjustments."
+}
+
+$settingsWindowXaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\SettingsWindow.xaml") -Raw
+$settingsWindowSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\SettingsWindow.xaml.cs") -Raw
+foreach ($accessibleName in @(
+    'Cursor size', 'Grow and shrink speed', 'Visible duration',
+    'Shake window', 'Shake speed', 'Direction changes',
+    'Keyboard trigger mode', 'Keyboard trigger method', 'Keyboard shortcut')) {
+    if (-not $settingsWindowXaml.Contains("AutomationProperties.Name=`"$accessibleName`"")) {
+        throw "Settings accessibility name is missing: $accessibleName"
+    }
+}
+if ($settingsWindowXaml -notmatch 'MinWidth="800"' -or
+    $settingsWindowXaml -notmatch 'MinHeight="480"' -or
+    $settingsWindowXaml -notmatch 'HorizontalScrollBarVisibility="Auto"' -or
+    $settingsWindowSource -notmatch 'SystemParameters\.WorkArea' -or
+    $settingsWindowSource -notmatch 'MaxWidth = availableWidth' -or
+    $settingsWindowSource -notmatch 'MaxHeight = availableHeight') {
+    throw "Settings window does not constrain itself to the Windows work area."
+}
+
+$licensePanelXaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\LicensePanel.xaml") -Raw
+$roleAdjustXaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\CursorRoleAdjustWindow.xaml") -Raw
+if (-not $licensePanelXaml.Contains('AutomationProperties.Name="License key"') -or
+    -not $roleAdjustXaml.Contains('AutomationProperties.Name="Horizontal cursor offset"') -or
+    -not $roleAdjustXaml.Contains('AutomationProperties.Name="Vertical cursor offset"')) {
+    throw "License or cursor-position inputs are missing accessibility names."
+}
+
 $installerScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot "installer\rattlepop.nsi") -Raw
 if ($installerScript -notmatch 'RMDir /r "\$INSTDIR\\Resources\\CursorCollections"') {
     throw "Installer does not remove stale bundled collections before an upgrade."

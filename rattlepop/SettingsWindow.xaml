@@ -9,11 +9,12 @@
         Icon="{x:Static local:AppIcon.ImageSource}"
         Width="1040"
         Height="820"
-        MinWidth="960"
-        MinHeight="650"
+        MinWidth="800"
+        MinHeight="480"
         ResizeMode="CanResizeWithGrip"
         WindowStartupLocation="CenterScreen"
         Loaded="Window_Loaded"
+        Closing="Window_Closing"
         Closed="Window_Closed">
     <!--
     THESIS: A tray utility should read like a compact signal panel, not a stacked settings form.
@@ -111,7 +112,7 @@
         </Border>
 
         <Grid Grid.Column="1" Grid.Row="1">
-            <ScrollViewer x:Name="MainScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="MainScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
                 <Grid Margin="24,22,24,26">
                     <Grid x:Name="OverviewPage">
                         <StackPanel>
@@ -172,7 +173,7 @@
                                                 <TextBlock Text="Cursor collection" Style="{StaticResource SectionHeadingStyle}" />
                                                 <Button Content="Manage collections..." HorizontalAlignment="Right" Style="{StaticResource LinkButtonStyle}" Click="ManageCollectionsButton_OnClick" />
                                             </Grid>
-                                            <ComboBox x:Name="CursorSourceComboBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12" SelectionChanged="CursorSourceComboBox_OnSelectionChanged">
+                                            <ComboBox x:Name="CursorSourceComboBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12" AutomationProperties.Name="Cursor source" SelectionChanged="CursorSourceComboBox_OnSelectionChanged">
                                                 <ComboBoxItem Content="Cursor collection" Tag="Collection" />
                                                 <ComboBoxItem Content="Active Windows cursor" Tag="System" />
                                             </ComboBox>
@@ -207,15 +208,15 @@
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="150" /><ColumnDefinition Width="*" /><ColumnDefinition Width="60" /></Grid.ColumnDefinitions>
                                                 <Grid.RowDefinitions><RowDefinition Height="70" /><RowDefinition Height="70" /><RowDefinition Height="70" /><RowDefinition Height="60" /></Grid.RowDefinitions>
                                                 <TextBlock Grid.Row="0" Text="Cursor size" VerticalAlignment="Center" />
-                                                <Slider x:Name="SizeSlider" Grid.Row="0" Grid.Column="1" Minimum="2" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" ValueChanged="SizeSlider_OnValueChanged" />
+                                                <Slider x:Name="SizeSlider" Grid.Row="0" Grid.Column="1" Minimum="2" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Cursor size" ValueChanged="SizeSlider_OnValueChanged" />
                                                 <TextBlock x:Name="SizeValueLabel" Grid.Row="0" Grid.Column="2" Text="{Binding ElementName=SizeSlider, Path=Value, StringFormat={}{0:0}}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                                 <Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
                                                 <TextBlock Grid.Row="1" Text="Grow/shrink speed" VerticalAlignment="Center" />
-                                                <Slider x:Name="AnimationLengthSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1000" TickFrequency="50" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" ValueChanged="AnimationLengthSlider_OnValueChanged" />
+                                                <Slider x:Name="AnimationLengthSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1000" TickFrequency="50" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Grow and shrink speed" ValueChanged="AnimationLengthSlider_OnValueChanged" />
                                                 <TextBlock x:Name="AnimationLengthValueLabel" Grid.Row="1" Grid.Column="2" Text="{Binding ElementName=AnimationLengthSlider, Path=Value, StringFormat={}{0:0} ms}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                                 <Border Grid.Row="2" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
                                                 <TextBlock Grid.Row="2" Text="Visible duration" VerticalAlignment="Center" />
-                                                <Slider x:Name="VisibleDurationSlider" Grid.Row="2" Grid.Column="1" Minimum="100" Maximum="3000" TickFrequency="100" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" ValueChanged="VisibleDurationSlider_OnValueChanged" />
+                                                <Slider x:Name="VisibleDurationSlider" Grid.Row="2" Grid.Column="1" Minimum="100" Maximum="3000" TickFrequency="100" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Visible duration" ValueChanged="VisibleDurationSlider_OnValueChanged" />
                                                 <TextBlock x:Name="VisibleDurationValueLabel" Grid.Row="2" Grid.Column="2" Text="{Binding ElementName=VisibleDurationSlider, Path=Value, StringFormat={}{0:0} ms}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                                 <Border Grid.Row="3" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
                                                 <CheckBox x:Name="HideBuiltInCursorCheckBox" Grid.Row="3" Grid.ColumnSpan="3" Content="Hide built-in cursor while rattlepop cursor is visible" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" Checked="HideBuiltInCursorCheckBox_OnChanged" Unchecked="HideBuiltInCursorCheckBox_OnChanged" />
@@ -258,11 +259,11 @@
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock x:Name="CollectionLabel" Text="Collection" Style="{StaticResource FieldLabelStyle}" />
-                                    <ComboBox x:Name="CollectionComboBox" SelectionChanged="CollectionComboBox_OnSelectionChanged" />
+                                    <ComboBox x:Name="CollectionComboBox" AutomationProperties.Name="Cursor collection" SelectionChanged="CollectionComboBox_OnSelectionChanged" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Margin="12,0,0,0">
                                     <TextBlock Text="Removable collection" Style="{StaticResource FieldLabelStyle}" />
-                                    <ComboBox x:Name="RemoveCollectionComboBox" SelectionChanged="RemoveCollectionComboBox_OnSelectionChanged" />
+                                    <ComboBox x:Name="RemoveCollectionComboBox" AutomationProperties.Name="Removable cursor collection" SelectionChanged="RemoveCollectionComboBox_OnSelectionChanged" />
                                 </StackPanel>
                                 <StackPanel x:Name="CursorRenderPanel" Grid.Column="2" Margin="18,18,0,0" VerticalAlignment="Top">
                                     <ProgressBar x:Name="CursorRenderProgressBar" Height="4" Visibility="Collapsed" />
@@ -272,7 +273,7 @@
                             </Grid>
                             <Grid Grid.Row="3">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="7*" /><ColumnDefinition Width="3*" /></Grid.ColumnDefinitions>
-                                <ListBox x:Name="CursorRoleListBox" Grid.Column="0" Style="{StaticResource ContactSheetListStyle}" ItemContainerStyle="{StaticResource ContactSheetItemStyle}" SelectionChanged="CursorRoleListBox_OnSelectionChanged" MouseLeave="CursorRoleListBox_OnMouseLeave">
+                                <ListBox x:Name="CursorRoleListBox" Grid.Column="0" Style="{StaticResource ContactSheetListStyle}" ItemContainerStyle="{StaticResource ContactSheetItemStyle}" AutomationProperties.Name="Cursor roles" SelectionChanged="CursorRoleListBox_OnSelectionChanged" MouseLeave="CursorRoleListBox_OnMouseLeave">
                                     <ListBox.ItemsPanel>
                                         <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
                                     </ListBox.ItemsPanel>
@@ -329,15 +330,15 @@
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="160" /><ColumnDefinition Width="*" /><ColumnDefinition Width="70" /></Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions><RowDefinition Height="62" /><RowDefinition Height="62" /><RowDefinition Height="62" /></Grid.RowDefinitions>
                                         <TextBlock Grid.Row="0" Text="Shake window" VerticalAlignment="Center" />
-                                        <Slider x:Name="ShakeTrackingIntervalSlider" Grid.Row="0" Grid.Column="1" Minimum="100" Maximum="2000" TickFrequency="50" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" ValueChanged="ShakeTrackingIntervalSlider_OnValueChanged" />
+                                        <Slider x:Name="ShakeTrackingIntervalSlider" Grid.Row="0" Grid.Column="1" Minimum="100" Maximum="2000" TickFrequency="50" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Shake window" ValueChanged="ShakeTrackingIntervalSlider_OnValueChanged" />
                                         <TextBlock x:Name="ShakeTrackingIntervalValueLabel" Grid.Row="0" Grid.Column="2" Text="{Binding ElementName=ShakeTrackingIntervalSlider, Path=Value, StringFormat={}{0:0} ms}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         <Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
                                         <TextBlock Grid.Row="1" Text="Shake speed" VerticalAlignment="Center" />
-                                        <Slider x:Name="ShakeMinimumSpeedSlider" Grid.Row="1" Grid.Column="1" Minimum="0.2" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" ValueChanged="ShakeMinimumSpeedSlider_OnValueChanged" />
+                                        <Slider x:Name="ShakeMinimumSpeedSlider" Grid.Row="1" Grid.Column="1" Minimum="0.2" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Shake speed" ValueChanged="ShakeMinimumSpeedSlider_OnValueChanged" />
                                         <TextBlock x:Name="ShakeMinimumSpeedValueLabel" Grid.Row="1" Grid.Column="2" Text="{Binding ElementName=ShakeMinimumSpeedSlider, Path=Value, StringFormat={}{0:0.0} px/ms}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                         <Border Grid.Row="2" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
                                         <TextBlock Grid.Row="2" Text="Direction changes" VerticalAlignment="Center" />
-                                        <Slider x:Name="ShakeMinimumTurnsSlider" Grid.Row="2" Grid.Column="1" Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" ValueChanged="ShakeMinimumTurnsSlider_OnValueChanged" />
+                                        <Slider x:Name="ShakeMinimumTurnsSlider" Grid.Row="2" Grid.Column="1" Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Direction changes" ValueChanged="ShakeMinimumTurnsSlider_OnValueChanged" />
                                         <TextBlock x:Name="ShakeMinimumTurnsValueLabel" Grid.Row="2" Grid.Column="2" Text="{Binding ElementName=ShakeMinimumTurnsSlider, Path=Value, StringFormat={}{0:0} turns}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                     </Grid>
                                 </StackPanel>
@@ -349,12 +350,12 @@
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="160" /><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions><RowDefinition Height="46" /><RowDefinition Height="46" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                         <TextBlock Grid.Row="0" Text="Mode" VerticalAlignment="Center" />
-                                        <ComboBox x:Name="HotkeyActivationModeComboBox" Grid.Row="0" Grid.Column="1" SelectionChanged="HotkeyActivationModeComboBox_OnSelectionChanged" />
+                                        <ComboBox x:Name="HotkeyActivationModeComboBox" Grid.Row="0" Grid.Column="1" AutomationProperties.Name="Keyboard trigger mode" SelectionChanged="HotkeyActivationModeComboBox_OnSelectionChanged" />
                                         <TextBlock Grid.Row="1" Text="Method" VerticalAlignment="Center" />
-                                        <ComboBox x:Name="HotkeyActivationMethodComboBox" Grid.Row="1" Grid.Column="1" SelectionChanged="HotkeyActivationMethodComboBox_OnSelectionChanged" />
+                                        <ComboBox x:Name="HotkeyActivationMethodComboBox" Grid.Row="1" Grid.Column="1" AutomationProperties.Name="Keyboard trigger method" SelectionChanged="HotkeyActivationMethodComboBox_OnSelectionChanged" />
                                         <Label x:Name="HotkeyInputLabel" Grid.Row="2" Content="Shortcut" Padding="0" Margin="0,12,0,0" />
                                         <StackPanel x:Name="HotkeyRecorderPanel" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,8,0,0">
-                                            <TextBox x:Name="HotkeyDisplayTextBox" Width="220" IsReadOnly="True" VerticalContentAlignment="Center" Margin="0,0,8,0" PreviewKeyDown="HotkeyDisplayTextBox_OnPreviewKeyDown" PreviewKeyUp="HotkeyDisplayTextBox_OnPreviewKeyUp" LostKeyboardFocus="HotkeyDisplayTextBox_OnLostKeyboardFocus" />
+                                            <TextBox x:Name="HotkeyDisplayTextBox" Width="220" IsReadOnly="True" VerticalContentAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Keyboard shortcut" PreviewKeyDown="HotkeyDisplayTextBox_OnPreviewKeyDown" PreviewKeyUp="HotkeyDisplayTextBox_OnPreviewKeyUp" LostKeyboardFocus="HotkeyDisplayTextBox_OnLostKeyboardFocus" />
                                             <Button x:Name="HotkeyRecordButton" Content="Record" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Click="HotkeyRecordButton_OnClick" />
                                             <Button x:Name="HotkeyResetButton" Content="Reset" Style="{StaticResource ToolbarButtonStyle}" Click="HotkeyResetButton_OnClick" />
                                         </StackPanel>

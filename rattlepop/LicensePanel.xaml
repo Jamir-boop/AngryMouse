@@ -3,47 +3,144 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Loaded="LicensePanel_OnLoaded"
              Unloaded="LicensePanel_OnUnloaded">
-    <StackPanel>
-        <TextBlock Text="License status" Style="{StaticResource SectionHeadingStyle}" />
-        <Grid Margin="0,16,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="150" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+    <UserControl.Resources>
+        <Storyboard x:Key="ActivationCelebrationStoryboard">
+            <DoubleAnimation Storyboard.TargetName="ActivationReticleFrame"
+                             Storyboard.TargetProperty="Opacity"
+                             From="0.2" To="1" Duration="0:0:0.34">
+                <DoubleAnimation.EasingFunction><QuarticEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="ActivationReticleScale"
+                             Storyboard.TargetProperty="ScaleX"
+                             From="0.94" To="1" Duration="0:0:0.34">
+                <DoubleAnimation.EasingFunction><QuarticEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="ActivationReticleScale"
+                             Storyboard.TargetProperty="ScaleY"
+                             From="0.94" To="1" Duration="0:0:0.34">
+                <DoubleAnimation.EasingFunction><QuarticEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+    </UserControl.Resources>
 
-            <TextBlock Grid.Row="0" Text="Status" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" Margin="0,4,0,0" />
-            <StackPanel Grid.Row="0" Grid.Column="1">
-                <TextBlock x:Name="LicenseStatusTextBlock" FontWeight="SemiBold" FontSize="16" />
-                <TextBlock x:Name="LicenseDetailsTextBlock" Style="{StaticResource PageDescriptionStyle}" Margin="0,4,0,0" />
-            </StackPanel>
+    <Grid>
+        <StackPanel x:Name="LicenseManagementPanel">
+            <TextBlock Text="License status" Style="{StaticResource SectionHeadingStyle}" />
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" Margin="0,18,0,18" />
-
-            <TextBlock Grid.Row="2" Text="License key" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" Margin="0,8,0,0" />
-            <StackPanel Grid.Row="2" Grid.Column="1">
-                <TextBox x:Name="LicenseKeyTextBox" MaxLength="256" MinHeight="36" VerticalContentAlignment="Center" />
-                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                    <Button x:Name="ActivateLicenseButton" Content="Activate" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="ActivateLicenseButton_OnClick" />
-                    <Button x:Name="DeactivateLicenseButton" Content="Deactivate" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,8,0" Click="DeactivateLicenseButton_OnClick" />
-                    <Button x:Name="RefreshLicenseButton" Content="Refresh" Style="{StaticResource ToolbarButtonStyle}" Click="RefreshLicenseButton_OnClick" />
+                <TextBlock Grid.Row="0" Text="Status" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" Margin="0,4,0,0" />
+                <StackPanel Grid.Row="0" Grid.Column="1">
+                    <TextBlock x:Name="LicenseStatusTextBlock" FontWeight="SemiBold" FontSize="16" />
+                    <TextBlock x:Name="LicenseDetailsTextBlock" Style="{StaticResource PageDescriptionStyle}" Margin="0,4,0,0" />
                 </StackPanel>
+
+                <Border Grid.Row="1" Grid.ColumnSpan="2" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" Margin="0,18,0,18" />
+
+                <TextBlock Grid.Row="2" Text="License key" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" Margin="0,8,0,0" />
+                <StackPanel Grid.Row="2" Grid.Column="1">
+                    <TextBox x:Name="LicenseKeyTextBox" MaxLength="256" MinHeight="36" VerticalContentAlignment="Center" AutomationProperties.Name="License key" />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button x:Name="ActivateLicenseButton" Content="Activate" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" Click="ActivateLicenseButton_OnClick" />
+                        <Button x:Name="DeactivateLicenseButton" Content="Deactivate" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,8,0" Click="DeactivateLicenseButton_OnClick" />
+                        <Button x:Name="RefreshLicenseButton" Content="Refresh" Style="{StaticResource ToolbarButtonStyle}" Click="RefreshLicenseButton_OnClick" />
+                    </StackPanel>
+                </StackPanel>
+            </Grid>
+
+            <TextBlock x:Name="LicenseMessageTextBlock" Style="{StaticResource PageDescriptionStyle}" Margin="150,16,0,0" />
+            <TextBlock x:Name="LicenseProviderNoticeTextBlock" Text="Online activation is not configured in this build." TextWrapping="Wrap" Foreground="{DynamicResource Theme.AccentRedBrush}" Margin="150,10,0,0" />
+
+            <Border BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" Margin="0,22,0,14" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Buy rattlepop" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Click="BuyLicenseButton_OnClick" />
+                <Button Content="Privacy" Style="{StaticResource LinkButtonStyle}" Margin="0,0,4,0" Click="PrivacyButton_OnClick" />
+                <Button Content="Support" Style="{StaticResource LinkButtonStyle}" Margin="0,0,4,0" Click="SupportButton_OnClick" />
+                <Button Content="EULA" Style="{StaticResource LinkButtonStyle}" Click="EulaButton_OnClick" />
             </StackPanel>
-        </Grid>
-
-        <TextBlock x:Name="LicenseMessageTextBlock" Style="{StaticResource PageDescriptionStyle}" Margin="150,16,0,0" />
-        <TextBlock x:Name="LicenseProviderNoticeTextBlock" Text="Online activation is not configured in this build." TextWrapping="Wrap" Foreground="{DynamicResource Theme.AccentRedBrush}" Margin="150,10,0,0" />
-
-        <Border BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" Margin="0,22,0,14" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Content="Buy rattlepop" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Click="BuyLicenseButton_OnClick" />
-            <Button Content="Privacy" Style="{StaticResource LinkButtonStyle}" Margin="0,0,4,0" Click="PrivacyButton_OnClick" />
-            <Button Content="Support" Style="{StaticResource LinkButtonStyle}" Margin="0,0,4,0" Click="SupportButton_OnClick" />
-            <Button Content="EULA" Style="{StaticResource LinkButtonStyle}" Click="EulaButton_OnClick" />
         </StackPanel>
-    </StackPanel>
+
+        <Grid x:Name="LicenseThankYouPanel" MinHeight="400" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="42*" />
+                <ColumnDefinition Width="58*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{DynamicResource Theme.SurfaceAltBrush}" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,0,1,0">
+                <Grid x:Name="ActivationReticleFrame" Width="244" Height="244" RenderTransformOrigin="0.5,0.5">
+                    <Grid.RenderTransform>
+                        <ScaleTransform x:Name="ActivationReticleScale" ScaleX="1" ScaleY="1" />
+                    </Grid.RenderTransform>
+                    <Rectangle Width="1" Fill="{DynamicResource Theme.BorderBrush}" HorizontalAlignment="Center" Margin="0,-28" />
+                    <Rectangle Height="1" Fill="{DynamicResource Theme.BorderBrush}" VerticalAlignment="Center" Margin="-28,0" />
+                    <Border Width="34" Height="34" HorizontalAlignment="Left" VerticalAlignment="Top" BorderBrush="{DynamicResource Theme.WarningBrush}" BorderThickness="3,3,0,0" />
+                    <Border Width="34" Height="34" HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="{DynamicResource Theme.WarningBrush}" BorderThickness="0,3,3,0" />
+                    <Border Width="34" Height="34" HorizontalAlignment="Left" VerticalAlignment="Bottom" BorderBrush="{DynamicResource Theme.WarningBrush}" BorderThickness="3,0,0,3" />
+                    <Border Width="34" Height="34" HorizontalAlignment="Right" VerticalAlignment="Bottom" BorderBrush="{DynamicResource Theme.WarningBrush}" BorderThickness="0,0,3,3" />
+                    <Image Width="134" Height="184"
+                           Source="/Resources/CursorCollections/Adwaita Yellow/Rendered/arrow.png"
+                           Stretch="Uniform"
+                           RenderOptions.BitmapScalingMode="HighQuality"
+                           AutomationProperties.Name="Adwaita Yellow cursor" />
+                </Grid>
+            </Border>
+
+            <Grid Grid.Column="1" Margin="36,34,30,30">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontFamily="{StaticResource Design.DisplayFont}"
+                               FontSize="38"
+                               FontWeight="ExtraBold"
+                               LineHeight="38"
+                               TextWrapping="Wrap"
+                               AutomationProperties.Name="You are part of rattlepop">
+                        <Run Text="YOU’RE PART OF" /><LineBreak /><Run Text="RATTLEPOP." />
+                    </TextBlock>
+                    <TextBlock Text="Thank you for supporting rattlepop. Your license is active on this device."
+                               FontSize="15"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource Theme.SecondaryForegroundBrush}"
+                               Margin="0,15,0,0" />
+                </StackPanel>
+
+                <Grid Grid.Row="1" Margin="0,26,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="120" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="1" />
+                        <RowDefinition Height="50" />
+                        <RowDefinition Height="1" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
+                    <TextBlock Grid.Row="1" Text="License" VerticalAlignment="Center" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
+                    <TextBlock x:Name="ActivationPlanTextBlock" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="9" Height="9" Fill="{DynamicResource Theme.SuccessBrush}" Margin="0,0,7,0" />
+                        <TextBlock Text="Active" Foreground="{DynamicResource Theme.SuccessBrush}" FontWeight="SemiBold" />
+                    </StackPanel>
+                    <Border Grid.Row="2" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
+                </Grid>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,24,0,0">
+                    <Button x:Name="ContinueActivationButton" Content="Continue" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,9,0" Click="ContinueActivationButton_OnClick" />
+                    <Button x:Name="ActivationRefreshLicenseButton" Content="Refresh license" Style="{StaticResource ToolbarButtonStyle}" Click="RefreshLicenseButton_OnClick" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
 </UserControl>

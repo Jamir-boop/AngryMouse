@@ -77,12 +77,6 @@ namespace rattlepop.Cursors
             var settings = Properties.Settings.Default;
             var changed = false;
 
-            if (!settings.BundledHotspotsV1Applied && ResetBundledRoleSettings())
-            {
-                settings.BundledHotspotsV1Applied = true;
-                changed = true;
-            }
-
             if (string.IsNullOrWhiteSpace(settings.CursorCollectionName) ||
                 !IsCollectionUsable(settings.CursorCollectionName))
             {
@@ -209,47 +203,6 @@ namespace rattlepop.Cursors
             }
         }
 
-        private static bool ResetBundledRoleSettings()
-        {
-            if (!ResetBundledRoleSettings(GetBundledCollectionsRoot(), GetUserCollectionsRoot()))
-            {
-                return false;
-            }
-
-            NotifyCollectionChanged();
-            DebugLog.Write("Bundled cursor hotspots reset to calibrated defaults.");
-            return true;
-        }
-
-        private static bool ResetBundledRoleSettings(string bundledRoot, string userRoot)
-        {
-            if (!Directory.Exists(bundledRoot))
-            {
-                return false;
-            }
-
-            var bundledCollections = Directory.GetDirectories(bundledRoot)
-                .Where(path => File.Exists(Path.Combine(path, RoleSettingsFileName)))
-                .ToArray();
-            if (bundledCollections.Length == 0)
-            {
-                return false;
-            }
-
-            Directory.CreateDirectory(userRoot);
-            foreach (var bundledCollectionPath in bundledCollections)
-            {
-                var targetPath = Path.Combine(userRoot, Path.GetFileName(bundledCollectionPath));
-                Directory.CreateDirectory(targetPath);
-                File.Copy(
-                    Path.Combine(bundledCollectionPath, RoleSettingsFileName),
-                    Path.Combine(targetPath, RoleSettingsFileName),
-                    true);
-            }
-
-            return true;
-        }
-
         private static bool BundledCollectionDiffers(string targetPath, IEnumerable<string> sourceFiles)
         {
             var sources = sourceFiles.ToArray();
@@ -336,41 +289,6 @@ namespace rattlepop.Cursors
                     throw new InvalidOperationException("Cursor refresh self-check failed to preserve user files.");
                 }
 
-                var bundledRoot = Path.Combine(root, "bundled");
-                var userRoot = Path.Combine(root, "user");
-                var bundledStandard = Path.Combine(bundledRoot, "Standard");
-                var userStandard = Path.Combine(userRoot, "Standard");
-                var userCustom = Path.Combine(userRoot, "Custom");
-                Directory.CreateDirectory(bundledStandard);
-                Directory.CreateDirectory(userStandard);
-                Directory.CreateDirectory(userCustom);
-                File.WriteAllText(Path.Combine(bundledStandard, RoleSettingsFileName), "factory");
-                File.WriteAllText(Path.Combine(userStandard, RoleSettingsFileName), "old");
-                File.WriteAllText(Path.Combine(userCustom, RoleSettingsFileName), "custom");
-
-                var migrationApplied = false;
-                if (!migrationApplied && ResetBundledRoleSettings(bundledRoot, userRoot))
-                {
-                    migrationApplied = true;
-                }
-
-                if (File.ReadAllText(Path.Combine(userStandard, RoleSettingsFileName)) != "factory")
-                {
-                    throw new InvalidOperationException("Cursor hotspot migration self-check did not apply factory settings.");
-                }
-
-                File.WriteAllText(Path.Combine(userStandard, RoleSettingsFileName), "later edit");
-                if (!migrationApplied)
-                {
-                    ResetBundledRoleSettings(bundledRoot, userRoot);
-                }
-
-                if (!migrationApplied ||
-                    File.ReadAllText(Path.Combine(userStandard, RoleSettingsFileName)) != "later edit" ||
-                    File.ReadAllText(Path.Combine(userCustom, RoleSettingsFileName)) != "custom")
-                {
-                    throw new InvalidOperationException("Cursor hotspot migration self-check failed.");
-                }
             }
             finally
             {

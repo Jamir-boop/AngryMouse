@@ -36,7 +36,7 @@ namespace rattlepop.Cursors
                 return LoadSystemCursor();
             }
 
-            return LoadCollectionRole(roleKey);
+            return CursorVisualCache.GetRuntimeVisual(roleKey);
         }
 
         public static CursorVisualInfo LoadSystemCursor()
@@ -107,11 +107,6 @@ namespace rattlepop.Cursors
             {
                 _cursorRolesByHandle = CreateCursorRolesByHandle();
             }
-        }
-
-        public static CursorVisualInfo LoadCollectionRole(string roleKey)
-        {
-            return CursorVisualCache.GetRuntimeVisual(roleKey);
         }
 
         public static BitmapSource LoadPngPreview(string path)

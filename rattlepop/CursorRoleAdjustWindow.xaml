@@ -80,13 +80,13 @@
                     <TextBlock Text="X offset" Margin="0,20,0,6" />
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="32" /></Grid.ColumnDefinitions>
-                        <TextBox x:Name="HotspotOffsetXTextBox" MinHeight="40" FontSize="17" VerticalContentAlignment="Center" Padding="10,0" TextChanged="HotspotOffset_OnChanged" />
+                        <TextBox x:Name="HotspotOffsetXTextBox" MinHeight="40" FontSize="17" VerticalContentAlignment="Center" Padding="10,0" AutomationProperties.Name="Horizontal cursor offset" TextChanged="HotspotOffset_OnChanged" />
                         <TextBlock Grid.Column="1" Text="px" VerticalAlignment="Center" HorizontalAlignment="Right" />
                     </Grid>
                     <TextBlock Text="Y offset" Margin="0,22,0,6" />
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="32" /></Grid.ColumnDefinitions>
-                        <TextBox x:Name="HotspotOffsetYTextBox" MinHeight="40" FontSize="17" VerticalContentAlignment="Center" Padding="10,0" TextChanged="HotspotOffset_OnChanged" />
+                        <TextBox x:Name="HotspotOffsetYTextBox" MinHeight="40" FontSize="17" VerticalContentAlignment="Center" Padding="10,0" AutomationProperties.Name="Vertical cursor offset" TextChanged="HotspotOffset_OnChanged" />
                         <TextBlock Grid.Column="1" Text="px" VerticalAlignment="Center" HorizontalAlignment="Right" />
                     </Grid>
                     <Button Content="Reset" HorizontalAlignment="Left" Style="{StaticResource ToolbarButtonStyle}" Margin="0,24,0,0" Click="ResetButton_OnClick" />

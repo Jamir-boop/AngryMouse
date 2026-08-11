@@ -60,7 +60,7 @@ namespace rattlepop.Licensing
 
     internal static class LicenseService
     {
-        // Phase 0 replaces these with production IDs before 3.2.0 is published.
+        // Replace these with verified production IDs before public release.
         private const long ExpectedStoreId = 0;
         private const long ExpectedProductId = 0;
         private const long MonthlyVariantId = 0;

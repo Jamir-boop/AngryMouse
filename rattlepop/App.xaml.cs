@@ -186,6 +186,7 @@ namespace rattlepop
             UpdateCheck.RunDebugSelfCheck();
             CursorCollectionManager.RunDebugSelfCheck();
             OverlayWindow.RunDebugSelfCheck();
+            DebugLog.RunDebugSelfCheck();
             LicenseService.RunDebugSelfCheck();
             LicenseState.RunDebugSelfCheck();
             LicenseState.Initialize();
@@ -1222,7 +1223,10 @@ namespace rattlepop
                     ApplyCurrentCursorVisual(force: true);
                 }
 
-                StartActiveCollectionPrewarm();
+                if (e.PropertyName != "CursorSize" && _settingsWindow == null)
+                {
+                    StartActiveCollectionPrewarm();
+                }
                 UpdateSystemCursorVisibility();
             }
 
@@ -1255,7 +1259,10 @@ namespace rattlepop
                 ApplyCurrentCursorVisual(force: true);
             }
 
-            StartActiveCollectionPrewarm();
+            if (_settingsWindow == null)
+            {
+                StartActiveCollectionPrewarm();
+            }
             UpdateSystemCursorVisibility();
         }
 
@@ -1367,7 +1374,7 @@ namespace rattlepop
                 _lastCursorIdentity = previewIdentity;
                 var previewCursorVisual = string.Equals(mode, CursorCollectionManager.SystemMode, StringComparison.OrdinalIgnoreCase)
                     ? CursorVisualLoader.LoadSystemCursorRole(previewRole.WindowsCursorId)
-                    : CursorVisualLoader.LoadCollectionRole(previewRoleKey);
+                    : CursorVisualCache.GetRuntimeVisual(previewRoleKey);
                 _overlayWindows.ForEach(window => window.SetCursorVisual(previewCursorVisual));
                 return;
             }

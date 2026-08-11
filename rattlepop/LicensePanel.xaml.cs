@@ -3,6 +3,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Media.Animation;
 
 namespace rattlepop
 {
@@ -10,6 +11,11 @@ namespace rattlepop
     {
         private bool _licenseOperationActive;
         private bool _subscribed;
+        private bool _activationCelebrationVisible;
+
+        internal event EventHandler ActivationCelebrationChanged;
+
+        internal bool IsActivationCelebrationVisible => _activationCelebrationVisible;
 
         public LicensePanel()
         {
@@ -56,10 +62,11 @@ namespace rattlepop
             UpdateLicenseUi();
             try
             {
-                await LicenseState.ActivateAsync(LicenseKeyTextBox.Text);
-                if (LicenseState.IsLicensed)
+                var result = await LicenseState.ActivateAsync(LicenseKeyTextBox.Text);
+                if (result != null && result.IsSuccess && LicenseState.IsLicensed)
                 {
                     LicenseKeyTextBox.Clear();
+                    ShowActivationCelebration();
                 }
             }
             finally
@@ -123,8 +130,14 @@ namespace rattlepop
 
         private void UpdateLicenseUi()
         {
+            if (_activationCelebrationVisible && !LicenseState.IsLicensed)
+            {
+                SetActivationCelebrationVisible(false);
+            }
+
             LicenseStatusTextBlock.Text = LicenseState.StatusText;
             LicenseDetailsTextBlock.Text = LicenseState.EntitlementDetailsText;
+            ActivationPlanTextBlock.Text = LicenseState.StatusText;
             LicenseMessageTextBlock.Text = LicenseState.Message;
             LicenseProviderNoticeTextBlock.Visibility = LicenseState.ProviderConfigured
                 ? Visibility.Collapsed
@@ -142,6 +155,34 @@ namespace rattlepop
             RefreshLicenseButton.IsEnabled = !_licenseOperationActive &&
                                              LicenseState.ProviderConfigured &&
                                              LicenseState.HasActivatedLicense;
+            ActivationRefreshLicenseButton.IsEnabled = RefreshLicenseButton.IsEnabled;
+        }
+
+        private void ShowActivationCelebration()
+        {
+            ActivationPlanTextBlock.Text = LicenseState.StatusText;
+            SetActivationCelebrationVisible(true);
+            ((Storyboard)Resources["ActivationCelebrationStoryboard"]).Begin(this, true);
+            ContinueActivationButton.Focus();
+        }
+
+        private void ContinueActivationButton_OnClick(object sender, RoutedEventArgs e)
+        {
+            SetActivationCelebrationVisible(false);
+            UpdateLicenseUi();
+        }
+
+        private void SetActivationCelebrationVisible(bool visible)
+        {
+            if (_activationCelebrationVisible == visible)
+            {
+                return;
+            }
+
+            _activationCelebrationVisible = visible;
+            LicenseManagementPanel.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
+            LicenseThankYouPanel.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            ActivationCelebrationChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private void BuyLicenseButton_OnClick(object sender, RoutedEventArgs e)

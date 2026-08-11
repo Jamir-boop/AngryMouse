@@ -69,20 +69,26 @@ namespace rattlepop.Animation
         {
             if (e.PropertyName.Equals("CursorAnimationLength"))
             {
-                DebugLog.Write(
-                    "Animation duration setting changed: configuredMs=" +
-                    Properties.Settings.Default.CursorAnimationLength +
-                    ", effectiveMs=" +
-                    CursorAnimationSettings.GetEffectiveLength());
+                if (DebugLog.IsEnabled)
+                {
+                    DebugLog.Write(
+                        "Animation duration setting changed: configuredMs=" +
+                        Properties.Settings.Default.CursorAnimationLength +
+                        ", effectiveMs=" +
+                        CursorAnimationSettings.GetEffectiveLength());
+                }
             }
 
             if (e.PropertyName.Equals("CursorSize"))
             {
-                DebugLog.Write(
-                    "Cursor size setting changed while animator active: shaking=" +
-                    (_shaking ? "On" : "Off") +
-                    ", targetScale=" +
-                    FormatDouble(GetTargetScale()));
+                if (DebugLog.IsEnabled)
+                {
+                    DebugLog.Write(
+                        "Cursor size setting changed while animator active: shaking=" +
+                        (_shaking ? "On" : "Off") +
+                        ", targetScale=" +
+                        FormatDouble(GetTargetScale()));
+                }
                 RefreshVisibleScale();
             }
         }
@@ -129,21 +135,24 @@ namespace rattlepop.Animation
             var fromX = _cursorScale.ScaleX;
             var fromY = _cursorScale.ScaleY;
             var durationMs = CursorAnimationSettings.GetEffectiveLength();
-            DebugLog.Write(
-                "MouseAnimator visible scale retargeted: fromX=" +
-                FormatDouble(fromX) +
-                ", fromY=" +
-                FormatDouble(fromY) +
-                ", target=" +
-                FormatDouble(targetScale) +
-                ", configuredMs=" +
-                Properties.Settings.Default.CursorAnimationLength +
-                ", effectiveMs=" +
-                durationMs +
-                ", cursorVisualHeight=" +
-                FormatDouble(CursorVisualHeight) +
-                ", pixelsPerDip=" +
-                FormatDouble(DpiInfo.PixelsPerDip));
+            if (DebugLog.IsEnabled)
+            {
+                DebugLog.Write(
+                    "MouseAnimator visible scale retargeted: fromX=" +
+                    FormatDouble(fromX) +
+                    ", fromY=" +
+                    FormatDouble(fromY) +
+                    ", target=" +
+                    FormatDouble(targetScale) +
+                    ", configuredMs=" +
+                    Properties.Settings.Default.CursorAnimationLength +
+                    ", effectiveMs=" +
+                    durationMs +
+                    ", cursorVisualHeight=" +
+                    FormatDouble(CursorVisualHeight) +
+                    ", pixelsPerDip=" +
+                    FormatDouble(DpiInfo.PixelsPerDip));
+            }
 
             _cursorScale.BeginAnimation(ScaleTransform.ScaleXProperty, CreateScaleAnimation(fromX, targetScale, durationMs));
             _cursorScale.BeginAnimation(ScaleTransform.ScaleYProperty, CreateScaleAnimation(fromY, targetScale, durationMs));

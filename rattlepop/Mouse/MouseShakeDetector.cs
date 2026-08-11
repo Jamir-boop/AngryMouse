@@ -521,11 +521,14 @@ namespace rattlepop.Mouse
             if (_hotkeyHeld != held)
             {
                 _hotkeyHeld = held;
-                QueueDebugLog(
-                    source + " hold changed: held=" +
-                    (_hotkeyHeld ? "On" : "Off") +
-                    ", " +
-                    GetActivationSummary(DateTime.Now));
+                if (DebugLog.IsEnabled)
+                {
+                    QueueDebugLog(
+                        source + " hold changed: held=" +
+                        (_hotkeyHeld ? "On" : "Off") +
+                        ", " +
+                        GetActivationSummary(DateTime.Now));
+                }
                 QueueEffectiveStateUpdate();
             }
         }
@@ -906,13 +909,16 @@ namespace rattlepop.Mouse
             ClearShakeVisibility();
             _hotkeyHeld = false;
             QueueEffectiveStateUpdate();
-            QueueDebugLog(
-                "Activation toggled: source=" +
-                source +
-                ", toggleActive=" +
-                (_toggleActive ? "On" : "Off") +
-                ", " +
-                GetActivationSummary(DateTime.Now));
+            if (DebugLog.IsEnabled)
+            {
+                QueueDebugLog(
+                    "Activation toggled: source=" +
+                    source +
+                    ", toggleActive=" +
+                    (_toggleActive ? "On" : "Off") +
+                    ", " +
+                    GetActivationSummary(DateTime.Now));
+            }
         }
 
         private void QueueEffectiveStateUpdate()
@@ -941,19 +947,12 @@ namespace rattlepop.Mouse
 
         private void QueueDebugLog(string message)
         {
-            var dispatcher = Application.Current?.Dispatcher;
-            if (_disposed || dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+            if (_disposed)
             {
                 return;
             }
 
-            dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
-            {
-                if (!_disposed)
-                {
-                    DebugLog.Write(message);
-                }
-            }));
+            DebugLog.Write(message);
         }
 
         private void ApplyEffectiveState(DateTime now)
@@ -1016,7 +1015,10 @@ namespace rattlepop.Mouse
             _hotkeyMatched = HotkeyActivationEnabled &&
                              !DoubleControlActivation &&
                              (ToggleMode ? AreHotkeyCoreKeysPressed() : IsHotkeyMatched());
-            DebugLog.Write("Activation settings applied: " + GetActivationSummary(now));
+            if (DebugLog.IsEnabled)
+            {
+                DebugLog.Write("Activation settings applied: " + GetActivationSummary(now));
+            }
             QueueEffectiveStateUpdate();
         }
 
@@ -1025,11 +1027,14 @@ namespace rattlepop.Mouse
             if (_shaking != shaking)
             {
                 _shaking = shaking;
-                DebugLog.Write(
-                    "MouseShakeDetector state changed: shaking=" +
-                    (_shaking ? "On" : "Off") +
-                    ", " +
-                    GetActivationSummary(DateTime.Now));
+                if (DebugLog.IsEnabled)
+                {
+                    DebugLog.Write(
+                        "MouseShakeDetector state changed: shaking=" +
+                        (_shaking ? "On" : "Off") +
+                        ", " +
+                        GetActivationSummary(DateTime.Now));
+                }
                 MouseShakeArgs args = new MouseShakeArgs(shaking, DateTime.Now);
                 MouseShake?.Invoke(this, args);
             }

@@ -301,18 +301,6 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("False")]
-        public bool BundledHotspotsV1Applied {
-            get {
-                return ((bool)(this["BundledHotspotsV1Applied"]));
-            }
-            set {
-                this["BundledHotspotsV1Applied"] = value;
-            }
-        }
-
-        [global::System.Configuration.UserScopedSettingAttribute()]
-        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool SettingsUpgradeRequired {
             get {
