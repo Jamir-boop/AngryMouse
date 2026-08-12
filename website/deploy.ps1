@@ -6,7 +6,7 @@ $site = Join-Path $PSScriptRoot "public-site"
 $required = @(
     "index.html", "download\index.html", "eula\index.html", "go\shake\index.html",
     "privacy\index.html", "refund\index.html", "support\index.html",
-    "thanks\index.html", "404.html", "site.css",
+    "thanks\index.html", "404.html", "site.css", "version.json",
     "meta-consent.js", "rattlepop.png", "og.png", "media\rattlepop-find-demo.mp4", "media\rattlepop-find-demo-poster.webp",
     "media\rattlepop-laser-settings.webp",
     "cursor-standard.png", "cursor-black.png", "cursor-adwaita.png",
@@ -20,9 +20,16 @@ foreach ($file in $required) {
     }
 }
 
-$allFiles = Get-ChildItem -LiteralPath $site -Recurse -File
-if ($allFiles | Where-Object { $_.Extension -ieq ".exe" -or $_.Name -ieq "version.json" }) {
-    throw "Release-gated installer or version.json found in public-site. Remove it before deployment."
+$manifest = Get-Content -LiteralPath (Join-Path $site "version.json") -Raw | ConvertFrom-Json
+$releaseVersion = $null
+if (-not [Version]::TryParse([string]$manifest.version, [ref]$releaseVersion)) {
+    throw "version.json contains an invalid version."
+}
+$versionedInstaller = "download\rattlepop-setup-$releaseVersion.exe"
+foreach ($file in @("download\rattlepop-setup.exe", $versionedInstaller, "$versionedInstaller.sha256")) {
+    if (-not (Test-Path -LiteralPath (Join-Path $site $file) -PathType Leaf)) {
+        throw "Required release file is missing: $file"
+    }
 }
 
 $homePage = Get-Content -LiteralPath (Join-Path $site "index.html") -Raw
@@ -32,8 +39,12 @@ foreach ($value in @('$2', '$9.99', '$15', '$10', '$8', 'support@rattlepop.click
         throw "Required public content is missing: $value"
     }
 }
-if (-not $download.Contains("almost ready") -or $download -match '(?i)href="[^"]+\.exe') {
-    throw "The download page is not safely release-gated."
+if ($download.Contains("almost ready") -or -not $download.Contains("/download/rattlepop-setup.exe") -or -not $download.Contains("rattlepop $releaseVersion")) {
+    throw "The download page does not match the published release."
+}
+$checkoutUrl = "https://shop.rattlepop.click/checkout/buy/6cd71ba4-7dbe-4305-bc9e-3b5633788184"
+if (-not $homePage.Contains($checkoutUrl) -or -not $homePage.Contains("LAUNCH10")) {
+    throw "The live checkout or launch offer is missing from the home page."
 }
 if ($homePage -notmatch 'data-meta-pixel-id=""') {
     throw "Meta Pixel must remain disabled until a production ID exists."

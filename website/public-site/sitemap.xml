@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://rattlepop.click/</loc></url>
-  <url><loc>https://rattlepop.click/download</loc></url>
-  <url><loc>https://rattlepop.click/privacy</loc></url>
-  <url><loc>https://rattlepop.click/support</loc></url>
+  <url><loc>https://rattlepop.click/eula/</loc></url>
+  <url><loc>https://rattlepop.click/privacy/</loc></url>
+  <url><loc>https://rattlepop.click/refund/</loc></url>
+  <url><loc>https://rattlepop.click/support/</loc></url>
 </urlset>

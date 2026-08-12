@@ -60,12 +60,12 @@ namespace rattlepop.Licensing
 
     internal static class LicenseService
     {
-        // Replace these with verified production IDs before public release.
-        private const long ExpectedStoreId = 0;
-        private const long ExpectedProductId = 0;
-        private const long MonthlyVariantId = 0;
-        private const long YearlyVariantId = 0;
-        private const long LifetimeVariantId = 0;
+        // Verified live Lemon Squeezy store, product, and variant IDs.
+        private const long ExpectedStoreId = 445857;
+        private const long ExpectedProductId = 1284326;
+        private const long MonthlyVariantId = 2008208;
+        private const long YearlyVariantId = 2008210;
+        private const long LifetimeVariantId = 2008206;
         private const int MaxResponseBytes = 64 * 1024;
         private const string ActivateUrl = "https://api.lemonsqueezy.com/v1/licenses/activate";
         private const string ValidateUrl = "https://api.lemonsqueezy.com/v1/licenses/validate";

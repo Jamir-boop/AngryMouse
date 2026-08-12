@@ -1,20 +1,17 @@
 # rattlepop release ledger
 
-Last updated: 2026-08-11
+Last updated: 2026-08-12
 Local development version: 3.4.2
-Public release status: Lemon Squeezy approved; blocked on live configuration and release verification
+Public release status: 3.4.2 launched at `rattlepop.click`; monitor the first genuine order
 
 This file contains current decisions, blockers, and release checks. Completed implementation history remains available in Git.
 
-## Current blockers
+## Post-launch priorities
 
-- Configure the approved Lemon Squeezy store with live monthly, yearly, and lifetime products or variants, then replace the five zero provider IDs with verified live values.
 - Obtain professional review of the EULA, privacy policy, refund policy, public seller identity, student verification, and lifetime-update wording.
-- Complete a real purchase, activation, validation, refund or revocation, deactivation, and update-entitlement test.
-- Build the publishable installer without `-AllowUnconfiguredLicensing`.
+- Monitor the first genuine customer purchase, activation, and update entitlement. Do not self-purchase with real card details; Lemon Squeezy warns that live payment testing can be treated as fraudulent.
 - Test fresh install, upgrade, and uninstall on clean Windows 10 and Windows 11 systems.
 - Test migration from the historical ClickOnce 2.12.1 package.
-- Publish the installer and `version.json` only after all release gates pass.
 
 ## Locked product decisions
 
@@ -33,7 +30,7 @@ This file contains current decisions, blockers, and release checks. Completed im
 - Standard, Standard Black, Adwaita, and Adwaita Yellow are product-owned cursor collections. Standard is the fresh-install default.
 - The application has no analytics or telemetry SDK.
 - The public site is `rattlepop.click`; support is `support@rattlepop.click`.
-- Checkout, installer downloads, `version.json`, and Meta Pixel stay gated until release checks pass.
+- Checkout, installer downloads, and `version.json` are live. Meta Pixel stays disabled until a production Pixel ID and consent-based campaign are ready.
 
 ## Completed foundation
 
@@ -49,6 +46,8 @@ This file contains current decisions, blockers, and release checks. Completed im
 - Lemon Squeezy approved the live store on 2026-08-10; `shop.rattlepop.click` responds over HTTPS.
 - Cursor activation latency, cursor restoration, hotspot calibration, and installer executable-lock handling were improved in versions 3.2.1 through 3.2.3.
 - The Signal Rail settings redesign shipped in the 3.3.0 development line.
+- Laser pointer mode, its licensed activation gate, shortcut, pass-through drawing, multi-monitor overlays, and focused self-checks are implemented in the 3.4.0 through 3.4.2 development line.
+- The public home page now presents both cursor enlargement and Laser pointer product proof while checkout and downloads remain gated.
 - Debug and Release builds, cursor-resource validation, and upgrade smoke checks exist in `smoke-test.ps1`.
 
 ## Review findings — resolved 2026-08-11
@@ -58,14 +57,14 @@ This file contains current decisions, blockers, and release checks. Completed im
 - [x] Bundled setup now copies calibrated hotspot settings only when the user file does not exist. The destructive one-time reset and setting were removed.
 - [x] The settings window minimum is `800 x 480`, constrains its dimensions to the current Windows work area, and enables horizontal scrolling when necessary.
 - [x] Cursor, trigger, hotkey, license-key, collection, and cursor-position inputs have explicit WPF automation names.
-- [x] The release-gated download page now reports 3.3.5, store approval, and the real remaining production-licensing checks. The corrected page is live.
+- [x] The release-gated download page reports store approval and the real remaining production-licensing checks. Its stale version label is tracked as a current blocker.
 
 ### Maintainability follow-up
 
-- `SettingsWindow.xaml.cs` is now more than 2,200 lines. Do not add another settings feature to this file. Extract only the next feature area that must change; do not start a broad rewrite before release.
+- `SettingsWindow.xaml.cs` is 1,832 lines after trigger logic moved to the focused 581-line `SettingsWindow.Triggers.cs` partial. Continue extracting only a feature area that must change; do not start a broad rewrite before release.
 - Keep the checked-in Impeccable tooling if it remains part of the project workflow, but prune obsolete generated mock and review images before the public-release tag. They add about 28 MiB and do not ship in the installer.
 
-## Planned feature — Laser pointer (3.4.0)
+## Implemented feature — Laser pointer (3.4.0 through 3.4.2)
 
 ### Confirmed behavior
 
@@ -86,7 +85,7 @@ This file contains current decisions, blockers, and release checks. Completed im
 - [x] Add `LaserHotkeyModifiers` and `LaserHotkeyKey` with reset and backward-compatible package import/export behavior.
 - [x] Extend the existing global hook with pass-through mouse down/up, shortcut toggle, and cancel notifications.
 - [x] Add active-only per-monitor WPF trail overlays and the focused debug self-check.
-- [x] Bump assembly, file, and informational versions to 3.4.0. Leave the public website unchanged.
+- [x] Bump assembly, file, and informational versions through 3.4.2. Add real Laser product proof to the public website without opening checkout or downloads.
 
 ### 3.4.0 verification gates
 
@@ -138,23 +137,58 @@ This file contains current decisions, blockers, and release checks. Completed im
 
 ### Verification completed during review
 
-- [x] `./smoke-test.ps1`
-- [x] `./build.ps1 -Configuration Release -SkipInstaller`
-- [x] `./website/deploy.ps1 -ValidateOnly`
-- [x] Debug and Release builds completed with zero warnings and zero errors.
-- [x] No committed provider secret or API key was found.
-- [x] Local unconfigured 3.3.5 installer build; normal publish build correctly refused zero live IDs.
-- [ ] Install and upgrade-test the local 3.3.5 installer.
-- [ ] Manual high-DPI, keyboard, Narrator, activation-celebration, and cursor-latency checks.
+- [x] Reviewed commits `54b4e31` and `a97dba3` across correctness, readability, architecture, security, performance, and test coverage.
+- [x] `./build.ps1 -Configuration Release -SkipInstaller` completed for 3.4.2 with zero warnings and zero errors.
+- [x] `./website/deploy.ps1 -ValidateOnly` passed all seven static-site tests.
+- [x] The updater parser self-check passed against the 3.4.2 Release assembly.
+- [x] Live checks returned HTTP 200 for `rattlepop.click` and `shop.rattlepop.click`.
+- [x] Before launch, live checks returned the intended HTTP 404 for `/version.json` and `/download/rattlepop-setup.exe`; no unconfigured release was exposed.
+- [x] No committed provider secret or API key was found in the reviewed changes.
+- [x] `./smoke-test.ps1` passed after closing the running tray application.
+- [x] The local download page and release assets now target 3.4.2 and pass the deployment validation.
+- [x] The configured Release build and installer completed without `-AllowUnconfiguredLicensing`.
+- [x] A silent local upgrade completed with exit code 0, one Apps & Features entry, version 3.4.2, retained cursor data, and persisted local license state after launch.
+- [ ] Complete the remaining installed Laser, high-DPI, keyboard, Narrator, activation-celebration, and cursor-latency checks.
+
+## Lemon Squeezy storefront setup
+
+- [x] Correct store `#445857` is approved, identity is Active, Live mode is available, and `shop.rattlepop.click` is connected.
+- [x] A PEN bank payout method is connected and the required tax information is submitted.
+- [x] Published the store logo, favicon, primary color, product description, and product thumbnail. Email opt-in remains disabled until there is a consent-based newsletter.
+- [x] Set `support@rattlepop.click` as the store contact address.
+- [x] Published live product `1284326` with Lifetime `2008206`, Monthly `2008208`, and Yearly `2008210` variants at `$15` once, `$2/month`, and `$9.99/year`.
+- [x] Enabled license keys on all three live variants with an activation limit of three. Lifetime has no expiry; subscription keys follow the subscription lifecycle.
+- [x] Ordered and described the variants with billing period, cancellation, three-device use, and update entitlement.
+- [x] Configured the product receipt button for `https://rattlepop.click/download`, added the support address, and set the confirmation redirect to `https://rattlepop.click/thanks`.
+- [x] Kept the live product hidden from the Lemon Squeezy storefront. The public site uses the permanent checkout URL `https://shop.rattlepop.click/checkout/buy/6cd71ba4-7dbe-4305-bc9e-3b5633788184`.
+- [ ] Verify a customer can recover the license key from the receipt and My Orders.
+- [x] Activated `LAUNCH10`: `$5` off Lifetime, limited to 100 redemptions, expiring 2026-09-11 UTC. The verified checkout total is `$10`.
+- [x] Kept the reusable `STUDENT8` code in Draft. Create a one-use `$7` discount only after each student is verified, producing the intended `$8` lifetime price.
+- [x] Added live store `445857`, product `1284326`, and variant IDs `2008208`, `2008210`, and `2008206` to `LicenseService.cs` from the verified Live dashboard.
+- [x] Proved the complete checkout and licensing lifecycle in Lemon Squeezy Test Mode for all three plans. Lemon Squeezy explicitly prohibits real card details for payment testing, so the first genuine customer order becomes the monitored Live confirmation.
+
+## Updater readiness
+
+- [x] Uses fixed HTTPS manifest and installer URLs; the manifest cannot redirect downloads.
+- [x] Enforces a 10-second HTTP timeout and a 64 KiB response limit.
+- [x] Rejects malformed versions, ignores equal or older versions, truncates release notes, checks at most once per 24 hours, and notifies once per version.
+- [x] Serializes update-download clicks and validates paid entitlement before opening the installer URL.
+- [x] Network and HTTP failures are logged and remain non-modal during background checks.
+- [x] Published the configured versioned installer, stable `rattlepop-setup.exe`, checksum, and `version.json` together.
+- [x] Verified HTTP 200 for every release file, manifest version 3.4.2, and an exact SHA-256 match for the downloaded stable installer.
+- [ ] From an installed older build, verify newer, equal, older, malformed, oversized, unavailable, and offline manifests.
+- [ ] Verify one notification per version, one browser launch after repeated clicks, successful licensed download, and blocked refunded or expired entitlement.
+- [x] Verified the published installer is byte-identical to the locally tested installer. The local upgrade preserves cursor and license data, leaves one Apps & Features entry, and launches 3.4.2.
 
 ## Release checklist
 
 ### Provider and legal
 
-- [x] Confirm live store approval.
-- [ ] Confirm the approved live payout currency, bank destination, schedule, minimum, and account-specific fees.
-- [ ] Record verified live IDs in `LicenseService.cs`.
-- [ ] Configure all three paid variants, launch discount, receipt, and post-purchase redirect.
+- [x] Confirm the correct Lemon Squeezy store approval, active identity, and Live mode.
+- [x] Confirm a PEN bank payout method is connected.
+- [ ] Confirm the payout schedule, minimum, and account-specific fees.
+- [ ] Complete the Lemon Squeezy storefront setup above.
+- [x] Record the verified live IDs in `LicenseService.cs`; monitor the first genuine Live order after launch.
 - [ ] Complete professional legal review.
 - [ ] Verify student-proof deletion and support procedures.
 
@@ -165,7 +199,7 @@ This file contains current decisions, blockers, and release checks. Completed im
 - [ ] Verify offline day-10, day-20, and day-30 behavior.
 - [ ] Verify refund or revocation gates activation and update download.
 - [ ] Verify deactivation releases a seat.
-- [ ] Verify newer, equal, older, malformed, unavailable, and offline update manifests.
+- [ ] Complete the updater readiness checks above.
 
 ### Installer
 
@@ -179,11 +213,11 @@ This file contains current decisions, blockers, and release checks. Completed im
 ### Website and checkout
 
 - [x] Replace the stale release-gate copy and deploy the corrected public pages.
-- [ ] Enable live checkout links only after live product configuration and provider-ID verification.
-- [ ] Publish the verified installer and `version.json`.
-- [ ] Complete one live low-value purchase.
-- [ ] Confirm exactly one Purchase event after hosted checkout.
-- [ ] Verify download, policy, support, and receipt links.
+- [x] Enable live checkout links after live product configuration and provider-ID verification.
+- [x] Publish the verified installer and `version.json`.
+- [ ] Monitor the first genuine customer purchase and activation; do not use real card details for a self-test.
+- [ ] Configure a production Meta Pixel and confirm one Purchase event only when paid promotion starts.
+- [x] Verify the live download, checksum, policy, support, checkout, and receipt destinations.
 
 ### Beta and launch
 

@@ -15,22 +15,24 @@ test("publishes every required route and offer", async () => {
   assert.doesNotMatch(home, /codex-preview|Your site is taking shape|react-loading-skeleton/i);
 });
 
-test("keeps checkout, downloads, updates, and Meta Pixel gated", async () => {
+test("publishes the configured release and keeps Meta Pixel disabled", async () => {
   const files = await walk(site);
-  assert.equal(files.some((file) => file.endsWith(".exe")), false);
-  assert.equal(files.some((file) => path.basename(file).toLowerCase() === "version.json"), false);
+  const manifest = JSON.parse(await readFile(path.join(site, "version.json"), "utf8"));
+  assert.equal(manifest.version, "3.4.2");
+  assert.equal(existsSync(path.join(site, "download/rattlepop-setup.exe")), true);
+  assert.equal(existsSync(path.join(site, `download/rattlepop-setup-${manifest.version}.exe`)), true);
+  assert.equal(existsSync(path.join(site, `download/rattlepop-setup-${manifest.version}.exe.sha256`)), true);
   const download = await readFile(path.join(site, "download/index.html"), "utf8");
-  assert.match(download, /almost ready/i);
-  assert.match(download, /rattlepop 3\.3\.5/i);
-  assert.match(download, /approved the store/i);
-  assert.match(download, /production licensing is verified/i);
-  assert.doesNotMatch(download, /after Lemon Squeezy approves/i);
+  assert.match(download, /rattlepop 3\.4\.2/i);
+  assert.match(download, /href="\/download\/rattlepop-setup\.exe"/i);
+  assert.doesNotMatch(download, /almost ready/i);
   const home = await readFile(path.join(site, "index.html"), "utf8");
   assert.match(home, /data-meta-pixel-id=""/);
-  assert.doesNotMatch(home, /checkout\.lemonsqueezy\.com|\.exe(?:["?])/i);
+  assert.match(home, /https:\/\/shop\.rattlepop\.click\/checkout\/buy\/6cd71ba4-7dbe-4305-bc9e-3b5633788184\?checkout%5Bdiscount_code%5D=LAUNCH10/);
+  assert.equal(files.filter((file) => file.endsWith(".exe")).length, 2);
 });
 
-test("publishes the gated Meta campaign control", async () => {
+test("publishes the live Meta campaign control", async () => {
   const campaign = await readFile(path.join(site, "go/shake/index.html"), "utf8");
   assert.match(campaign, /Lost it\?/);
   assert.match(campaign, /Shake it\./);
@@ -40,9 +42,9 @@ test("publishes the gated Meta campaign control", async () => {
   assert.match(campaign, /Try free for 14 days/);
   assert.match(campaign, /name="robots" content="noindex,follow"/);
   assert.match(campaign, /data-meta-pixel-id=""/);
-  assert.match(campaign, /href="\/download"/);
+  assert.match(campaign, /href="\/download\/"/);
+  assert.match(campaign, /checkout\/buy\/6cd71ba4-7dbe-4305-bc9e-3b5633788184\?checkout%5Bdiscount_code%5D=LAUNCH10/);
   assert.match(campaign, /src="\/media\/rattlepop-find-demo\.mp4"/);
-  assert.doesNotMatch(campaign, /checkout\.lemonsqueezy\.com|\.exe(?:["?])/i);
 });
 
 test("ships real Cursor and Laser product proof", async () => {
@@ -60,7 +62,7 @@ test("ships real Cursor and Laser product proof", async () => {
 
 test("publishes consistent legal and privacy terms", async () => {
   const home = await readFile(path.join(site, "index.html"), "utf8");
-  for (const route of ["eula", "privacy", "refund", "support"]) assert.match(home, new RegExp(`href="/${route}"`));
+  for (const route of ["eula", "privacy", "refund", "support"]) assert.match(home, new RegExp(`href="/${route}/"`));
 
   const eula = await readFile(path.join(site, "eula/index.html"), "utf8");
   assert.match(eula, /up to three devices/i);
@@ -89,6 +91,28 @@ test("resolves local page and asset links", async () => {
       const target = clean === "/" ? path.join(site, "index.html") : path.join(site, clean.replace(/^\//, ""));
       assert.equal(existsSync(target) || existsSync(path.join(target, "index.html")), true, `${href} from /${route}`);
     }
+  }
+});
+
+test("uses final slash URLs for SEO signals", async () => {
+  const sitemap = await readFile(path.join(site, "sitemap.xml"), "utf8");
+  const indexableRoutes = ["eula", "privacy", "refund", "support"];
+
+  for (const route of indexableRoutes) {
+    const url = `https://rattlepop.click/${route}/`;
+    const html = await readFile(path.join(site, route, "index.html"), "utf8");
+    assert.match(html, new RegExp(`<link rel="canonical" href="${url}">`));
+    assert.match(sitemap, new RegExp(`<loc>${url}</loc>`));
+  }
+
+  const download = await readFile(path.join(site, "download/index.html"), "utf8");
+  assert.match(download, /name="robots" content="noindex,follow"/);
+  assert.match(download, /rel="canonical" href="https:\/\/rattlepop\.click\/download\/"/);
+  assert.doesNotMatch(sitemap, /\/download\/?</);
+
+  for (const file of await walk(site)) {
+    if (!file.endsWith(".html")) continue;
+    assert.doesNotMatch(await readFile(file, "utf8"), /href="\/(?:download|eula|privacy|refund|support)"/);
   }
 });
 
