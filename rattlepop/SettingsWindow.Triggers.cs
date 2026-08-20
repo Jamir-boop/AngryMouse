@@ -1,6 +1,7 @@
 using rattlepop.Util;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using Input = System.Windows.Input;
@@ -30,6 +31,7 @@ namespace rattlepop
             "LaserHotkeyModifiers",
             "LaserHotkeyKey",
             "LaserHotkeyActivationMode",
+            "LaserTrailDurationMilliseconds",
             "ShakeTrackingInterval",
             "ShakeMinimumSpeed",
             "ShakeMinimumTurns"
@@ -109,6 +111,25 @@ namespace rattlepop
                 Properties.Settings.Default.LaserHotkeyModifiers = HotkeySettings.DefaultKey;
                 Properties.Settings.Default.LaserHotkeyKey = HotkeySettings.DefaultKey;
             }
+        }
+
+        private void NormalizeLaserTrailDurationSetting()
+        {
+            Properties.Settings.Default.LaserTrailDurationMilliseconds =
+                LaserTrailState.NormalizeTrailDurationMilliseconds(
+                    Properties.Settings.Default.LaserTrailDurationMilliseconds);
+        }
+
+        private void UpdateLaserTrailDurationValueLabel()
+        {
+            if (LaserTrailDurationValueLabel == null)
+            {
+                return;
+            }
+
+            LaserTrailDurationValueLabel.Text =
+                (Properties.Settings.Default.LaserTrailDurationMilliseconds / 1000.0)
+                .ToString("0.00", CultureInfo.InvariantCulture) + " s";
         }
 
         private void UpdateLaserHotkeyDisplay()
@@ -200,6 +221,26 @@ namespace rattlepop
             if (_loading) return;
 
             Properties.Settings.Default.ShakeMinimumTurns = (int)e.NewValue;
+            ScheduleSettingsSave();
+        }
+
+        private void LaserTrailDurationSlider_OnValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            UpdateLaserTrailDurationValueLabel();
+            if (_loading)
+            {
+                return;
+            }
+
+            var normalized = LaserTrailState.NormalizeTrailDurationMilliseconds((int)Math.Round(e.NewValue));
+            if (Math.Abs(e.NewValue - normalized) > 0.01)
+            {
+                LaserTrailDurationSlider.Value = normalized;
+                return;
+            }
+
+            Properties.Settings.Default.LaserTrailDurationMilliseconds = normalized;
+            UpdateLaserTrailDurationValueLabel();
             ScheduleSettingsSave();
         }
 

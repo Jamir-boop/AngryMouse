@@ -119,6 +119,7 @@ namespace rattlepop
             EnsureActivationSourceSelected();
             NormalizeHotkeySettingValues();
             NormalizeLaserHotkeySettingValues();
+            NormalizeLaserTrailDurationSetting();
             SelectComboBoxItemByTag(HotkeyActivationModeComboBox, Properties.Settings.Default.HotkeyActivationMode);
             SelectComboBoxItemByTag(LaserHotkeyActivationModeComboBox, Properties.Settings.Default.LaserHotkeyActivationMode);
             SelectComboBoxItemByTag(HotkeyActivationMethodComboBox, Properties.Settings.Default.HotkeyActivationMethod);
@@ -131,6 +132,8 @@ namespace rattlepop
             ShakeTrackingIntervalSlider.Value = Properties.Settings.Default.ShakeTrackingInterval;
             ShakeMinimumSpeedSlider.Value = Properties.Settings.Default.ShakeMinimumSpeed;
             ShakeMinimumTurnsSlider.Value = Properties.Settings.Default.ShakeMinimumTurns;
+            LaserTrailDurationSlider.Value = Properties.Settings.Default.LaserTrailDurationMilliseconds;
+            UpdateLaserTrailDurationValueLabel();
 
             if (_cursorSectionInitialized)
             {

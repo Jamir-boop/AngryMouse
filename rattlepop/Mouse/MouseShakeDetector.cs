@@ -86,6 +86,8 @@ namespace rattlepop.Mouse
 
         internal event EventHandler<MouseEventExtArgs> MouseUp;
 
+        internal event EventHandler<MouseEventExtArgs> MouseWheel;
+
         internal event EventHandler LaserToggleRequested;
 
         internal event Action<bool> LaserHoldChanged;
@@ -116,6 +118,8 @@ namespace rattlepop.Mouse
             _mouseEvents.MouseMoveExt += OnMouseMove;
             _mouseEvents.MouseDownExt += OnMouseDown;
             _mouseEvents.MouseUpExt += OnMouseUp;
+            _mouseEvents.MouseWheelExt += OnMouseWheel;
+            _mouseEvents.MouseHWheelExt += OnMouseWheel;
             _mouseEvents.KeyDown += OnKeyDown;
             _mouseEvents.KeyUp += OnKeyUp;
             Properties.Settings.Default.PropertyChanged += SettingsOnPropertyChanged;
@@ -249,6 +253,11 @@ namespace rattlepop.Mouse
         private void OnMouseUp(object sender, MouseEventExtArgs e)
         {
             MouseUp?.Invoke(this, e);
+        }
+
+        private void OnMouseWheel(object sender, MouseEventExtArgs e)
+        {
+            MouseWheel?.Invoke(this, e);
         }
 
         private static int TrackingInterval => Math.Max(1, Properties.Settings.Default.ShakeTrackingInterval);
@@ -1397,6 +1406,8 @@ namespace rattlepop.Mouse
             _mouseEvents.MouseMoveExt -= OnMouseMove;
             _mouseEvents.MouseDownExt -= OnMouseDown;
             _mouseEvents.MouseUpExt -= OnMouseUp;
+            _mouseEvents.MouseWheelExt -= OnMouseWheel;
+            _mouseEvents.MouseHWheelExt -= OnMouseWheel;
             _mouseEvents.KeyDown -= OnKeyDown;
             _mouseEvents.KeyUp -= OnKeyUp;
             Properties.Settings.Default.PropertyChanged -= SettingsOnPropertyChanged;

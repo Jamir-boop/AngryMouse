@@ -41,6 +41,9 @@
     <Setting Name="LaserHotkeyActivationMode" Type="System.String" Scope="User">
       <Value Profile="(Default)">Toggle</Value>
     </Setting>
+    <Setting Name="LaserTrailDurationMilliseconds" Type="System.Int32" Scope="User">
+      <Value Profile="(Default)">1000</Value>
+    </Setting>
     <Setting Name="HideBuiltInCursor" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">False</Value>
     </Setting>

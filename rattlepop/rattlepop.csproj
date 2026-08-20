@@ -190,6 +190,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\icon.ico" />
+    <None Include="Resources\icon-laser.ico" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\IconPng.png" />

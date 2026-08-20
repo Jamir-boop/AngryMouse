@@ -63,6 +63,10 @@ namespace rattlepop
         /// </summary>
         private NotifyIcon _notifyIcon;
 
+        private System.Drawing.Icon _normalNotifyIcon;
+
+        private System.Drawing.Icon _laserNotifyIcon;
+
         private ToolStripMenuItem _updateMenuItem;
 
         private ToolStripMenuItem _licenseMenuItem;
@@ -201,8 +205,10 @@ namespace rattlepop
             UpdateCheck.RunDebugSelfCheck();
             CursorCollectionManager.RunDebugSelfCheck();
             OverlayWindow.RunDebugSelfCheck();
+            LaserOverlayWindow.RunDebugSelfCheck();
             LaserTrailSurface.RunDebugSelfCheck();
             LaserTrailState.RunDebugSelfCheck();
+            RunLaserPointerUiSelfCheck();
             DebugLog.RunDebugSelfCheck();
             LicenseService.RunDebugSelfCheck();
             LicenseState.RunDebugSelfCheck();
@@ -213,10 +219,12 @@ namespace rattlepop
 
             CursorCollectionManager.InitializeDefaults();
 
+            _normalNotifyIcon = (System.Drawing.Icon)rattlepop.Properties.Resources.icon.Clone();
+            _laserNotifyIcon = (System.Drawing.Icon)rattlepop.Properties.Resources.iconLaser.Clone();
             _notifyIcon = new NotifyIcon
             {
                 Visible = true,
-                Icon = rattlepop.Properties.Resources.icon,
+                Icon = _normalNotifyIcon,
                 Text = DisplayNameWithVersion
             };
 
@@ -248,6 +256,7 @@ namespace rattlepop
             _detector.MouseMove += OnMouseMove;
             _detector.MouseDown += OnMouseDown;
             _detector.MouseUp += OnMouseUp;
+            _detector.MouseWheel += OnMouseWheel;
             _detector.LaserToggleRequested += OnLaserToggleRequested;
             _detector.LaserHoldChanged += OnLaserHoldChanged;
             _detector.LaserCancelRequested += OnLaserCancelRequested;
@@ -308,6 +317,10 @@ namespace rattlepop
                 _notifyIcon.Dispose();
                 _notifyIcon = null;
             }
+            _normalNotifyIcon?.Dispose();
+            _normalNotifyIcon = null;
+            _laserNotifyIcon?.Dispose();
+            _laserNotifyIcon = null;
             DebugLog.Close();
             base.OnExit(e);
         }
@@ -401,7 +414,8 @@ namespace rattlepop
 
             if (_laserTrailState == null)
             {
-                _laserTrailState = new LaserTrailState();
+                _laserTrailState = new LaserTrailState(
+                    rattlepop.Properties.Settings.Default.LaserTrailDurationMilliseconds);
             }
 
             foreach (var screen in _screenInfos)
@@ -416,10 +430,19 @@ namespace rattlepop
         {
             foreach (var window in _laserOverlayWindows)
             {
+                window.SetPointerInputShieldEnabled(false);
                 window.Close();
             }
 
             _laserOverlayWindows.Clear();
+        }
+
+        private void SetLaserPointerInputShield(bool enabled)
+        {
+            foreach (var window in _laserOverlayWindows)
+            {
+                window.SetPointerInputShieldEnabled(enabled);
+            }
         }
 
         private static bool HasFlag(IEnumerable<string> args, params string[] names)
@@ -763,6 +786,21 @@ namespace rattlepop
             }
         }
 
+        [System.Diagnostics.Conditional("DEBUG")]
+        private static void RunLaserPointerUiSelfCheck()
+        {
+            var inactiveText = BuildNotifyIconText("rattlepop", "Licensed", false);
+            var activeText = BuildNotifyIconText("rattlepop", "Licensed", true);
+            var longActiveText = BuildNotifyIconText(new string('x', 80), new string('y', 80), true);
+            if (inactiveText.IndexOf("Laser on", StringComparison.Ordinal) >= 0 ||
+                activeText.IndexOf("Laser on", StringComparison.Ordinal) < 0 ||
+                longActiveText.Length > 63 ||
+                longActiveText.IndexOf("Laser on", StringComparison.Ordinal) < 0)
+            {
+                throw new InvalidOperationException("Laser tray state self-check failed.");
+            }
+        }
+
         private async Task CheckForUpdatesAsync(bool userInitiated)
         {
             var settings = rattlepop.Properties.Settings.Default;
@@ -1079,6 +1117,11 @@ namespace rattlepop
             if (active)
             {
                 EnsureLaserOverlayWindows();
+                SetLaserPointerInputShield(true);
+            }
+            else
+            {
+                SetLaserPointerInputShield(false);
             }
 
             if (_laserPointerActive == active)
@@ -1101,6 +1144,7 @@ namespace rattlepop
 
         private void ClearLaserPointerState()
         {
+            SetLaserPointerInputShield(false);
             _laserPointerActive = false;
             _laserLeftButtonDown = false;
             _laserTrailState?.Clear();
@@ -1114,6 +1158,11 @@ namespace rattlepop
                 _laserPointerMenuItem.Checked = _laserPointerActive;
             }
 
+            if (_notifyIcon != null)
+            {
+                _notifyIcon.Icon = _laserPointerActive ? _laserNotifyIcon : _normalNotifyIcon;
+            }
+
             UpdateNotifyIconText();
         }
 
@@ -1124,9 +1173,28 @@ namespace rattlepop
                 return;
             }
 
-            var text = DisplayNameWithVersion + " — " + LicenseState.StatusText +
-                       (_laserPointerActive ? " — Laser on" : string.Empty);
-            _notifyIcon.Text = text.Length > 63 ? text.Substring(0, 63) : text;
+            _notifyIcon.Text = BuildNotifyIconText(
+                DisplayNameWithVersion,
+                LicenseState.StatusText,
+                _laserPointerActive);
+        }
+
+        private static string BuildNotifyIconText(string displayName, string licenseStatus, bool laserActive)
+        {
+            var text = displayName + " — " + licenseStatus;
+            if (!laserActive)
+            {
+                return text.Length > 63 ? text.Substring(0, 63) : text;
+            }
+
+            const string laserSuffix = " — Laser on";
+            var maximumBaseLength = 63 - laserSuffix.Length;
+            if (text.Length > maximumBaseLength)
+            {
+                text = text.Substring(0, maximumBaseLength);
+            }
+
+            return text + laserSuffix;
         }
 
         internal void BeginCursorRolePreview(string roleKey)
@@ -1192,6 +1260,7 @@ namespace rattlepop
             _detector.MouseShake -= OnMouseShake;
             _detector.MouseDown -= OnMouseDown;
             _detector.MouseUp -= OnMouseUp;
+            _detector.MouseWheel -= OnMouseWheel;
             _detector.LaserToggleRequested -= OnLaserToggleRequested;
             _detector.LaserHoldChanged -= OnLaserHoldChanged;
             _detector.LaserCancelRequested -= OnLaserCancelRequested;
@@ -1310,6 +1379,12 @@ namespace rattlepop
 
         private void OnMouseDown(object sender, MouseEventExtArgs e)
         {
+            var laserActive = _laserPointerActive;
+            if (laserActive)
+            {
+                e.Handled = true;
+            }
+
             if (!Dispatcher.CheckAccess())
             {
                 Dispatcher.BeginInvoke(new Action(() => OnMouseDown(sender, e)));
@@ -1327,19 +1402,33 @@ namespace rattlepop
 
         private void OnMouseUp(object sender, MouseEventExtArgs e)
         {
+            var laserActive = _laserPointerActive;
+            if (laserActive)
+            {
+                e.Handled = true;
+            }
+
             if (!Dispatcher.CheckAccess())
             {
                 Dispatcher.BeginInvoke(new Action(() => OnMouseUp(sender, e)));
                 return;
             }
 
-            if (!_laserLeftButtonDown || e.Button != MouseButtons.Left)
+            if (!_laserPointerActive || !_laserLeftButtonDown || e.Button != MouseButtons.Left)
             {
                 return;
             }
 
             _laserLeftButtonDown = false;
             _laserTrailState?.EndStroke(e.X, e.Y);
+        }
+
+        private void OnMouseWheel(object sender, MouseEventExtArgs e)
+        {
+            if (_laserPointerActive)
+            {
+                e.Handled = true;
+            }
         }
 
         private void OnLaserToggleRequested(object sender, EventArgs e)
@@ -1358,11 +1447,6 @@ namespace rattlepop
 
         private void OnLaserCancelRequested(object sender, EventArgs e)
         {
-            if (!_laserPointerActive)
-            {
-                return;
-            }
-
             Dispatcher.BeginInvoke(
                 DispatcherPriority.Input,
                 new Action(() =>
@@ -1447,6 +1531,20 @@ namespace rattlepop
             if (e.PropertyName == "HideBuiltInCursor")
             {
                 UpdateSystemCursorVisibility();
+            }
+
+            if (e.PropertyName == "LaserTrailDurationMilliseconds")
+            {
+                var settings = rattlepop.Properties.Settings.Default;
+                var normalized = LaserTrailState.NormalizeTrailDurationMilliseconds(
+                    settings.LaserTrailDurationMilliseconds);
+                if (settings.LaserTrailDurationMilliseconds != normalized)
+                {
+                    settings.LaserTrailDurationMilliseconds = normalized;
+                    return;
+                }
+
+                _laserTrailState?.SetTrailDurationMilliseconds(normalized);
             }
         }
 

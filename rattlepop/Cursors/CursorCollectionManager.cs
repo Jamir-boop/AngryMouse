@@ -947,6 +947,10 @@ namespace rattlepop.Cursors
                     CreateSettingElement("LaserHotkeyModifiers", HotkeySettings.NormalizeModifiers(settings.LaserHotkeyModifiers)),
                     CreateSettingElement("LaserHotkeyKey", HotkeySettings.NormalizeKey(settings.LaserHotkeyKey)),
                     CreateSettingElement("LaserHotkeyActivationMode", HotkeySettings.NormalizeActivationMode(settings.LaserHotkeyActivationMode)),
+                    CreateSettingElement(
+                        "LaserTrailDurationMilliseconds",
+                        LaserTrailState.NormalizeTrailDurationMilliseconds(settings.LaserTrailDurationMilliseconds)
+                            .ToString(CultureInfo.InvariantCulture)),
                     CreateSettingElement("HideBuiltInCursor", settings.HideBuiltInCursor.ToString().ToLowerInvariant()),
                     CreateSettingElement("CursorSourceMode", settings.CursorSourceMode ?? string.Empty),
                     CreateSettingElement("CursorCollectionName", settings.CursorCollectionName ?? string.Empty),
@@ -1255,6 +1259,14 @@ namespace rattlepop.Cursors
             if (TryGetSettingValue(values, "LaserHotkeyActivationMode", out stringValue))
             {
                 settings.LaserHotkeyActivationMode = HotkeySettings.NormalizeActivationMode(stringValue);
+            }
+
+            // Packages created before 3.5.0 do not contain laser trail duration.
+            settings.LaserTrailDurationMilliseconds = LaserTrailState.DefaultTrailDurationMilliseconds;
+            if (TryGetSettingValue(values, "LaserTrailDurationMilliseconds", out stringValue) &&
+                int.TryParse(stringValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out intValue))
+            {
+                settings.LaserTrailDurationMilliseconds = LaserTrailState.NormalizeTrailDurationMilliseconds(intValue);
             }
 
             if (string.Equals(settings.LaserHotkeyKey, "Escape", StringComparison.OrdinalIgnoreCase))

@@ -1,7 +1,7 @@
 # rattlepop release ledger
 
-Last updated: 2026-08-13
-Local development version: 3.4.4
+Last updated: 2026-08-20
+Local development version: 3.5.0
 Public release status: 3.4.4 is live at `rattlepop.click`; installed-app acceptance is next
 
 This file contains current decisions, blockers, and release checks. Completed implementation history remains available in Git.
@@ -109,6 +109,51 @@ This file contains current decisions, blockers, and release checks. Completed im
 - [ ] Install 3.4.4 through the existing 3.4.3 updater and verify settings, license data, cursor collections, one Apps & Features entry, and application relaunch.
 - [ ] Verify the Laser no longer shows a stale first frame after Off, On, and the first new stroke.
 - [ ] Publish a later patch only after 3.4.4 is installed, then use it to verify the new automatic prompt, verified background download, Install action, cancel cleanup, and successful-upgrade cleanup end to end.
+
+## 3.5.0 Laser focus shield and trail duration — 2026-08-20
+
+### Confirmed behavior
+
+- Laser mode becomes a pointer-input mode. While it is active, applications underneath receive no mouse-button, click, drag, or wheel input on any monitor.
+- Mouse movement still moves the system pointer. Left-drag draws the laser trail. Right-click, middle-click, extra mouse buttons, and the wheel have no effect on the application underneath.
+- The laser overlay never activates or takes keyboard focus. Keyboard input stays with the previously active application. The configured Laser shortcut and `Esc` remain globally observed by rattlepop without suppressing the keyboard events.
+- The notification-area icon changes to a clear red laser-active variant while Laser mode is active. The existing tray check mark remains checked and the tooltip includes `Laser on`. No taskbar button or persistent on-screen badge is added.
+- The Triggers page adds a `Trail duration` slider inside the existing Laser pointer ruled panel. The range is 0.25 through 3.0 seconds in 0.25-second steps, with a 1.0-second default and an adjacent value label.
+- Trail duration is saved across restarts and included in trigger reset and settings package import/export. Older packages that omit it use 1.0 second. Imported values are clamped and snapped to the supported range.
+- A duration change applies immediately to active and fading trails. Reducing the duration can expire old samples on the next render frame.
+- Existing Hold/Toggle behavior, shortcut recording, `Esc`, license gating, restart-Off state, smoothing, tapering, fixed red color, 4-DIP maximum width, multi-monitor clipping, and concurrent cursor enlargement remain unchanged.
+
+### Implementation plan
+
+- Reuse each existing `LaserOverlayWindow` as the transparent input shield; do not add a second fullscreen-window system, modal dialog, mouse hook, or dependency.
+- Extend `WindowUtil` with the minimum native extended-style update needed to toggle `WS_EX_TRANSPARENT` and keep the laser windows non-activating with `WS_EX_NOACTIVATE`. Enable blocking on all monitor windows before Laser mode reports On; restore click-through before mode exit cleanup.
+- Keep the overlay surfaces composed at zero opacity when no trail is visible. They still cover and block pointer input across each monitor while Laser mode is On, but the render timer remains stopped when no trail is drawing or fading.
+- Route mode exit, `Esc`, Hold release, license loss, session or desktop change, display reconfiguration, and application exit through the same shield-disable and trail-clear path. Do not forward or synthesize blocked mouse input.
+- Add one checked-in multi-size active tray icon derived from the existing rattlepop icon, with an unmistakable solid-red laser-state mark that remains clear at notification-area sizes. Cache both icons, switch them with the existing state update, restore the normal icon when Off, and dispose owned icon resources at exit.
+- Add the `LaserTrailDurationMilliseconds` user setting with default `1000`. Normalize it to 250–3000 milliseconds in 250-millisecond steps and pass live changes to the shared `LaserTrailState` instead of reading settings during every render frame.
+- Add the duration slider and value label to the current Laser pointer panel in `SettingsWindow.xaml`, using existing Signal Rail slider, focus, automation-name, Light, Dark, and System-theme behavior. Keep all handlers in `SettingsWindow.Triggers.cs`.
+- Include the duration setting in `TriggerSettingNames` and the existing settings package export/import path. Preserve packages that do not contain the new field.
+- Extend the existing focused Debug self-check rather than adding a test framework. Cover duration normalization, 0.25/1.0/3.0-second expiry, live duration changes, input-shield state transitions, restart-Off behavior, and tray-state synchronization.
+- Bump assembly, file, and informational versions from 3.4.4 to 3.5.0 during implementation. Do not change or deploy the public website as part of this feature.
+
+### Verification gates
+
+- [ ] Verify on every connected monitor that left-drag draws but cannot select text, press a button, move a window, drag an object, or interact with the desktop underneath.
+- [ ] Verify right, middle, extra-button, vertical-wheel, and horizontal-wheel input cannot reach the underlying application while Laser mode is On, and all normal pointer behavior returns immediately when it turns Off.
+- [ ] Verify the underlying application retains keyboard focus and receives normal typing while the shield is active. Verify Toggle, Hold, Hold release, and `Esc` control Laser mode without stuck keys or a focused overlay.
+- [ ] Verify the active tray icon, check mark, and `Laser on` tooltip stay synchronized for tray, settings, shortcut, `Esc`, Hold release, license loss, session or desktop change, display change, and exit paths. Inspect the icon at 100%, 125%, 150%, and 200% taskbar scaling.
+- [ ] Verify 0.25, 1.0, and 3.0-second fades, live slider changes, restart persistence, trigger reset, settings import/export, and older-package fallback.
+- [ ] Verify same-screen and cross-monitor drawing at 100%, 125%, 150%, mixed DPI, and negative virtual coordinates. Confirm non-intersected surfaces do not render and all active monitor windows still block pointer input.
+- [ ] Repeat the controlled active and idle performance probe. Require zero idle render-timer work, no recurring per-frame allocation, no measurable input-hook regression, and no material regression from the accepted 3.4.1 renderer range before release.
+- [x] `./smoke-test.ps1` and `./build.ps1 -Configuration Release -SkipInstaller` pass with zero warnings and zero errors after the root review corrections.
+- [x] Build local test installer `dist/rattlepop-setup-3.5.0.exe` with `./build.ps1 -AllowUnconfiguredLicensing`; SHA-256 is `c4cbe030816496c2de4588d23dbd543a1ffbfb508d8ad9414eb0bfa933cf5098`. This test installer must not be published.
+- [ ] Rebuild with configured licensing and test the upgrade from installed 3.4.4 while rattlepop is running.
+
+### Approval and implementation workflow
+
+- [x] User approves this 3.5.0 plan.
+- [x] After approval, the root agent spawns one `gpt-5.6-luna` subagent at max reasoning effort for the bounded implementation.
+- [x] After the subagent finishes, the root agent reviews the complete diff for correctness, input safety, performance, maintainability, and plan compliance; applies the required cancellation-thread and UI-copy corrections; and runs the automated verification gates before handoff.
 
 ### 3.4.0 verification gates
 

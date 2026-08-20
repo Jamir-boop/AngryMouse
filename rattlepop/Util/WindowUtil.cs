@@ -20,8 +20,10 @@ namespace rattlepop.Util
         [Flags]
         public enum ExtendedWindowStyles
         {
+            None = 0,
             WS_EX_TRANSPARENT = 0x00000020,
-            WS_EX_TOOLWINDOW = 0x00000080
+            WS_EX_TOOLWINDOW = 0x00000080,
+            WS_EX_NOACTIVATE = 0x08000000
         }
 
         [DllImport("user32.dll")]
@@ -42,9 +44,31 @@ namespace rattlepop.Util
 
         public static void SetWindowStyles(Window window, ExtendedWindowStyles styles)
         {
+            UpdateWindowStyles(window, styles, ExtendedWindowStyles.None);
+        }
+
+        public static void SetWindowStyle(Window window, ExtendedWindowStyles style, bool enabled)
+        {
+            UpdateWindowStyles(
+                window,
+                enabled ? style : ExtendedWindowStyles.None,
+                enabled ? ExtendedWindowStyles.None : style);
+        }
+
+        private static void UpdateWindowStyles(
+            Window window,
+            ExtendedWindowStyles stylesToAdd,
+            ExtendedWindowStyles stylesToRemove)
+        {
             var hwnd = new WindowInteropHelper(window).Handle;
+            if (hwnd == IntPtr.Zero)
+            {
+                return;
+            }
+
             var extendedStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
-            extendedStyle |= (int) styles;
+            extendedStyle |= (int) stylesToAdd;
+            extendedStyle &= ~(int) stylesToRemove;
             SetWindowLong(hwnd, GWL_EXSTYLE, extendedStyle);
             SetWindowPos(
                 hwnd,

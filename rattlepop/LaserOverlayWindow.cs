@@ -16,6 +16,7 @@ namespace rattlepop
         private readonly LaserTrailSurface _surface;
         private DpiScale _dpi = new DpiScale(1, 1);
         private bool _revealPending;
+        private bool _pointerInputShieldEnabled;
 
         public LaserOverlayWindow(ScreenInfo screen, LaserTrailState trail)
         {
@@ -42,7 +43,9 @@ namespace rattlepop
             WindowUtil.SetWindowStyles(
                 this,
                 WindowUtil.ExtendedWindowStyles.WS_EX_TOOLWINDOW |
-                WindowUtil.ExtendedWindowStyles.WS_EX_TRANSPARENT);
+                WindowUtil.ExtendedWindowStyles.WS_EX_TRANSPARENT |
+                WindowUtil.ExtendedWindowStyles.WS_EX_NOACTIVATE);
+            ApplyPointerInputShieldStyle();
             UpdateDpiAndBounds();
         }
 
@@ -57,7 +60,46 @@ namespace rattlepop
         protected override void OnClosed(EventArgs e)
         {
             _trail.FrameChanged -= TrailOnFrameChanged;
+            _pointerInputShieldEnabled = false;
             base.OnClosed(e);
+        }
+
+        internal bool IsPointerInputShieldEnabled
+        {
+            get { return _pointerInputShieldEnabled; }
+        }
+
+        internal void SetPointerInputShieldEnabled(bool enabled)
+        {
+            if (_pointerInputShieldEnabled == enabled)
+            {
+                return;
+            }
+
+            _pointerInputShieldEnabled = enabled;
+            ApplyPointerInputShieldStyle();
+        }
+
+        [Conditional("DEBUG")]
+        internal static void RunDebugSelfCheck()
+        {
+            if (!ShouldUseClickThrough(false) || ShouldUseClickThrough(true))
+            {
+                throw new InvalidOperationException("Laser input-shield state self-check failed.");
+            }
+        }
+
+        private static bool ShouldUseClickThrough(bool pointerInputShieldEnabled)
+        {
+            return !pointerInputShieldEnabled;
+        }
+
+        private void ApplyPointerInputShieldStyle()
+        {
+            WindowUtil.SetWindowStyle(
+                this,
+                WindowUtil.ExtendedWindowStyles.WS_EX_TRANSPARENT,
+                ShouldUseClickThrough(_pointerInputShieldEnabled));
         }
 
         private void TrailOnFrameChanged(object sender, EventArgs e)
@@ -325,16 +367,21 @@ namespace rattlepop
     {
         private const double MaximumWidth = 4;
         private const int DecayLength = 50;
-        private const double DecayMilliseconds = 1000;
+        internal const int DefaultTrailDurationMilliseconds = 1000;
+        internal const int MinimumTrailDurationMilliseconds = 250;
+        internal const int MaximumTrailDurationMilliseconds = 3000;
+        internal const int TrailDurationStepMilliseconds = 250;
         private const double SmoothingFactor = 0.6;
 
         private readonly List<LaserStroke> _strokes = new List<LaserStroke>();
         private readonly List<LaserSegment> _segments = new List<LaserSegment>();
         private readonly DispatcherTimer _renderTimer;
         private LaserStroke _activeStroke;
+        private int _trailDurationMilliseconds;
 
-        public LaserTrailState()
+        public LaserTrailState(int trailDurationMilliseconds = DefaultTrailDurationMilliseconds)
         {
+            _trailDurationMilliseconds = NormalizeTrailDurationMilliseconds(trailDurationMilliseconds);
             _renderTimer = new DispatcherTimer(DispatcherPriority.Render)
             {
                 Interval = TimeSpan.FromMilliseconds(16)
@@ -347,6 +394,36 @@ namespace rattlepop
         public List<LaserSegment> Segments
         {
             get { return _segments; }
+        }
+
+        public int TrailDurationMilliseconds
+        {
+            get { return _trailDurationMilliseconds; }
+        }
+
+        public static int NormalizeTrailDurationMilliseconds(int value)
+        {
+            var clamped = Math.Max(
+                MinimumTrailDurationMilliseconds,
+                Math.Min(MaximumTrailDurationMilliseconds, value));
+            var steps = (int)Math.Round(
+                (clamped - MinimumTrailDurationMilliseconds) / (double)TrailDurationStepMilliseconds,
+                MidpointRounding.AwayFromZero);
+            return MinimumTrailDurationMilliseconds + steps * TrailDurationStepMilliseconds;
+        }
+
+        public void SetTrailDurationMilliseconds(int value)
+        {
+            var normalized = NormalizeTrailDurationMilliseconds(value);
+            if (_trailDurationMilliseconds == normalized)
+            {
+                return;
+            }
+
+            _trailDurationMilliseconds = normalized;
+            var now = Stopwatch.GetTimestamp();
+            PruneExpiredSamples(now);
+            RefreshFrame(now);
         }
 
         public void StartStroke(int x, int y)
@@ -418,6 +495,15 @@ namespace rattlepop
         [Conditional("DEBUG")]
         public static void RunDebugSelfCheck()
         {
+            if (NormalizeTrailDurationMilliseconds(0) != MinimumTrailDurationMilliseconds ||
+                NormalizeTrailDurationMilliseconds(251) != MinimumTrailDurationMilliseconds ||
+                NormalizeTrailDurationMilliseconds(375) != MinimumTrailDurationMilliseconds + TrailDurationStepMilliseconds ||
+                NormalizeTrailDurationMilliseconds(3000) != MaximumTrailDurationMilliseconds ||
+                NormalizeTrailDurationMilliseconds(3001) != MaximumTrailDurationMilliseconds)
+            {
+                throw new InvalidOperationException("Laser duration normalization self-check failed.");
+            }
+
             var smoothed = Smooth(new Point(0, 0), new Point(10, 20));
             if (Math.Abs(smoothed.X - 6) > 0.001 || Math.Abs(smoothed.Y - 12) > 0.001)
             {
@@ -426,13 +512,15 @@ namespace rattlepop
 
             var second = Stopwatch.Frequency;
             var halfSecond = second / 2;
-            var halfLifeWidth = GetSegmentWidth(0, halfSecond, 59, 60);
+            var halfLifeWidth = GetSegmentWidth(0, halfSecond, 59, 60, DefaultTrailDurationMilliseconds);
             var expectedHalfLifeWidth = MaximumWidth * 0.9375;
             if (Math.Abs(halfLifeWidth - expectedHalfLifeWidth) > 0.001 ||
-                GetSegmentWidth(0, second, 59, 60) != 0 ||
-                GetSegmentWidth(0, 0, 10, 60) != 0 ||
-                GetSegmentWidth(0, 0, 11, 60) <= 0 ||
-                GetSegmentWidth(0, 0, 0, 60) != 0)
+                GetSegmentWidth(0, second / 4, 59, 60, MinimumTrailDurationMilliseconds) != 0 ||
+                GetSegmentWidth(0, second, 59, 60, DefaultTrailDurationMilliseconds) != 0 ||
+                GetSegmentWidth(0, second * 3, 59, 60, MaximumTrailDurationMilliseconds) != 0 ||
+                GetSegmentWidth(0, 0, 10, 60, DefaultTrailDurationMilliseconds) != 0 ||
+                GetSegmentWidth(0, 0, 11, 60, DefaultTrailDurationMilliseconds) <= 0 ||
+                GetSegmentWidth(0, 0, 0, 60, DefaultTrailDurationMilliseconds) != 0)
             {
                 throw new InvalidOperationException("Laser decay self-check failed.");
             }
@@ -450,11 +538,20 @@ namespace rattlepop
                 throw new InvalidOperationException("Visible laser timer self-check failed.");
             }
 
+            state.SetTrailDurationMilliseconds(250);
+            if (state.TrailDurationMilliseconds != MinimumTrailDurationMilliseconds ||
+                state._segments.Count != 1 ||
+                !state._renderTimer.IsEnabled)
+            {
+                throw new InvalidOperationException("Live laser duration self-check failed.");
+            }
+
             state.Clear();
             if (state._renderTimer.IsEnabled || state._strokes.Count != 0 || state._segments.Count != 0)
             {
                 throw new InvalidOperationException("Empty laser timer self-check failed.");
             }
+            state.SetTrailDurationMilliseconds(DefaultTrailDurationMilliseconds);
 
             var firstStroke = new LaserStroke(new Point(0, 0), 0);
             firstStroke.Add(new Point(1, 1), 0);
@@ -463,7 +560,8 @@ namespace rattlepop
             BuildSegments(
                 new List<LaserStroke> { firstStroke, secondStroke },
                 state._segments,
-                second);
+                second,
+                state._trailDurationMilliseconds);
             if (state._segments.Count != 1)
             {
                 throw new InvalidOperationException("Independent laser stroke expiry self-check failed.");
@@ -504,10 +602,15 @@ namespace rattlepop
                 previous.Y + (point.Y - previous.Y) * SmoothingFactor);
         }
 
-        private static double GetSegmentWidth(long timestamp, long now, int currentIndex, int totalLength)
+        private static double GetSegmentWidth(
+            long timestamp,
+            long now,
+            int currentIndex,
+            int totalLength,
+            int trailDurationMilliseconds)
         {
             var elapsedMilliseconds = Math.Max(0, now - timestamp) * 1000.0 / Stopwatch.Frequency;
-            var time = Math.Max(0, 1 - elapsedMilliseconds / DecayMilliseconds);
+            var time = Math.Max(0, 1 - elapsedMilliseconds / Math.Max(1, trailDurationMilliseconds));
             var length = (DecayLength - Math.Min(DecayLength, totalLength - currentIndex)) / (double)DecayLength;
             return MaximumWidth * Math.Min(EaseOut(length), EaseOut(time));
         }
@@ -522,7 +625,8 @@ namespace rattlepop
         private static void BuildSegments(
             List<LaserStroke> strokes,
             List<LaserSegment> segments,
-            long now)
+            long now,
+            int trailDurationMilliseconds)
         {
             segments.Clear();
             for (var strokeIndex = 0; strokeIndex < strokes.Count; strokeIndex++)
@@ -530,7 +634,12 @@ namespace rattlepop
                 var stroke = strokes[strokeIndex];
                 for (var i = 1; i < stroke.Samples.Count; i++)
                 {
-                    var width = GetSegmentWidth(stroke.Samples[i].Timestamp, now, i, stroke.Samples.Count);
+                    var width = GetSegmentWidth(
+                        stroke.Samples[i].Timestamp,
+                        now,
+                        i,
+                        stroke.Samples.Count,
+                        trailDurationMilliseconds);
                     if (width > 0)
                     {
                         segments.Add(new LaserSegment(
@@ -551,7 +660,9 @@ namespace rattlepop
 
         private void PruneExpiredSamples(long now)
         {
-            var expiryTicks = Stopwatch.Frequency;
+            var expiryTicks = Math.Max(
+                1L,
+                Stopwatch.Frequency * (long)_trailDurationMilliseconds / 1000L);
             for (var strokeIndex = _strokes.Count - 1; strokeIndex >= 0; strokeIndex--)
             {
                 var stroke = _strokes[strokeIndex];
@@ -569,7 +680,7 @@ namespace rattlepop
 
         private void RefreshFrame(long now)
         {
-            BuildSegments(_strokes, _segments, now);
+            BuildSegments(_strokes, _segments, now, _trailDurationMilliseconds);
             if (_segments.Count == 0)
             {
                 _renderTimer.Stop();

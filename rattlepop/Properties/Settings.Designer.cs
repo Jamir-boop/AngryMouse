@@ -325,6 +325,18 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("1000")]
+        public int LaserTrailDurationMilliseconds {
+            get {
+                return ((int)(this["LaserTrailDurationMilliseconds"]));
+            }
+            set {
+                this["LaserTrailDurationMilliseconds"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("False")]
         public bool Tuned3001DefaultsApplied {
             get {
