@@ -313,6 +313,18 @@ namespace rattlepop.Properties {
 
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Toggle")]
+        public string LaserHotkeyActivationMode {
+            get {
+                return ((string)(this["LaserHotkeyActivationMode"]));
+            }
+            set {
+                this["LaserHotkeyActivationMode"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("False")]
         public bool Tuned3001DefaultsApplied {
             get {

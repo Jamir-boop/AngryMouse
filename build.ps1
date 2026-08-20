@@ -103,7 +103,7 @@ finally {
     "$hash  $($installer.Name)`r`n",
     [Text.Encoding]::ASCII)
 
-$manifest = [ordered]@{ version = $version; notes = "" } | ConvertTo-Json
+$manifest = [ordered]@{ version = $version; notes = ""; sha256 = $hash } | ConvertTo-Json
 [IO.File]::WriteAllText(
     (Join-Path $dist "version.json"),
     $manifest + "`r`n",

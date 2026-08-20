@@ -371,14 +371,17 @@
                                     <CheckBox x:Name="LaserPointerActiveCheckBox" Content="Laser pointer" Style="{StaticResource ToggleSwitchStyle}" FontWeight="SemiBold" AutomationProperties.Name="Laser pointer active" Checked="LaserPointerActiveCheckBox_OnChanged" Unchecked="LaserPointerActiveCheckBox_OnChanged" />
                                     <Grid Margin="0,18,0,0">
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="160" /><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                                        <TextBlock Text="Shortcut" VerticalAlignment="Center" />
-                                        <TextBox x:Name="LaserHotkeyDisplayTextBox" Grid.Column="1" Width="220" IsReadOnly="True" VerticalContentAlignment="Center" AutomationProperties.Name="Laser pointer shortcut" PreviewKeyDown="LaserHotkeyDisplayTextBox_OnPreviewKeyDown" PreviewKeyUp="LaserHotkeyDisplayTextBox_OnPreviewKeyUp" LostKeyboardFocus="LaserHotkeyDisplayTextBox_OnLostKeyboardFocus" />
-                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0">
+                                        <Grid.RowDefinitions><RowDefinition Height="46" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                        <TextBlock Text="Shortcut mode" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="LaserHotkeyActivationModeComboBox" Grid.Column="1" AutomationProperties.Name="Laser pointer shortcut mode" SelectionChanged="LaserHotkeyActivationModeComboBox_OnSelectionChanged" />
+                                        <TextBlock Grid.Row="1" Text="Shortcut" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                        <TextBox x:Name="LaserHotkeyDisplayTextBox" Grid.Row="1" Grid.Column="1" Width="220" IsReadOnly="True" VerticalContentAlignment="Center" Margin="0,8,0,0" AutomationProperties.Name="Laser pointer shortcut" PreviewKeyDown="LaserHotkeyDisplayTextBox_OnPreviewKeyDown" PreviewKeyUp="LaserHotkeyDisplayTextBox_OnPreviewKeyUp" LostKeyboardFocus="LaserHotkeyDisplayTextBox_OnLostKeyboardFocus" />
+                                        <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Margin="8,8,0,0">
                                             <Button x:Name="LaserHotkeyRecordButton" Content="Record" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Click="LaserHotkeyRecordButton_OnClick" />
                                             <Button x:Name="LaserHotkeyClearButton" Content="Clear" Style="{StaticResource ToolbarButtonStyle}" Click="LaserHotkeyClearButton_OnClick" />
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Text="Left-drag to draw a fading red trail. The same drag still interacts with the application underneath. Press Esc to turn the laser pointer off." Style="{StaticResource PageDescriptionStyle}" Margin="0,14,0,0" MaxWidth="700" HorizontalAlignment="Left" TextWrapping="Wrap" />
+                                    <TextBlock Text="Hold keeps the laser active while you hold the shortcut. Toggle switches it on or off. Left-drag to draw a fading red trail. Press Esc to turn the laser pointer off." Style="{StaticResource PageDescriptionStyle}" Margin="0,14,0,0" MaxWidth="700" HorizontalAlignment="Left" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>

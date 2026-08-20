@@ -1,4 +1,5 @@
 {
-  "version": "3.4.2",
-  "notes": ""
+  "version": "3.4.4",
+  "notes": "Updates now download securely in rattlepop and open the installer when you approve. Laser trails no longer flash an old drawing after reactivation.",
+  "sha256": "2a0f3bc98846df2ad486db0c2d26309bc6ef559e6a0dcad88475160b3e7d973c"
 }

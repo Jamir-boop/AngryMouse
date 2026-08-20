@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -18,18 +19,23 @@ test("publishes every required route and offer", async () => {
 test("publishes the configured release and keeps Meta Pixel disabled", async () => {
   const files = await walk(site);
   const manifest = JSON.parse(await readFile(path.join(site, "version.json"), "utf8"));
-  assert.equal(manifest.version, "3.4.2");
+  assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
+  assert.match(manifest.sha256, /^[0-9a-f]{64}$/);
   assert.equal(existsSync(path.join(site, "download/rattlepop-setup.exe")), true);
   assert.equal(existsSync(path.join(site, `download/rattlepop-setup-${manifest.version}.exe`)), true);
   assert.equal(existsSync(path.join(site, `download/rattlepop-setup-${manifest.version}.exe.sha256`)), true);
   const download = await readFile(path.join(site, "download/index.html"), "utf8");
-  assert.match(download, /rattlepop 3\.4\.2/i);
-  assert.match(download, /href="\/download\/rattlepop-setup\.exe"/i);
+  assert.match(download, new RegExp(`rattlepop ${manifest.version.replaceAll(".", "\\.")}`, "i"));
+  assert.match(download, new RegExp(`href="/download/rattlepop-setup\\.exe\\?version=${manifest.version.replaceAll(".", "\\.")}"`, "i"));
   assert.doesNotMatch(download, /almost ready/i);
   const home = await readFile(path.join(site, "index.html"), "utf8");
   assert.match(home, /data-meta-pixel-id=""/);
   assert.match(home, /https:\/\/shop\.rattlepop\.click\/checkout\/buy\/6cd71ba4-7dbe-4305-bc9e-3b5633788184\?checkout%5Bdiscount_code%5D=LAUNCH10/);
-  assert.equal(files.filter((file) => file.endsWith(".exe")).length, 2);
+  assert.equal(files.some((file) => file.endsWith(`rattlepop-setup-${manifest.version}.exe`)), true);
+  const stableInstaller = await readFile(path.join(site, "download/rattlepop-setup.exe"));
+  const versionedInstaller = await readFile(path.join(site, `download/rattlepop-setup-${manifest.version}.exe`));
+  assert.equal(createHash("sha256").update(stableInstaller).digest("hex"), manifest.sha256);
+  assert.equal(createHash("sha256").update(versionedInstaller).digest("hex"), manifest.sha256);
 });
 
 test("publishes the live Meta campaign control", async () => {

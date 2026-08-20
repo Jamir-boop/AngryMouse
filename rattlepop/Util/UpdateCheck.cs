@@ -4,22 +4,27 @@ using System.IO;
 using System.Net.Http;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using System.Security.Cryptography;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace rattlepop.Util
 {
     internal sealed class UpdateInfo
     {
-        public UpdateInfo(Version version, string notes)
+        public UpdateInfo(Version version, string notes, string sha256)
         {
             Version = version;
             Notes = notes;
+            Sha256 = sha256;
         }
 
         public Version Version { get; }
 
         public string Notes { get; }
+
+        public string Sha256 { get; }
     }
 
     internal static class UpdateCheck
@@ -28,6 +33,7 @@ namespace rattlepop.Util
 
         private const string ManifestUrl = "https://rattlepop.click/version.json";
         private const int MaxManifestBytes = 64 * 1024;
+        private const long MaxInstallerBytes = 64L * 1024 * 1024;
 
         private static readonly HttpClient Client = CreateClient();
 
@@ -50,23 +56,162 @@ namespace rattlepop.Util
             }
         }
 
-        public static void OpenDownload()
+        public static async Task<string> DownloadInstallerAsync(
+            UpdateInfo update,
+            IProgress<int> progress,
+            CancellationToken cancellationToken)
         {
-            Process.Start(new ProcessStartInfo(DownloadUrl) { UseShellExecute = true });
+            if (update == null)
+            {
+                throw new ArgumentNullException(nameof(update));
+            }
+
+            var downloadRoot = DownloadRoot();
+            Directory.CreateDirectory(downloadRoot);
+            var installerPath = Path.Combine(
+                downloadRoot,
+                "rattlepop-setup-" + update.Version.ToString(3) + ".exe");
+            if (File.Exists(installerPath) && HashMatches(installerPath, update.Sha256))
+            {
+                progress?.Report(100);
+                return installerPath;
+            }
+
+            DeleteDownloadedInstaller(installerPath);
+            var temporaryPath = installerPath + ".download";
+            DeleteDownloadedInstaller(temporaryPath);
+            try
+            {
+                var versionedDownloadUrl = DownloadUrl + "?version=" +
+                                           Uri.EscapeDataString(update.Version.ToString(3));
+                using (var response = await Client.GetAsync(
+                    versionedDownloadUrl,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    cancellationToken))
+                {
+                    response.EnsureSuccessStatusCode();
+                    var contentLength = response.Content.Headers.ContentLength;
+                    if (contentLength > MaxInstallerBytes)
+                    {
+                        throw new InvalidDataException("Update installer is too large.");
+                    }
+
+                    using (var source = await response.Content.ReadAsStreamAsync())
+                    using (var target = new FileStream(
+                        temporaryPath,
+                        FileMode.CreateNew,
+                        FileAccess.Write,
+                        FileShare.None,
+                        81920,
+                        FileOptions.Asynchronous | FileOptions.SequentialScan))
+                    {
+                        var buffer = new byte[81920];
+                        long received = 0;
+                        int read;
+                        while ((read = await source.ReadAsync(buffer, 0, buffer.Length, cancellationToken)) > 0)
+                        {
+                            received += read;
+                            if (received > MaxInstallerBytes)
+                            {
+                                throw new InvalidDataException("Update installer is too large.");
+                            }
+
+                            await target.WriteAsync(buffer, 0, read, cancellationToken);
+                            progress?.Report(contentLength > 0
+                                ? (int)Math.Min(99, received * 100 / contentLength.Value)
+                                : -1);
+                        }
+                    }
+                }
+
+                if (!HashMatches(temporaryPath, update.Sha256))
+                {
+                    throw new InvalidDataException("Update installer checksum does not match.");
+                }
+
+                File.Move(temporaryPath, installerPath);
+                progress?.Report(100);
+                return installerPath;
+            }
+            finally
+            {
+                DeleteDownloadedInstaller(temporaryPath);
+            }
+        }
+
+        public static Process StartInstaller(string installerPath, string expectedSha256)
+        {
+            if (!IsDownloadedInstallerPath(installerPath) || !HashMatches(installerPath, expectedSha256))
+            {
+                throw new InvalidDataException("The downloaded update could not be verified.");
+            }
+
+            return Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true });
+        }
+
+        public static void DeleteDownloadedInstaller(string path)
+        {
+            if (!IsDownloadedInstallerPath(path) || !File.Exists(path))
+            {
+                return;
+            }
+
+            try
+            {
+                File.Delete(path);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+
+        public static async Task CleanupDownloadsAsync()
+        {
+            var root = DownloadRoot();
+            if (!Directory.Exists(root))
+            {
+                return;
+            }
+
+            for (var attempt = 0; attempt < 12; attempt++)
+            {
+                try
+                {
+                    Directory.Delete(root, true);
+                    return;
+                }
+                catch (IOException)
+                {
+                }
+                catch (UnauthorizedAccessException)
+                {
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+
+            DebugLog.Write("Downloaded update cleanup will retry on the next launch.");
         }
 
         [Conditional("DEBUG")]
         public static void RunDebugSelfCheck()
         {
             var current = new Version(3, 0, 0);
-            var newer = ParseManifest("{\"version\":\"3.0.1\",\"notes\":\"Fixes\"}", current);
-            if (newer == null || newer.Version != new Version(3, 0, 1) || newer.Notes != "Fixes")
+            var hash = new string('a', 64);
+            var newer = ParseManifest(
+                "{\"version\":\"3.0.1\",\"notes\":\"Fixes\",\"sha256\":\"" + hash + "\"}",
+                current);
+            if (newer == null || newer.Version != new Version(3, 0, 1) ||
+                newer.Notes != "Fixes" || newer.Sha256 != hash)
             {
                 throw new InvalidOperationException("Update manifest self-check failed: newer version.");
             }
 
-            if (ParseManifest("{\"version\":\"3.0.0\"}", current) != null ||
-                ParseManifest("{\"version\":\"2.99.0\"}", current) != null)
+            if (ParseManifest("{\"version\":\"3.0.0\",\"sha256\":\"" + hash + "\"}", current) != null ||
+                ParseManifest("{\"version\":\"2.99.0\",\"sha256\":\"" + hash + "\"}", current) != null)
             {
                 throw new InvalidOperationException("Update manifest self-check failed: current or older version.");
             }
@@ -79,11 +224,20 @@ namespace rattlepop.Util
             catch (InvalidDataException)
             {
             }
+
+            try
+            {
+                ParseManifest("{\"version\":\"3.0.1\",\"sha256\":\"bad\"}", current);
+                throw new InvalidOperationException("Update manifest self-check failed: invalid checksum accepted.");
+            }
+            catch (InvalidDataException)
+            {
+            }
         }
 
         private static HttpClient CreateClient()
         {
-            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
             client.DefaultRequestHeaders.UserAgent.ParseAdd("rattlepop/" + App.DisplayVersion);
             return client;
         }
@@ -110,6 +264,12 @@ namespace rattlepop.Util
                 throw new InvalidDataException("Update manifest version is invalid.");
             }
 
+            var sha256 = (manifest.Sha256 ?? string.Empty).Trim().ToLowerInvariant();
+            if (!IsValidSha256(sha256))
+            {
+                throw new InvalidDataException("Update manifest checksum is invalid.");
+            }
+
             if (version <= currentVersion)
             {
                 return null;
@@ -121,7 +281,59 @@ namespace rattlepop.Util
                 notes = notes.Substring(0, 197) + "...";
             }
 
-            return new UpdateInfo(version, notes);
+            return new UpdateInfo(version, notes, sha256);
+        }
+
+        private static bool IsValidSha256(string value)
+        {
+            if (value == null || value.Length != 64)
+            {
+                return false;
+            }
+
+            for (var i = 0; i < value.Length; i++)
+            {
+                var character = value[i];
+                if (!((character >= '0' && character <= '9') ||
+                      (character >= 'a' && character <= 'f') ||
+                      (character >= 'A' && character <= 'F')))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool HashMatches(string path, string expectedSha256)
+        {
+            if (!File.Exists(path) || !IsValidSha256(expectedSha256))
+            {
+                return false;
+            }
+
+            using (var stream = File.OpenRead(path))
+            using (var sha256 = SHA256.Create())
+            {
+                var actual = BitConverter.ToString(sha256.ComputeHash(stream)).Replace("-", string.Empty);
+                return string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        private static string DownloadRoot()
+        {
+            return Path.Combine(AppPaths.LocalRoot(), "Updates");
+        }
+
+        private static bool IsDownloadedInstallerPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return false;
+            }
+
+            var root = Path.GetFullPath(DownloadRoot()).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            return Path.GetFullPath(path).StartsWith(root, StringComparison.OrdinalIgnoreCase);
         }
 
         private static async Task<string> ReadLimitedStringAsync(Stream stream)
@@ -152,6 +364,9 @@ namespace rattlepop.Util
 
             [DataMember(Name = "notes")]
             public string Notes { get; set; }
+
+            [DataMember(Name = "sha256")]
+            public string Sha256 { get; set; }
         }
     }
 }

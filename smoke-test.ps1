@@ -80,7 +80,8 @@ $settingsWindowSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattl
 foreach ($accessibleName in @(
     'Cursor size', 'Grow and shrink speed', 'Visible duration',
     'Shake window', 'Shake speed', 'Direction changes',
-    'Keyboard trigger mode', 'Keyboard trigger method', 'Keyboard shortcut')) {
+    'Keyboard trigger mode', 'Keyboard trigger method', 'Keyboard shortcut',
+    'Laser pointer shortcut mode', 'Laser pointer shortcut')) {
     if (-not $settingsWindowXaml.Contains("AutomationProperties.Name=`"$accessibleName`"")) {
         throw "Settings accessibility name is missing: $accessibleName"
     }
@@ -100,6 +101,27 @@ if (-not $licensePanelXaml.Contains('AutomationProperties.Name="License key"') -
     -not $roleAdjustXaml.Contains('AutomationProperties.Name="Horizontal cursor offset"') -or
     -not $roleAdjustXaml.Contains('AutomationProperties.Name="Vertical cursor offset"')) {
     throw "License or cursor-position inputs are missing accessibility names."
+}
+
+$appSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\App.xaml.cs") -Raw
+$updateSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\Util\UpdateCheck.cs") -Raw
+$updateWindowXaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\UpdateWindow.xaml") -Raw
+$updateWindowSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\UpdateWindow.xaml.cs") -Raw
+$laserOverlaySource = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\LaserOverlayWindow.cs") -Raw
+$buildSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot "build.ps1") -Raw
+if ($appSource -match 'OpenUpdateDownload|UpdateCheck\.OpenDownload' -or
+    $appSource -notmatch 'OpenUpdatePrompt\(update\)' -or
+    $updateSource -notmatch 'DataMember\(Name = "sha256"\)' -or
+    $updateSource -notmatch 'HashMatches\(temporaryPath, update\.Sha256\)' -or
+    $updateSource -notmatch 'DownloadUrl \+ "\?version="' -or
+    $updateWindowXaml -notmatch '<ProgressBar' -or
+    $updateWindowSource -notmatch 'InstallButton\.Content = "Install update"' -or
+    $buildSource -notmatch 'sha256 = \$hash') {
+    throw "The automatic verified-update flow is incomplete."
+}
+if ($laserOverlaySource -match '\bHide\(\);' -or
+    $laserOverlaySource -notmatch 'Opacity = 0;\s*_surface\.InvalidateVisual\(\);') {
+    throw "Laser overlays can retain a hidden stale frame."
 }
 
 $installerScript = Get-Content -LiteralPath (Join-Path $PSScriptRoot "installer\rattlepop.nsi") -Raw
@@ -145,4 +167,4 @@ finally {
     }
 }
 
-Write-Host "Smoke test passed: licensing self-checks, cursor refresh, clean bundle, and upgrade shutdown handoff."
+Write-Host "Smoke test passed: licensing, verified updater, laser lifecycle, cursor refresh, and upgrade handoff."

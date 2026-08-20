@@ -44,6 +44,7 @@ namespace rattlepop.Mouse
         private bool _hotkeyHeld;
         private bool _hotkeyMatched;
         private bool _laserHotkeyMatched;
+        private bool _laserHotkeyHeld;
         private HashSet<Forms.Keys> _hotkeyRequiredModifiers;
         private Forms.Keys _hotkeyKey;
         private HashSet<Forms.Keys> _laserHotkeyRequiredModifiers;
@@ -86,6 +87,8 @@ namespace rattlepop.Mouse
         internal event EventHandler<MouseEventExtArgs> MouseUp;
 
         internal event EventHandler LaserToggleRequested;
+
+        internal event Action<bool> LaserHoldChanged;
 
         internal event EventHandler LaserCancelRequested;
 
@@ -291,6 +294,9 @@ namespace rattlepop.Mouse
         private static string LaserHotkeyKey =>
             HotkeySettings.NormalizeKey(Properties.Settings.Default.LaserHotkeyKey);
 
+        private static string LaserHotkeyActivationMode =>
+            HotkeySettings.NormalizeActivationMode(Properties.Settings.Default.LaserHotkeyActivationMode);
+
         /// <summary>
         /// While the settings window is recording a shortcut, the detector must not track keys
         /// or activate the overlay. Clears held-key state so a shortcut recorded with keys still
@@ -314,6 +320,7 @@ namespace rattlepop.Mouse
             _hotkeyHeld = false;
             _hotkeyMatched = false;
             _laserHotkeyMatched = false;
+            SetLaserHotkeyHeld(false);
             _shakeGestureActive = false;
             _mousePositions.Clear();
             ClearShakeVisibility();
@@ -374,6 +381,7 @@ namespace rattlepop.Mouse
             _hotkeyMatched = false;
             _laserHotkeyMatched = false;
             _hotkeyHeld = false;
+            SetLaserHotkeyHeld(false);
             DebugLog.Write(
                 "Transient input state reset: reason=" + reason +
                 ", togglePreserved=" + (_toggleActive ? "On" : "Off"));
@@ -539,9 +547,21 @@ namespace rattlepop.Mouse
                 _laserHotkeyKey,
                 IsWindowsKeyDown,
                 exactModifiers: false);
-            if (ConsumeShortcutRisingEdge(laserMatched, laserCorePressed, ref _laserHotkeyMatched))
+            var laserRisingEdge = ConsumeShortcutRisingEdge(
+                laserMatched,
+                laserCorePressed,
+                ref _laserHotkeyMatched);
+            if (IsLaserToggleMode(LaserHotkeyActivationMode))
             {
-                LaserToggleRequested?.Invoke(this, EventArgs.Empty);
+                SetLaserHotkeyHeld(false);
+                if (ShouldToggleLaser(LaserHotkeyActivationMode, laserRisingEdge))
+                {
+                    LaserToggleRequested?.Invoke(this, EventArgs.Empty);
+                }
+            }
+            else
+            {
+                SetLaserHotkeyHeld(ShouldHoldLaser(LaserHotkeyActivationMode, laserMatched));
             }
 
             if (DoubleControlActivation)
@@ -589,6 +609,17 @@ namespace rattlepop.Mouse
                 }
                 QueueEffectiveStateUpdate();
             }
+        }
+
+        private void SetLaserHotkeyHeld(bool held)
+        {
+            if (_laserHotkeyHeld == held)
+            {
+                return;
+            }
+
+            _laserHotkeyHeld = held;
+            LaserHoldChanged?.Invoke(held);
         }
 
         private void HandleDoubleControlKeyDown(ControlKeySide side, int timestamp)
@@ -817,6 +848,19 @@ namespace rattlepop.Mouse
             {
                 throw new InvalidOperationException("Windows-key release must not toggle the laser shortcut.");
             }
+
+            if (!IsLaserToggleMode(HotkeySettings.ToggleMode) ||
+                IsLaserToggleMode(HotkeySettings.HoldMode) ||
+                IsLaserToggleMode("unexpected") ||
+                !ShouldToggleLaser(HotkeySettings.ToggleMode, true) ||
+                ShouldToggleLaser(HotkeySettings.ToggleMode, false) ||
+                ShouldToggleLaser(HotkeySettings.HoldMode, true) ||
+                !ShouldHoldLaser(HotkeySettings.HoldMode, true) ||
+                ShouldHoldLaser(HotkeySettings.HoldMode, false) ||
+                ShouldHoldLaser(HotkeySettings.ToggleMode, true))
+            {
+                throw new InvalidOperationException("Laser shortcut mode self-check failed.");
+            }
         }
 
         private static void ExpectControlSide(
@@ -958,9 +1002,28 @@ namespace rattlepop.Mouse
 
         private void RefreshLaserShortcutCache()
         {
+            SetLaserHotkeyHeld(false);
             _laserHotkeyRequiredModifiers = GetRequiredModifiers(LaserHotkeyModifiers);
             _laserHotkeyKey = ParseKey(LaserHotkeyKey);
             _laserHotkeyMatched = false;
+        }
+
+        private static bool IsLaserToggleMode(string mode)
+        {
+            return string.Equals(
+                HotkeySettings.NormalizeActivationMode(mode),
+                HotkeySettings.ToggleMode,
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool ShouldToggleLaser(string mode, bool risingEdge)
+        {
+            return IsLaserToggleMode(mode) && risingEdge;
+        }
+
+        private static bool ShouldHoldLaser(string mode, bool matched)
+        {
+            return !IsLaserToggleMode(mode) && matched;
         }
 
         private static bool ConsumeShortcutRisingEdge(bool matched, bool corePressed, ref bool previous)
@@ -1135,6 +1198,14 @@ namespace rattlepop.Mouse
             if (e.PropertyName == "LaserHotkeyModifiers" || e.PropertyName == "LaserHotkeyKey")
             {
                 RefreshLaserShortcutCache();
+                return;
+            }
+
+            if (e.PropertyName == "LaserHotkeyActivationMode")
+            {
+                _laserHotkeyMatched = false;
+                SetLaserHotkeyHeld(false);
+                UpdateHotkeyState();
                 return;
             }
 

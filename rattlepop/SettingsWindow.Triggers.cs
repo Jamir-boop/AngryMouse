@@ -29,6 +29,7 @@ namespace rattlepop
             "HotkeyKey",
             "LaserHotkeyModifiers",
             "LaserHotkeyKey",
+            "LaserHotkeyActivationMode",
             "ShakeTrackingInterval",
             "ShakeMinimumSpeed",
             "ShakeMinimumTurns"
@@ -101,6 +102,8 @@ namespace rattlepop
                 HotkeySettings.NormalizeModifiers(Properties.Settings.Default.LaserHotkeyModifiers);
             Properties.Settings.Default.LaserHotkeyKey =
                 HotkeySettings.NormalizeKey(Properties.Settings.Default.LaserHotkeyKey);
+            Properties.Settings.Default.LaserHotkeyActivationMode =
+                HotkeySettings.NormalizeActivationMode(Properties.Settings.Default.LaserHotkeyActivationMode);
             if (string.Equals(Properties.Settings.Default.LaserHotkeyKey, "Escape", StringComparison.OrdinalIgnoreCase))
             {
                 Properties.Settings.Default.LaserHotkeyModifiers = HotkeySettings.DefaultKey;
@@ -146,6 +149,15 @@ namespace rattlepop
             if (_loading) return;
 
             SaveActivationSettings();
+        }
+
+        private void LaserHotkeyActivationModeComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_loading) return;
+
+            Properties.Settings.Default.LaserHotkeyActivationMode = HotkeySettings.NormalizeActivationMode(
+                GetSelectedComboBoxTag(LaserHotkeyActivationModeComboBox, HotkeySettings.ToggleMode));
+            ScheduleSettingsSave();
         }
 
         private void HotkeyActivationMethodComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)

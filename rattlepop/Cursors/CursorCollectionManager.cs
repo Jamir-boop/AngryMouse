@@ -946,6 +946,7 @@ namespace rattlepop.Cursors
                     CreateSettingElement("HotkeyKey", HotkeySettings.NormalizeKey(settings.HotkeyKey)),
                     CreateSettingElement("LaserHotkeyModifiers", HotkeySettings.NormalizeModifiers(settings.LaserHotkeyModifiers)),
                     CreateSettingElement("LaserHotkeyKey", HotkeySettings.NormalizeKey(settings.LaserHotkeyKey)),
+                    CreateSettingElement("LaserHotkeyActivationMode", HotkeySettings.NormalizeActivationMode(settings.LaserHotkeyActivationMode)),
                     CreateSettingElement("HideBuiltInCursor", settings.HideBuiltInCursor.ToString().ToLowerInvariant()),
                     CreateSettingElement("CursorSourceMode", settings.CursorSourceMode ?? string.Empty),
                     CreateSettingElement("CursorCollectionName", settings.CursorCollectionName ?? string.Empty),
@@ -1249,6 +1250,11 @@ namespace rattlepop.Cursors
             if (TryGetSettingValue(values, "LaserHotkeyKey", out stringValue))
             {
                 settings.LaserHotkeyKey = HotkeySettings.NormalizeKey(stringValue);
+            }
+
+            if (TryGetSettingValue(values, "LaserHotkeyActivationMode", out stringValue))
+            {
+                settings.LaserHotkeyActivationMode = HotkeySettings.NormalizeActivationMode(stringValue);
             }
 
             if (string.Equals(settings.LaserHotkeyKey, "Escape", StringComparison.OrdinalIgnoreCase))

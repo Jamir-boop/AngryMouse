@@ -3,6 +3,16 @@ param([switch]$ValidateOnly)
 
 $ErrorActionPreference = "Stop"
 $site = Join-Path $PSScriptRoot "public-site"
+
+function Get-Sha256([string]$Path) {
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $sha256 = [Security.Cryptography.SHA256]::Create()
+        try { return ([BitConverter]::ToString($sha256.ComputeHash($stream)) -replace '-', '').ToLowerInvariant() }
+        finally { $sha256.Dispose() }
+    }
+    finally { $stream.Dispose() }
+}
 $required = @(
     "index.html", "download\index.html", "eula\index.html", "go\shake\index.html",
     "privacy\index.html", "refund\index.html", "support\index.html",
@@ -30,6 +40,15 @@ foreach ($file in @("download\rattlepop-setup.exe", $versionedInstaller, "$versi
     if (-not (Test-Path -LiteralPath (Join-Path $site $file) -PathType Leaf)) {
         throw "Required release file is missing: $file"
     }
+}
+$manifestHash = [string]$manifest.sha256
+if ($manifestHash -notmatch '^[0-9a-f]{64}$') {
+    throw "version.json contains an invalid SHA-256 checksum."
+}
+$stableHash = Get-Sha256 (Join-Path $site "download\rattlepop-setup.exe")
+$versionedHash = Get-Sha256 (Join-Path $site $versionedInstaller)
+if ($stableHash -ne $manifestHash -or $versionedHash -ne $manifestHash) {
+    throw "Published installer checksums do not match version.json."
 }
 
 $homePage = Get-Content -LiteralPath (Join-Path $site "index.html") -Raw

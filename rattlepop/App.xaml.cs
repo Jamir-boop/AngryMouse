@@ -73,9 +73,9 @@ namespace rattlepop
 
         private UpdateInfo _availableUpdate;
 
-        private bool _updateBalloonActive;
-
         private bool _updateDownloadActive;
+
+        private UpdateWindow _updateWindow;
 
         private DispatcherTimer _licenseClockTimer;
 
@@ -194,6 +194,7 @@ namespace rattlepop
             StartSingleInstanceSignalListener();
 
             base.OnStartup(e);
+            _ = UpdateCheck.CleanupDownloadsAsync();
             var firstRun = UpgradeSettingsAndDetectFirstRun();
             RunTuned3001DefaultsSelfCheck();
             RunStartupDisplayPolicySelfCheck();
@@ -248,6 +249,7 @@ namespace rattlepop
             _detector.MouseDown += OnMouseDown;
             _detector.MouseUp += OnMouseUp;
             _detector.LaserToggleRequested += OnLaserToggleRequested;
+            _detector.LaserHoldChanged += OnLaserHoldChanged;
             _detector.LaserCancelRequested += OnLaserCancelRequested;
 
             if (_debug)
@@ -406,7 +408,6 @@ namespace rattlepop
             {
                 var window = new LaserOverlayWindow(screen, _laserTrailState);
                 window.Show();
-                window.Hide();
                 _laserOverlayWindows.Add(window);
             }
         }
@@ -647,7 +648,7 @@ namespace rattlepop
             {
                 if (_availableUpdate != null)
                 {
-                    OpenUpdateDownload();
+                    OpenUpdatePrompt(_availableUpdate);
                     return;
                 }
 
@@ -667,15 +668,6 @@ namespace rattlepop
 
             _notifyIcon.ContextMenuStrip = menu;
             _notifyIcon.DoubleClick += (s, e) => Current.Dispatcher.BeginInvoke(new Action(OpenSettingsWindow));
-            _notifyIcon.BalloonTipClicked += (s, e) =>
-            {
-                if (_updateBalloonActive)
-                {
-                    _updateBalloonActive = false;
-                    OpenUpdateDownload();
-                }
-            };
-            _notifyIcon.BalloonTipClosed += (s, e) => { _updateBalloonActive = false; };
         }
 
         private static bool UpgradeSettingsAndDetectFirstRun()
@@ -806,7 +798,7 @@ namespace rattlepop
                 var version = update.Version.ToString(3);
                 if (_updateMenuItem != null)
                 {
-                    _updateMenuItem.Text = "Download rattlepop " + version + "...";
+                    _updateMenuItem.Text = "Install rattlepop " + version + "...";
                 }
 
                 if (!userInitiated && string.Equals(settings.LastNotifiedVersion, version, StringComparison.OrdinalIgnoreCase))
@@ -816,12 +808,7 @@ namespace rattlepop
 
                 settings.LastNotifiedVersion = version;
                 TrySaveApplicationSettings("Update notification settings save failed");
-                _updateBalloonActive = true;
-                _notifyIcon?.ShowBalloonTip(
-                    8000,
-                    "rattlepop " + version + " is available",
-                    string.IsNullOrWhiteSpace(update.Notes) ? "Click to download the update." : update.Notes + "\nClick to download.",
-                    ToolTipIcon.Info);
+                OpenUpdatePrompt(update);
             }
             catch (Exception ex)
             {
@@ -852,8 +839,19 @@ namespace rattlepop
                    nowUtc - lastCheck.ToUniversalTime() >= TimeSpan.FromHours(24);
         }
 
-        private async void OpenUpdateDownload()
+        private async void OpenUpdatePrompt(UpdateInfo update)
         {
+            if (_updateWindow != null)
+            {
+                if (_updateWindow.WindowState == WindowState.Minimized)
+                {
+                    _updateWindow.WindowState = WindowState.Normal;
+                }
+
+                _updateWindow.Activate();
+                return;
+            }
+
             if (_updateDownloadActive)
             {
                 return;
@@ -883,12 +881,19 @@ namespace rattlepop
                     return;
                 }
 
-                UpdateCheck.OpenDownload();
+                _updateWindow = new UpdateWindow(update);
+                _updateWindow.Closed += (sender, args) => _updateWindow = null;
+                _updateWindow.Show();
+                _updateWindow.Activate();
             }
             catch (Exception ex)
             {
-                DebugLog.WriteException("Opening update download failed", ex);
-                _notifyIcon?.ShowBalloonTip(4000, "Could not open the update", UpdateCheck.DownloadUrl, ToolTipIcon.Warning);
+                DebugLog.WriteException("Opening update prompt failed", ex);
+                _notifyIcon?.ShowBalloonTip(
+                    4000,
+                    "Could not prepare the update",
+                    "Check your connection and try again.",
+                    ToolTipIcon.Warning);
             }
             finally
             {
@@ -1188,6 +1193,7 @@ namespace rattlepop
             _detector.MouseDown -= OnMouseDown;
             _detector.MouseUp -= OnMouseUp;
             _detector.LaserToggleRequested -= OnLaserToggleRequested;
+            _detector.LaserHoldChanged -= OnLaserHoldChanged;
             _detector.LaserCancelRequested -= OnLaserCancelRequested;
             _detector.Dispose();
             Current.Shutdown();
@@ -1341,6 +1347,13 @@ namespace rattlepop
             Dispatcher.BeginInvoke(
                 DispatcherPriority.Input,
                 new Action(() => SetLaserPointerActive(!_laserPointerActive)));
+        }
+
+        private void OnLaserHoldChanged(bool active)
+        {
+            Dispatcher.BeginInvoke(
+                DispatcherPriority.Input,
+                new Action(() => SetLaserPointerActive(active)));
         }
 
         private void OnLaserCancelRequested(object sender, EventArgs e)

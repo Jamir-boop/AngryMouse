@@ -15,6 +15,7 @@ namespace rattlepop
         private readonly LaserTrailState _trail;
         private readonly LaserTrailSurface _surface;
         private DpiScale _dpi = new DpiScale(1, 1);
+        private bool _revealPending;
 
         public LaserOverlayWindow(ScreenInfo screen, LaserTrailState trail)
         {
@@ -31,6 +32,7 @@ namespace rattlepop
             ShowActivated = false;
             ShowInTaskbar = false;
             Topmost = true;
+            Opacity = 0;
             WindowStyle = WindowStyle.None;
         }
 
@@ -62,11 +64,9 @@ namespace rattlepop
         {
             if (!_surface.HasVisibleSegment())
             {
-                if (IsVisible)
-                {
-                    Hide();
-                }
-
+                _revealPending = false;
+                Opacity = 0;
+                _surface.InvalidateVisual();
                 return;
             }
 
@@ -78,6 +78,20 @@ namespace rattlepop
             }
 
             _surface.InvalidateVisual();
+            if (Opacity == 0 && !_revealPending)
+            {
+                _revealPending = true;
+                Dispatcher.BeginInvoke(
+                    DispatcherPriority.Background,
+                    new Action(() =>
+                    {
+                        _revealPending = false;
+                        if (IsVisible && _surface.HasVisibleSegment())
+                        {
+                            Opacity = 1;
+                        }
+                    }));
+            }
         }
 
         private void UpdateDpiAndBounds()
@@ -437,7 +451,7 @@ namespace rattlepop
             }
 
             state.Clear();
-            if (state._renderTimer.IsEnabled)
+            if (state._renderTimer.IsEnabled || state._strokes.Count != 0 || state._segments.Count != 0)
             {
                 throw new InvalidOperationException("Empty laser timer self-check failed.");
             }

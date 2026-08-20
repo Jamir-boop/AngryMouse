@@ -1,8 +1,8 @@
 # rattlepop release ledger
 
-Last updated: 2026-08-12
-Local development version: 3.4.2
-Public release status: 3.4.2 launched at `rattlepop.click`; monitor the first genuine order
+Last updated: 2026-08-13
+Local development version: 3.4.4
+Public release status: 3.4.4 is live at `rattlepop.click`; installed-app acceptance is next
 
 This file contains current decisions, blockers, and release checks. Completed implementation history remains available in Git.
 
@@ -25,7 +25,7 @@ This file contains current decisions, blockers, and release checks. Completed im
 - Paid entitlement refresh starts after day 10, warns once after day 20, and gates after day 30 without successful validation.
 - Definitive invalid, expired, disabled, refunded, wrong-product, or wrong-variant responses gate immediately without deleting the saved key.
 - Update downloads require entitlement validation when due.
-- Updates are check-and-notify only. The app does not download or install updates automatically.
+- A detected update opens one small non-modal window and downloads a checksum-verified installer in the background. Installation starts only after the user selects Install; canceled and completed downloads are removed.
 - Initial installers are unsigned and per-user, with no UAC requirement.
 - Standard, Standard Black, Adwaita, and Adwaita Yellow are product-owned cursor collections. Standard is the fresh-install default.
 - The application has no analytics or telemetry SDK.
@@ -38,7 +38,7 @@ This file contains current decisions, blockers, and release checks. Completed im
 - Trial, activation, validation, deactivation, update entitlement, and local DPAPI state are implemented.
 - All activation gestures share one license gate.
 - Settings includes license, cursor, trigger, advanced, and about sections.
-- The updater uses a fixed HTTPS manifest and fixed download page.
+- The updater uses a fixed HTTPS manifest and fixed installer URL, requires the published SHA-256, and does not accept manifest redirects.
 - The NSIS installer is per-user and preserves application data by default.
 - Upgrade shutdown waits for real executable write access.
 - Four bundled collections contain all 14 roles and calibrated hotspot manifests.
@@ -46,8 +46,8 @@ This file contains current decisions, blockers, and release checks. Completed im
 - Lemon Squeezy approved the live store on 2026-08-10; `shop.rattlepop.click` responds over HTTPS.
 - Cursor activation latency, cursor restoration, hotspot calibration, and installer executable-lock handling were improved in versions 3.2.1 through 3.2.3.
 - The Signal Rail settings redesign shipped in the 3.3.0 development line.
-- Laser pointer mode, its licensed activation gate, shortcut, pass-through drawing, multi-monitor overlays, and focused self-checks are implemented in the 3.4.0 through 3.4.2 development line.
-- The public home page now presents both cursor enlargement and Laser pointer product proof while checkout and downloads remain gated.
+- Laser pointer mode, its licensed activation gate, Hold/Toggle shortcut, pass-through drawing, multi-monitor overlays, and focused self-checks are implemented in the 3.4.0 through 3.4.4 development line.
+- The public home page presents cursor enlargement and Laser pointer product proof, with live checkout and installer downloads.
 - Debug and Release builds, cursor-resource validation, and upgrade smoke checks exist in `smoke-test.ps1`.
 
 ## Review findings — resolved 2026-08-11
@@ -64,17 +64,17 @@ This file contains current decisions, blockers, and release checks. Completed im
 - `SettingsWindow.xaml.cs` is 1,832 lines after trigger logic moved to the focused 581-line `SettingsWindow.Triggers.cs` partial. Continue extracting only a feature area that must change; do not start a broad rewrite before release.
 - Keep the checked-in Impeccable tooling if it remains part of the project workflow, but prune obsolete generated mock and review images before the public-release tag. They add about 28 MiB and do not ship in the installer.
 
-## Implemented feature — Laser pointer (3.4.0 through 3.4.2)
+## Implemented feature — Laser pointer (3.4.0 through 3.4.4)
 
 ### Confirmed behavior
 
 - Laser mode starts Off after every launch. The tray command directly below Settings is always available and shows the armed state with its check mark and tooltip.
-- The Triggers page contains one Signal Rail panel with a live On/Off switch, optional shortcut recorder, Clear action, and `Not assigned` default.
-- The assigned shortcut toggles only on its rising edge. `Esc` turns laser mode Off. Shortcut, `Esc`, click, and drag input always pass through to Windows and the application underneath.
+- The Triggers page contains one Signal Rail panel with a live On/Off switch, Hold/Toggle shortcut mode, optional shortcut recorder, Clear action, and `Not assigned` default.
+- Toggle switches only on the shortcut rising edge. Hold keeps Laser active only while the shortcut matches. `Esc` turns laser mode Off. Shortcut, `Esc`, click, and drag input always pass through to Windows and the application underneath.
 - Left-drag draws while the underlying application still receives the drag. Right and middle buttons are unchanged. Shake and cursor enlargement can remain active at the same time.
 - The existing license gate controls Off-to-On changes. License denial leaves the mode Off and opens the current license prompt.
 - Native WPF overlays render a fixed red, maximum 4-DIP trail with 0.6 point smoothing, a 50-sample taper, and quartic one-second expiry. Single points are invisible and separate strokes fade independently.
-- One click-through overlay is reused per monitor. It clips at monitor edges, converts global physical coordinates for each monitor DPI, and is visible only while a trail draws or fades.
+- One click-through overlay is reused per monitor. It clips at monitor edges, converts global physical coordinates for each monitor DPI, stays composed at zero opacity while idle, and becomes opaque only after a fresh trail frame renders.
 - Trails clear on mode exit, session or desktop change, display reconfiguration, license loss, and application exit. The render timer stops when no trail remains.
 - Version 1 has no configurable color, width, fade duration, collaboration, saved active state, Windows-key shortcut, or cursor badge. No Excalidraw code, asset, package, or new runtime dependency is included.
 
@@ -85,7 +85,30 @@ This file contains current decisions, blockers, and release checks. Completed im
 - [x] Add `LaserHotkeyModifiers` and `LaserHotkeyKey` with reset and backward-compatible package import/export behavior.
 - [x] Extend the existing global hook with pass-through mouse down/up, shortcut toggle, and cancel notifications.
 - [x] Add active-only per-monitor WPF trail overlays and the focused debug self-check.
-- [x] Bump assembly, file, and informational versions through 3.4.2. Add real Laser product proof to the public website without opening checkout or downloads.
+- [x] Bump assembly, file, and informational versions through 3.4.4. Add real Laser product proof to the public website.
+
+### 3.4.3 Laser shortcut and stale-frame corrections — 2026-08-13
+
+- [x] Add a persisted Hold/Toggle control for the Laser shortcut. Toggle remains the upgrade-safe default.
+- [x] Reuse the existing activation-mode vocabulary and settings package import/export path; add no dependency or settings framework.
+- [x] Attempt deferred overlay reveal after clearing. Installed 3.4.3 testing showed that hiding and showing the layered window still retained one stale compositor frame; 3.4.4 supersedes this approach.
+- [x] Extend the Debug input-policy self-check and settings accessibility smoke coverage.
+- [x] Debug build and `./smoke-test.ps1` completed with zero warnings and zero errors.
+- [x] Complete the configured Release build, publication, and live artifact verification. Both public installer URLs match SHA-256 `042837150e82936ae5583cd5169012f0b9517c00f5a26e1b6dd33cc8e8758d5a`.
+- [x] Complete the 3.4.2 to 3.4.3 installed-app update and installer upgrade test. The update was found and installed, but required a second tray-menu visit and a browser download.
+- [ ] Manually verify Hold, Toggle, `Esc`, and pass-through drawing in the installed build.
+
+### 3.4.4 updater and Laser compositor corrections — 2026-08-13
+
+- [x] Replace the two-step tray and browser flow with one update window that downloads automatically, shows progress, and enables Install only after SHA-256 verification.
+- [x] Keep installation user-controlled. Launch the visible NSIS installer only after Install is selected, and remove canceled or completed downloads without leaving setup files in Downloads.
+- [x] Serialize update prompts and entitlement checks so repeated tray or notification actions cannot start parallel downloads or browsers.
+- [x] Keep Laser overlay windows composed at zero opacity instead of hiding them. Clear and repaint the transparent surface before revealing the first new stroke.
+- [x] Add updater checksum, size, cleanup, progress, cache-busting, and Laser lifecycle smoke checks without a new runtime dependency.
+- [x] Complete Debug, configured Release, installer, site validation, deployment, and the real Release updater-download check. Manifest and cache-busted installer SHA-256 are `2a0f3bc98846df2ad486db0c2d26309bc6ef559e6a0dcad88475160b3e7d973c`.
+- [ ] Install 3.4.4 through the existing 3.4.3 updater and verify settings, license data, cursor collections, one Apps & Features entry, and application relaunch.
+- [ ] Verify the Laser no longer shows a stale first frame after Off, On, and the first new stroke.
+- [ ] Publish a later patch only after 3.4.4 is installed, then use it to verify the new automatic prompt, verified background download, Install action, cancel cleanup, and successful-upgrade cleanup end to end.
 
 ### 3.4.0 verification gates
 
@@ -170,14 +193,14 @@ This file contains current decisions, blockers, and release checks. Completed im
 ## Updater readiness
 
 - [x] Uses fixed HTTPS manifest and installer URLs; the manifest cannot redirect downloads.
-- [x] Enforces a 10-second HTTP timeout and a 64 KiB response limit.
+- [x] Enforces a 60-second HTTP timeout, a 64 KiB manifest limit, and a 64 MiB installer limit.
 - [x] Rejects malformed versions, ignores equal or older versions, truncates release notes, checks at most once per 24 hours, and notifies once per version.
-- [x] Serializes update-download clicks and validates paid entitlement before opening the installer URL.
+- [x] Serializes update prompts and validates paid entitlement before downloading the installer.
 - [x] Network and HTTP failures are logged and remain non-modal during background checks.
 - [x] Published the configured versioned installer, stable `rattlepop-setup.exe`, checksum, and `version.json` together.
-- [x] Verified HTTP 200 for every release file, manifest version 3.4.2, and an exact SHA-256 match for the downloaded stable installer.
+- [x] Verified manifest version 3.4.4 and an exact SHA-256 match through the same versioned installer URL used by the Release updater. Cloudflare's previously cached bare alias can serve 3.4.3 until its edge TTL expires; the public page and app use the version query and receive 3.4.4.
 - [ ] From an installed older build, verify newer, equal, older, malformed, oversized, unavailable, and offline manifests.
-- [ ] Verify one notification per version, one browser launch after repeated clicks, successful licensed download, and blocked refunded or expired entitlement.
+- [ ] Verify one prompt per version, one download after repeated clicks, successful licensed install and cleanup, and blocked refunded or expired entitlement.
 - [x] Verified the published installer is byte-identical to the locally tested installer. The local upgrade preserves cursor and license data, leaves one Apps & Features entry, and launches 3.4.2.
 
 ## Release checklist

@@ -120,6 +120,7 @@ namespace rattlepop
             NormalizeHotkeySettingValues();
             NormalizeLaserHotkeySettingValues();
             SelectComboBoxItemByTag(HotkeyActivationModeComboBox, Properties.Settings.Default.HotkeyActivationMode);
+            SelectComboBoxItemByTag(LaserHotkeyActivationModeComboBox, Properties.Settings.Default.LaserHotkeyActivationMode);
             SelectComboBoxItemByTag(HotkeyActivationMethodComboBox, Properties.Settings.Default.HotkeyActivationMethod);
             HotkeyDoubleControlRequireWindowsKeyCheckBox.IsChecked =
                 Properties.Settings.Default.HotkeyDoubleControlRequireWindowsKey;
@@ -278,6 +279,10 @@ namespace rattlepop
             HotkeyActivationModeComboBox.Items.Clear();
             AddComboBoxItem(HotkeyActivationModeComboBox, "Hold", HotkeySettings.HoldMode);
             AddComboBoxItem(HotkeyActivationModeComboBox, "Toggle", HotkeySettings.ToggleMode);
+
+            LaserHotkeyActivationModeComboBox.Items.Clear();
+            AddComboBoxItem(LaserHotkeyActivationModeComboBox, "Hold", HotkeySettings.HoldMode);
+            AddComboBoxItem(LaserHotkeyActivationModeComboBox, "Toggle", HotkeySettings.ToggleMode);
 
             HotkeyActivationMethodComboBox.Items.Clear();
             AddComboBoxItem(HotkeyActivationMethodComboBox, "Shortcut", HotkeySettings.ShortcutMethod);
