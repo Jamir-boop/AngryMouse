@@ -2,7 +2,7 @@
 
 Last updated: 2026-10-14
 Local development version: 3.5.1
-Public release status: 3.4.4 is live at `rattlepop.click`; the tested 3.5.1 update package is prepared locally. Deployment and live verification are pending.
+Public release status: 3.5.1 is live at `rattlepop.click`. The manifest and both updater download routes match the tested installer.
 
 This file contains current decisions, blockers, and release checks. Completed implementation history remains available in Git.
 
@@ -13,6 +13,7 @@ This file contains current decisions, blockers, and release checks. Completed im
 - [x] Pass all 14 pipeline checks in `run-c7fee93d146d`, including the complete `smoke-test.ps1`, silent install, 3.4.4-to-3.5.1 upgrade, settings/data retention, uninstall, recovery mutex exclusion, and reentrant restoration. The summary records `passed=true` and `restored=true`.
 - [x] Restore the existing installation records, shortcuts, and user data. Remove the temporary scheduled task and retain the test logs and screenshots.
 - [x] Collect the tested installer and its SHA-256 metadata in local `dist/`. This does not publish a release.
+- [x] Publish 3.5.1 through Cloudflare Pages deployment `a92339b5`. Verify the live manifest, stable download, version-query download used by 3.4.4, versioned download used by 3.5.1, and checksum file. Both updater routes also pass a .NET Framework download check on workLP with SHA-256 `654768531e582a55cefc367369367a0371b3e337044b1ffeec6b191d7b71c012`. The user still needs to test the installed updater's download and Install flow.
 
 The repeatable entry point is `tools/test-windows.py`. Windows 11, physical multi-monitor configurations, and the secure desktop remain outside this run's coverage.
 
