@@ -56,6 +56,8 @@ namespace rattlepop.Mouse
         private readonly DoubleControlGestureTracker _doubleControlGesture = new DoubleControlGestureTracker();
         private bool _leftControlKeyDown;
         private bool _rightControlKeyDown;
+        private bool _leftShiftKeyDown;
+        private bool _rightShiftKeyDown;
         private bool _leftWindowsKeyDown;
         private bool _rightWindowsKeyDown;
         private bool _rightAltKeyDown;
@@ -384,6 +386,8 @@ namespace rattlepop.Mouse
             _pressedKeys.Clear();
             _leftControlKeyDown = false;
             _rightControlKeyDown = false;
+            _leftShiftKeyDown = false;
+            _rightShiftKeyDown = false;
             _leftWindowsKeyDown = false;
             _rightWindowsKeyDown = false;
             _rightAltKeyDown = false;
@@ -439,12 +443,12 @@ namespace rattlepop.Mouse
                 if (_rightAltKeyDown)
                 {
                     CancelDoubleControlGesture();
-                    RemoveAltGrKeys();
                     if (sideKnown)
                     {
                         SetControlKeyState(side, false);
                     }
 
+                    RemoveAltGrKeys();
                     UpdateHotkeyState();
                     return;
                 }
@@ -454,7 +458,6 @@ namespace rattlepop.Mouse
                     if (sideKnown)
                     {
                         HandleDoubleControlKeyDown(side, GetKeyboardTimestamp(e));
-                        SetControlKeyState(side, true);
                     }
                     else
                     {
@@ -464,7 +467,8 @@ namespace rattlepop.Mouse
                     }
                 }
 
-                _pressedKeys.Add(Forms.Keys.ControlKey);
+                if (sideKnown) SetControlKeyState(side, true);
+                else _pressedKeys.Add(Forms.Keys.ControlKey);
                 UpdateHotkeyState();
                 return;
             }
@@ -474,7 +478,8 @@ namespace rattlepop.Mouse
                 CancelDoubleControlGesture();
             }
 
-            _pressedKeys.Add(NormalizeKey(e.KeyCode));
+            if (NormalizeKey(e.KeyCode) == Forms.Keys.ShiftKey) SetShiftKeyState(e, true);
+            else _pressedKeys.Add(NormalizeKey(e.KeyCode));
             UpdateHotkeyState();
         }
 
@@ -510,13 +515,22 @@ namespace rattlepop.Mouse
 
             if (IsControlKey(e.KeyCode))
             {
-                _pressedKeys.Remove(Forms.Keys.ControlKey);
+                ControlKeySide side;
+                var sideKnown = TryGetControlKeySide(e, out side);
+                if (sideKnown)
+                {
+                    SetControlKeyState(side, false);
+                }
+                else
+                {
+                    _leftControlKeyDown = false;
+                    _rightControlKeyDown = false;
+                    _pressedKeys.Remove(Forms.Keys.ControlKey);
+                }
                 if (DoubleControlActivation)
                 {
-                    ControlKeySide side;
-                    if (TryGetControlKeySide(e, out side))
+                    if (sideKnown)
                     {
-                        SetControlKeyState(side, false);
                         if (IsSelectedControlSide(side))
                         {
                             ApplyDoubleControlResult(_doubleControlGesture.OnControlUp(side));
@@ -534,11 +548,13 @@ namespace rattlepop.Mouse
                     }
                 }
 
+                if (_rightAltKeyDown) RemoveAltGrKeys();
                 UpdateHotkeyState();
                 return;
             }
 
-            _pressedKeys.Remove(NormalizeKey(e.KeyCode));
+            if (NormalizeKey(e.KeyCode) == Forms.Keys.ShiftKey) SetShiftKeyState(e, false);
+            else _pressedKeys.Remove(NormalizeKey(e.KeyCode));
             UpdateHotkeyState();
         }
 
@@ -782,6 +798,15 @@ namespace rattlepop.Mouse
         [Conditional("DEBUG")]
         private static void RunKeyboardAdapterDebugSelfCheck()
         {
+            var leftDown = false;
+            var rightDown = false;
+            if (!UpdateModifierSides(false, true, ref leftDown, ref rightDown) ||
+                !UpdateModifierSides(true, true, ref leftDown, ref rightDown) ||
+                !UpdateModifierSides(false, false, ref leftDown, ref rightDown) ||
+                UpdateModifierSides(true, false, ref leftDown, ref rightDown))
+            {
+                throw new InvalidOperationException("Modifier key pairing self-check failed.");
+            }
             ExpectControlSide("explicit left", Forms.Keys.LControlKey, 0, false, false, ControlKeySide.Left);
             ExpectControlSide("explicit right", Forms.Keys.RControlKey, 0, false, false, ControlKeySide.Right);
             ExpectControlSide("generic left", Forms.Keys.ControlKey, ControlScanCode, false, true, ControlKeySide.Left);
@@ -920,14 +945,26 @@ namespace rattlepop.Mouse
 
         private void SetControlKeyState(ControlKeySide side, bool down)
         {
-            if (side == ControlKeySide.Left)
-            {
-                _leftControlKeyDown = down;
-            }
+            if (UpdateModifierSides(side == ControlKeySide.Right, down, ref _leftControlKeyDown, ref _rightControlKeyDown))
+                _pressedKeys.Add(Forms.Keys.ControlKey);
             else
-            {
-                _rightControlKeyDown = down;
-            }
+                _pressedKeys.Remove(Forms.Keys.ControlKey);
+        }
+
+        private void SetShiftKeyState(Forms.KeyEventArgs e, bool down)
+        {
+            var right = e.KeyCode == Forms.Keys.RShiftKey || (e as KeyEventArgsExt)?.ScanCode == 0x36;
+            if (UpdateModifierSides(right, down, ref _leftShiftKeyDown, ref _rightShiftKeyDown))
+                _pressedKeys.Add(Forms.Keys.ShiftKey);
+            else
+                _pressedKeys.Remove(Forms.Keys.ShiftKey);
+        }
+
+        private static bool UpdateModifierSides(bool rightSide, bool down, ref bool left, ref bool right)
+        {
+            if (rightSide) right = down;
+            else left = down;
+            return left || right;
         }
 
         private void SetWindowsKeyState(Forms.Keys key, bool down)
@@ -1289,7 +1326,7 @@ namespace rattlepop.Mouse
                         ", " +
                         GetActivationSummary(DateTime.Now));
                 }
-                MouseShakeArgs args = new MouseShakeArgs(shaking, DateTime.Now);
+                MouseShakeArgs args = new MouseShakeArgs(shaking);
                 MouseShake?.Invoke(this, args);
             }
         }

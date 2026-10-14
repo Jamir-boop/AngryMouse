@@ -22,6 +22,7 @@ namespace rattlepop.Cursors
         private const int MaxRuntimeCacheSize = 100;
         private const int MaxPreviewCacheSize = 100;
         private const int DiskCacheCleanupDays = 30;
+        private const long MaxBitmapPixels = 16L * 1024 * 1024;
 
         private static readonly object LockObject = new object();
         private static readonly object RuntimeLock = new object();
@@ -128,7 +129,7 @@ namespace rattlepop.Cursors
 
             try
             {
-                var cachedBitmap = LoadRuntimeBitmap(path, settings);
+                var cachedBitmap = GetCachedSvgBitmap(path, RuntimeTargetHeight);
                 if (cachedBitmap == null || cachedBitmap.Bitmap == null)
                 {
                     return CursorVisualLoader.BuiltIn("Cursor PNG failed to load. Using built-in cursor.");
@@ -163,16 +164,6 @@ namespace rattlepop.Cursors
             }
         }
 
-        public static BitmapSource GetPreview(string path)
-        {
-            return GetPreview(path, new CursorRoleRenderSettings());
-        }
-
-        public static BitmapSource GetPreview(string collectionName, string roleKey, string path)
-        {
-            return GetPreview(path, CursorCollectionManager.GetRoleSettings(collectionName, roleKey));
-        }
-
         public static void ClearMemory()
         {
             // Use the same locks the readers use, and clear the LRU order lists too, otherwise
@@ -191,14 +182,14 @@ namespace rattlepop.Cursors
             }
         }
 
-        private static BitmapSource GetPreview(string path, CursorRoleRenderSettings roleSettings)
+        public static BitmapSource GetPreview(string path)
         {
             if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
             {
                 return null;
             }
 
-            var key = "preview|" + CreateBitmapCacheKey(path, PreviewTargetHeight, roleSettings);
+            var key = "preview|" + CreateBitmapCacheKey(path, PreviewTargetHeight);
 
             lock (PreviewLock)
             {
@@ -214,7 +205,8 @@ namespace rattlepop.Cursors
 
             try
             {
-                var bitmap = GetCachedSvgBitmap(path, PreviewTargetHeight, roleSettings).Bitmap;
+                var bitmap = GetCachedSvgBitmap(path, PreviewTargetHeight)?.Bitmap;
+                if (bitmap == null) return null;
 
                 lock (PreviewLock)
                 {
@@ -239,17 +231,11 @@ namespace rattlepop.Cursors
             }
         }
 
-        private static CursorCachedBitmap LoadRuntimeBitmap(string path, CursorRoleRenderSettings roleSettings)
-        {
-            return GetCachedSvgBitmap(path, RuntimeTargetHeight, roleSettings);
-        }
-
         private static CursorCachedBitmap GetCachedSvgBitmap(
             string path,
-            int targetHeight,
-            CursorRoleRenderSettings roleSettings)
+            int targetHeight)
         {
-            var cachePath = GetDiskCachePath(path, targetHeight, roleSettings);
+            var cachePath = GetDiskCachePath(path, targetHeight);
             var metadataPath = cachePath + ".txt";
             lock (LockObject)
             {
@@ -264,48 +250,11 @@ namespace rattlepop.Cursors
                 }
             }
 
-            BitmapSource bitmap = null;
-            int cropLeft = 0;
-            int cropTop = 0;
-            int uncroppedWidth = 0;
-            int uncroppedHeight = 0;
+            BitmapSource bitmap;
 
             try
             {
-                using (var stream = File.OpenRead(path))
-                {
-                    var decoder = BitmapDecoder.Create(
-                        stream,
-                        BitmapCreateOptions.PreservePixelFormat,
-                        BitmapCacheOption.OnLoad);
-
-                    var frame = decoder.Frames.FirstOrDefault();
-                    if (frame == null)
-                    {
-                        return null;
-                    }
-
-                    if (targetHeight <= 0)
-                    {
-                        bitmap = frame;
-                        uncroppedWidth = frame.PixelWidth;
-                        uncroppedHeight = frame.PixelHeight;
-                    }
-                    else
-                    {
-                        var scale = targetHeight / (double)frame.PixelHeight;
-                        var width = Math.Max(1, (int)Math.Round(frame.PixelWidth * scale));
-                        var height = Math.Max(1, (int)Math.Round(frame.PixelHeight * scale));
-
-                        bitmap = new TransformedBitmap(
-                            frame,
-                            new ScaleTransform(scale, scale));
-                        uncroppedWidth = width;
-                        uncroppedHeight = height;
-                    }
-
-                    bitmap.Freeze();
-                }
+                bitmap = LoadPng(path, targetHeight);
             }
             catch (Exception ex)
             {
@@ -329,16 +278,21 @@ namespace rattlepop.Cursors
                     }
                 }
 
-                SavePng(cachePath, bitmap);
-                SaveMetadata(metadataPath, cropLeft, cropTop, uncroppedWidth, uncroppedHeight);
+                try
+                {
+                    SavePng(cachePath, bitmap);
+                    SaveMetadata(metadataPath, bitmap.PixelWidth, bitmap.PixelHeight);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    DebugLog.WriteException("Cursor disk cache write failed", ex);
+                }
             }
 
             return new CursorCachedBitmap(
                 bitmap,
-                cropLeft,
-                cropTop,
-                uncroppedWidth,
-                uncroppedHeight);
+                bitmap.PixelWidth,
+                bitmap.PixelHeight);
         }
 
         private static Point ScaleHotspot(
@@ -382,8 +336,6 @@ namespace rattlepop.Cursors
             var metadata = LoadMetadata(metadataPath, bitmap.PixelWidth, bitmap.PixelHeight);
             return new CursorCachedBitmap(
                 bitmap,
-                metadata.CropLeft,
-                metadata.CropTop,
                 metadata.UncroppedWidth,
                 metadata.UncroppedHeight);
         }
@@ -424,15 +376,52 @@ namespace rattlepop.Cursors
             }
         }
 
-        private static BitmapSource LoadPng(string path)
+        private static BitmapSource LoadPng(string path, int targetHeight = 0)
         {
-            var bitmap = new BitmapImage();
-            bitmap.BeginInit();
-            bitmap.CacheOption = BitmapCacheOption.OnLoad;
-            bitmap.UriSource = new Uri(path, UriKind.Absolute);
-            bitmap.EndInit();
-            bitmap.Freeze();
-            return bitmap;
+            using (var stream = File.OpenRead(path))
+            {
+                var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+                ValidateBitmapDimensions(frame.PixelWidth, frame.PixelHeight);
+                var height = targetHeight > 0 ? targetHeight : frame.PixelHeight;
+                var width = Math.Max(1, checked((int)Math.Round(frame.PixelWidth * (double)height / frame.PixelHeight)));
+                ValidateBitmapDimensions(width, height);
+                stream.Position = 0;
+                var bitmap = new BitmapImage();
+                bitmap.BeginInit();
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.DecodePixelWidth = width;
+                bitmap.DecodePixelHeight = height;
+                bitmap.StreamSource = stream;
+                bitmap.EndInit();
+                bitmap.Freeze();
+                return bitmap;
+            }
+        }
+
+        private static void ValidateBitmapDimensions(int width, int height)
+        {
+            if (width <= 0 || height <= 0 || (long)width * height > MaxBitmapPixels)
+            {
+                throw new InvalidDataException("Cursor image exceeds the 16-megapixel limit.");
+            }
+        }
+
+        [System.Diagnostics.Conditional("DEBUG")]
+        internal static void RunDebugSelfCheck()
+        {
+            ValidateBitmapDimensions(4096, 4096);
+            foreach (var size in new[] { new Size(16384, 16384), new Size(0, 254), new Size(16777217, 1) })
+            {
+                try
+                {
+                    ValidateBitmapDimensions((int)size.Width, (int)size.Height);
+                }
+                catch (InvalidDataException)
+                {
+                    continue;
+                }
+                throw new InvalidOperationException("Cursor image size self-check failed.");
+            }
         }
 
         private static void SavePng(string cachePath, BitmapSource bitmap)
@@ -468,15 +457,11 @@ namespace rattlepop.Cursors
 
         private static void SaveMetadata(
             string metadataPath,
-            int cropLeft,
-            int cropTop,
             int uncroppedWidth,
             int uncroppedHeight)
         {
             var lines = new[]
             {
-                "cropLeft=" + cropLeft.ToString(CultureInfo.InvariantCulture),
-                "cropTop=" + cropTop.ToString(CultureInfo.InvariantCulture),
                 "uncroppedWidth=" + uncroppedWidth.ToString(CultureInfo.InvariantCulture),
                 "uncroppedHeight=" + uncroppedHeight.ToString(CultureInfo.InvariantCulture)
             };
@@ -488,8 +473,6 @@ namespace rattlepop.Cursors
         {
             var metadata = new CacheMetadata
             {
-                CropLeft = 0,
-                CropTop = 0,
                 UncroppedWidth = fallbackWidth,
                 UncroppedHeight = fallbackHeight
             };
@@ -510,15 +493,7 @@ namespace rattlepop.Cursors
                     continue;
                 }
 
-                if (string.Equals(key, "cropLeft", StringComparison.OrdinalIgnoreCase))
-                {
-                    metadata.CropLeft = intValue;
-                }
-                else if (string.Equals(key, "cropTop", StringComparison.OrdinalIgnoreCase))
-                {
-                    metadata.CropTop = intValue;
-                }
-                else if (string.Equals(key, "uncroppedWidth", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(key, "uncroppedWidth", StringComparison.OrdinalIgnoreCase))
                 {
                     metadata.UncroppedWidth = intValue;
                 }
@@ -533,10 +508,9 @@ namespace rattlepop.Cursors
 
         private static string GetDiskCachePath(
             string path,
-            int targetHeight,
-            CursorRoleRenderSettings roleSettings)
+            int targetHeight)
         {
-            return Path.Combine(GetDiskCacheRoot(), CreateBitmapCacheKey(path, targetHeight, roleSettings) + ".png");
+            return Path.Combine(GetDiskCacheRoot(), CreateBitmapCacheKey(path, targetHeight) + ".png");
         }
 
         private static string GetDiskCacheRoot()
@@ -549,11 +523,9 @@ namespace rattlepop.Cursors
 
         private static string CreateBitmapCacheKey(
             string path,
-            int targetHeight,
-            CursorRoleRenderSettings roleSettings)
+            int targetHeight)
         {
             var info = new FileInfo(path);
-            var settings = roleSettings ?? new CursorRoleRenderSettings();
             var rawKey = string.Join(
                 "|",
                 Path.GetFullPath(path).ToLowerInvariant(),
@@ -598,8 +570,6 @@ namespace rattlepop.Cursors
 
         private struct CacheMetadata
         {
-            public int CropLeft;
-            public int CropTop;
             public int UncroppedWidth;
             public int UncroppedHeight;
         }

@@ -328,12 +328,11 @@ namespace rattlepop
         /// of the mouse.
         /// </summary>
         /// <param name="shaking">Whether the mouse is shaking or not.</param>
-        /// <param name="timestamp">The timestamp the shake change occured at.</param>
-        public void SetMouseShake(bool shaking, DateTime timestamp)
+        public void SetMouseShake(bool shaking)
         {
             if (!Dispatcher.CheckAccess())
             {
-                Dispatcher.BeginInvoke(new Action(() => SetMouseShake(shaking, timestamp)));
+                Dispatcher.BeginInvoke(new Action(() => SetMouseShake(shaking)));
                 return;
             }
 
@@ -367,7 +366,7 @@ namespace rattlepop
                 _topmostRefreshTimer.Stop();
             }
 
-            _mouseAnimator.SetMouseShake(shaking, timestamp);
+            _mouseAnimator.SetMouseShake(shaking);
         }
 
         private void ShowOverlay()
@@ -417,7 +416,7 @@ namespace rattlepop
         /// scale, anchoring the hotspot inside it. Recomputed when the cursor visual, DPI, or
         /// configured size changes. The grow/shrink animation plays within this fixed box.
         /// </summary>
-        private void ConfigureFollowBox()
+        internal void ConfigureFollowBox()
         {
             if (_mouseAnimator == null)
             {

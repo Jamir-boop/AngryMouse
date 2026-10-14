@@ -53,6 +53,7 @@ namespace rattlepop.Cursors
 
                     if (SetSystemCursor(cursor, (uint)role.WindowsCursorId))
                     {
+                        _isActive = true;
                         continue;
                     }
 

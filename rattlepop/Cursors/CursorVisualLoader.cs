@@ -197,42 +197,6 @@ namespace rattlepop.Cursors
             }
         }
 
-        public static BitmapSource LoadPngBitmap(string path, int targetHeight)
-        {
-            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-            {
-                return null;
-            }
-
-            using (var stream = File.OpenRead(path))
-            {
-                var decoder = BitmapDecoder.Create(
-                    stream,
-                    BitmapCreateOptions.PreservePixelFormat,
-                    BitmapCacheOption.OnLoad);
-
-                var frame = decoder.Frames.FirstOrDefault();
-                if (frame == null)
-                {
-                    return null;
-                }
-
-                if (targetHeight <= 0)
-                {
-                    frame.Freeze();
-                    return frame;
-                }
-
-                var scale = targetHeight / (double)frame.PixelHeight;
-
-                var bitmap = new TransformedBitmap(
-                    frame,
-                    new ScaleTransform(scale, scale));
-                bitmap.Freeze();
-                return bitmap;
-            }
-        }
-
         private static Dictionary<IntPtr, string> CreateCursorRolesByHandle()
         {
             var rolesByHandle = new Dictionary<IntPtr, string>();

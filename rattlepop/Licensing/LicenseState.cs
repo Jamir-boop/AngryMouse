@@ -83,16 +83,6 @@ namespace rattlepop.Licensing
             }
         }
 
-        public static bool IsTrialActive
-        {
-            get { lock (SyncRoot) return _isTrialActive; }
-        }
-
-        public static int TrialDaysRemaining
-        {
-            get { lock (SyncRoot) return _trialDaysRemaining; }
-        }
-
         public static bool TrialExpiryNotified
         {
             get { lock (SyncRoot) return _data != null && _data.TrialExpiryNotified; }
@@ -368,7 +358,8 @@ namespace rattlepop.Licensing
                     {
                         result = new LicenseOperationResult(
                             LicenseOperationStatus.Error,
-                            "The license activated online but could not be saved locally.");
+                            "The license activated online but could not be saved locally.",
+                            result.InstanceId);
                     }
                     else
                     {

@@ -1308,9 +1308,7 @@ namespace rattlepop.Cursors
 
             if (TryGetSettingValue(values, "ThemeMode", out stringValue))
             {
-                settings.ThemeMode = string.Equals(stringValue, AppTheme.LightMode, StringComparison.OrdinalIgnoreCase)
-                    ? AppTheme.LightMode
-                    : AppTheme.DarkMode;
+                settings.ThemeMode = AppTheme.NormalizeThemeMode(stringValue);
             }
 
             if (TryGetSettingValue(values, "StartMinimizedToTray", out stringValue) &&

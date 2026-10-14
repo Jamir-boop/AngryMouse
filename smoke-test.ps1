@@ -113,7 +113,8 @@ if ($appSource -match 'OpenUpdateDownload|UpdateCheck\.OpenDownload' -or
     $appSource -notmatch 'OpenUpdatePrompt\(update\)' -or
     $updateSource -notmatch 'DataMember\(Name = "sha256"\)' -or
     $updateSource -notmatch 'HashMatches\(temporaryPath, update\.Sha256\)' -or
-    $updateSource -notmatch 'DownloadUrl \+ "\?version="' -or
+    $updateSource -notmatch 'GetInstallerUrl\(update\.Version\)' -or
+    $updateSource -notmatch 'DownloadRootUrl \+ "rattlepop-setup-" \+ version\.ToString\(3\) \+ "\.exe"' -or
     $updateWindowXaml -notmatch '<ProgressBar' -or
     $updateWindowSource -notmatch 'InstallButton\.Content = "Install update"' -or
     $buildSource -notmatch 'sha256 = \$hash') {

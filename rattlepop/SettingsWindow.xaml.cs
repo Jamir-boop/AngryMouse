@@ -1187,6 +1187,8 @@ namespace rattlepop
 
             (Application.Current as App)?.SetLaserPointerActive(false);
             Properties.Settings.Default.Reset();
+            Properties.Settings.Default.SettingsUpgradeRequired = false;
+            Properties.Settings.Default.HasRunBefore = true;
             Properties.Settings.Default.Tuned3001DefaultsApplied = true;
             CursorCollectionManager.InitializeDefaults();
             SaveSettings();
@@ -1233,7 +1235,10 @@ namespace rattlepop
 
         private void CursorRolePreview_OnMouseLeftButtonDown(object sender, Input.MouseButtonEventArgs e)
         {
-            TryBeginCursorRolePreview((sender as FrameworkElement)?.DataContext as CursorRoleRow);
+            var row = (sender as FrameworkElement)?.DataContext as CursorRoleRow;
+            CursorRoleListBox.SelectedItem = row;
+            CursorRoleListBox.Focus();
+            TryBeginCursorRolePreview(row);
             e.Handled = true;
         }
 
@@ -1288,7 +1293,7 @@ namespace rattlepop
                     FilePath = exists ? filePath : null,
                     AssignedFile = string.IsNullOrWhiteSpace(assignedFile) ? "" : Path.GetFileName(assignedFile),
                     Status = GetRoleStatus(assignedFile, exists),
-                    ZoomPreview = loadPreviews && exists ? CursorVisualCache.GetPreview(collectionName, role.Key, filePath) : null,
+                    ZoomPreview = loadPreviews && exists ? CursorVisualCache.GetPreview(filePath) : null,
                     RoleCursor = GetRoleCursor(role.Key),
                     CanAdjust = exists,
                     CanPreview = exists
@@ -1301,7 +1306,8 @@ namespace rattlepop
                 string.Equals(row.RoleKey, selectedRoleKey, StringComparison.OrdinalIgnoreCase)) ?? rows.FirstOrDefault();
 
             var arrow = rows.FirstOrDefault(row => string.Equals(row.RoleKey, "arrow", StringComparison.OrdinalIgnoreCase));
-            CurrentSelectionImage.Source = arrow?.ZoomPreview;
+            CurrentSelectionImage.Source = arrow?.ZoomPreview ??
+                (arrow?.FilePath == null ? null : CursorVisualCache.GetPreview(arrow.FilePath));
             CurrentCollectionNameTextBlock.Text = GetCollectionDisplayName(collectionName);
         }
 
@@ -1382,7 +1388,6 @@ namespace rattlepop
                         if (task.IsFaulted)
                         {
                             DebugLog.WriteException("Settings prewarm failed: " + collectionName, task.Exception?.GetBaseException());
-                            var ignored = task.Exception;
                             CursorRenderStatusTextBlock.Visibility = Visibility.Visible;
                             CursorRenderStatusTextBlock.Text = "Cursor render failed.";
                             return;
@@ -1454,14 +1459,8 @@ namespace rattlepop
             CollectionLabel.IsEnabled = collectionMode;
             CollectionComboBox.IsEnabled = collectionMode;
             ImportCollectionButton.IsEnabled = collectionMode;
-            // Always enable import/export settings buttons, but we might want to adjust their tooltip or meaning
-            ImportSettingsButton.IsEnabled = true;
-            ExportSettingsButton.IsEnabled = true;
             RemoveCollectionComboBox.IsEnabled = collectionMode;
-            CursorRenderPanel.Visibility = collectionMode ? Visibility.Visible : Visibility.Collapsed;
             CursorRoleListBox.Visibility = collectionMode ? Visibility.Visible : Visibility.Collapsed;
-            // Always enable the checkbox, but maybe adjust its text/tooltip based on mode?
-            IncludeCollectionsCheckBox.IsEnabled = true;
 
             if (!collectionMode)
             {

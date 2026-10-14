@@ -36,7 +36,7 @@
                     </Path>
                     <Image
                         Name="CursorImage"
-                        Stretch="None"
+                        Stretch="Fill"
                         Visibility="Hidden"
                         RenderOptions.BitmapScalingMode="LowQuality" />
                 </Canvas>

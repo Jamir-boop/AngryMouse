@@ -8,6 +8,7 @@ using System.Net.Http;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace rattlepop.Licensing
@@ -263,84 +264,89 @@ namespace rattlepop.Licensing
             IDictionary<string, string> fields,
             bool notFoundIsSuccess = false)
         {
-            try
+            using (var timeout = new CancellationTokenSource(Client.Timeout))
             {
-                using (var request = new HttpRequestMessage(HttpMethod.Post, url))
-                using (var content = new FormUrlEncodedContent(fields))
+                try
                 {
-                    request.Headers.Accept.ParseAdd("application/json");
-                    request.Content = content;
-                    using (var response = await Client.SendAsync(
-                        request,
-                        HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
+                    using (var request = new HttpRequestMessage(HttpMethod.Post, url))
+                    using (var content = new FormUrlEncodedContent(fields))
                     {
-                        if (notFoundIsSuccess && response.StatusCode == HttpStatusCode.NotFound)
+                        request.Headers.Accept.ParseAdd("application/json");
+                        request.Content = content;
+                        using (var response = await Client.SendAsync(
+                            request,
+                            HttpCompletionOption.ResponseHeadersRead,
+                            timeout.Token).ConfigureAwait(false))
+                        using (timeout.Token.Register(response.Dispose))
                         {
-                            return new ServiceResponse(
-                                new LicenseOperationResult(LicenseOperationStatus.Success, "License already deactivated."),
-                                null,
-                                true);
-                        }
-
-                        if (!response.IsSuccessStatusCode)
-                        {
-                            var status = ClassifyFailureStatus(response.StatusCode);
-                            ProviderResponse errorBody = null;
-                            try
+                            if (notFoundIsSuccess && response.StatusCode == HttpStatusCode.NotFound)
                             {
-                                errorBody = await ReadBodyAsync(response).ConfigureAwait(false);
-                            }
-                            catch (Exception ex) when (ex is IOException || ex is SerializationException)
-                            {
-                                DebugLog.WriteException("License error response could not be read", ex);
+                                return new ServiceResponse(
+                                    new LicenseOperationResult(LicenseOperationStatus.Success, "License already deactivated."),
+                                    null,
+                                    true);
                             }
 
-                            var message = errorBody == null ? null : errorBody.Error;
+                            if (!response.IsSuccessStatusCode)
+                            {
+                                var status = ClassifyFailureStatus(response.StatusCode);
+                                ProviderResponse errorBody = null;
+                                try
+                                {
+                                    errorBody = await ReadBodyAsync(response, timeout.Token).ConfigureAwait(false);
+                                }
+                                catch (Exception ex) when (!timeout.IsCancellationRequested && (ex is IOException || ex is SerializationException))
+                                {
+                                    DebugLog.WriteException("License error response could not be read", ex);
+                                }
+
+                                var message = errorBody == null ? null : errorBody.Error;
+                                return new ServiceResponse(
+                                    new LicenseOperationResult(status, SafeMessage(message, FailureFallback(status))),
+                                    errorBody,
+                                    false);
+                            }
+
+                            var body = await ReadBodyAsync(response, timeout.Token).ConfigureAwait(false);
+                            if (body == null)
+                            {
+                                return new ServiceResponse(
+                                    new LicenseOperationResult(LicenseOperationStatus.Error, "The licensing service returned an invalid response."),
+                                    null,
+                                    false);
+                            }
+
                             return new ServiceResponse(
-                                new LicenseOperationResult(status, SafeMessage(message, FailureFallback(status))),
-                                errorBody,
+                                new LicenseOperationResult(LicenseOperationStatus.Success, string.Empty),
+                                body,
                                 false);
                         }
-
-                        var body = await ReadBodyAsync(response).ConfigureAwait(false);
-                        if (body == null)
-                        {
-                            return new ServiceResponse(
-                                new LicenseOperationResult(LicenseOperationStatus.Error, "The licensing service returned an invalid response."),
-                                null,
-                                false);
-                        }
-
-                        return new ServiceResponse(
-                            new LicenseOperationResult(LicenseOperationStatus.Success, string.Empty),
-                            body,
-                            false);
                     }
                 }
-            }
-            catch (TaskCanceledException)
-            {
-                return new ServiceResponse(
-                    new LicenseOperationResult(LicenseOperationStatus.Unavailable, "The licensing service timed out."),
-                    null,
-                    false);
-            }
-            catch (HttpRequestException)
-            {
-                return new ServiceResponse(
-                    new LicenseOperationResult(LicenseOperationStatus.Unavailable, "The licensing service is unavailable."),
-                    null,
-                    false);
-            }
-            catch (Exception ex) when (
-                ex is IOException ||
-                ex is SerializationException ||
-                ex is InvalidDataException)
-            {
-                return new ServiceResponse(
-                    new LicenseOperationResult(LicenseOperationStatus.Error, "The licensing service returned an invalid response."),
-                    null,
-                    false);
+                catch (Exception ex) when (ex is OperationCanceledException || timeout.IsCancellationRequested)
+                {
+                    return new ServiceResponse(
+                        new LicenseOperationResult(LicenseOperationStatus.Unavailable, "The licensing service timed out."),
+                        null,
+                        false);
+                }
+                catch (HttpRequestException)
+                {
+                    return new ServiceResponse(
+                        new LicenseOperationResult(LicenseOperationStatus.Unavailable, "The licensing service is unavailable."),
+                        null,
+                        false);
+                }
+                catch (Exception ex) when (
+                    ex is IOException ||
+                    ex is SerializationException ||
+                    ex is InvalidDataException)
+                {
+                    return new ServiceResponse(
+                        new LicenseOperationResult(LicenseOperationStatus.Error, "The licensing service returned an invalid response."),
+                        null,
+                        false);
+                }
             }
         }
 
@@ -373,7 +379,7 @@ namespace rattlepop.Licensing
             }
         }
 
-        private static async Task<ProviderResponse> ReadBodyAsync(HttpResponseMessage response)
+        private static async Task<ProviderResponse> ReadBodyAsync(HttpResponseMessage response, CancellationToken cancellationToken)
         {
             if (response.Content == null)
             {
@@ -390,7 +396,7 @@ namespace rattlepop.Licensing
             {
                 var buffer = new byte[4096];
                 int read;
-                while ((read = await input.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false)) > 0)
+                while ((read = await input.ReadAsync(buffer, 0, buffer.Length, cancellationToken).ConfigureAwait(false)) > 0)
                 {
                     if (output.Length + read > MaxResponseBytes)
                     {

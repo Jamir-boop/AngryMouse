@@ -29,7 +29,7 @@ namespace rattlepop.Util
 
     internal static class UpdateCheck
     {
-        public const string DownloadUrl = "https://rattlepop.click/download/rattlepop-setup.exe";
+        private const string DownloadRootUrl = "https://rattlepop.click/download/";
 
         private const string ManifestUrl = "https://rattlepop.click/version.json";
         private const int MaxManifestBytes = 64 * 1024;
@@ -39,7 +39,9 @@ namespace rattlepop.Util
 
         public static async Task<UpdateInfo> GetAvailableAsync()
         {
-            using (var response = await Client.GetAsync(ManifestUrl, HttpCompletionOption.ResponseHeadersRead))
+            using (var timeout = new CancellationTokenSource(Client.Timeout))
+            using (var response = await Client.GetAsync(ManifestUrl, HttpCompletionOption.ResponseHeadersRead, timeout.Token))
+            using (timeout.Token.Register(response.Dispose))
             {
                 response.EnsureSuccessStatusCode();
                 if (response.Content.Headers.ContentLength > MaxManifestBytes)
@@ -50,7 +52,7 @@ namespace rattlepop.Util
                 using (var stream = await response.Content.ReadAsStreamAsync())
                 {
                     return ParseManifest(
-                        await ReadLimitedStringAsync(stream),
+                        await ReadLimitedStringAsync(stream, timeout.Token),
                         typeof(App).Assembly.GetName().Version);
                 }
             }
@@ -82,44 +84,50 @@ namespace rattlepop.Util
             DeleteDownloadedInstaller(temporaryPath);
             try
             {
-                var versionedDownloadUrl = DownloadUrl + "?version=" +
-                                           Uri.EscapeDataString(update.Version.ToString(3));
-                using (var response = await Client.GetAsync(
-                    versionedDownloadUrl,
-                    HttpCompletionOption.ResponseHeadersRead,
-                    cancellationToken))
+                var versionedDownloadUrl = GetInstallerUrl(update.Version);
+                using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
                 {
-                    response.EnsureSuccessStatusCode();
-                    var contentLength = response.Content.Headers.ContentLength;
-                    if (contentLength > MaxInstallerBytes)
+                    timeout.CancelAfter(Client.Timeout);
+                    using (var response = await Client.GetAsync(
+                        versionedDownloadUrl,
+                        HttpCompletionOption.ResponseHeadersRead,
+                        timeout.Token))
+                    using (timeout.Token.Register(response.Dispose))
                     {
-                        throw new InvalidDataException("Update installer is too large.");
-                    }
-
-                    using (var source = await response.Content.ReadAsStreamAsync())
-                    using (var target = new FileStream(
-                        temporaryPath,
-                        FileMode.CreateNew,
-                        FileAccess.Write,
-                        FileShare.None,
-                        81920,
-                        FileOptions.Asynchronous | FileOptions.SequentialScan))
-                    {
-                        var buffer = new byte[81920];
-                        long received = 0;
-                        int read;
-                        while ((read = await source.ReadAsync(buffer, 0, buffer.Length, cancellationToken)) > 0)
+                        timeout.CancelAfter(Client.Timeout);
+                        response.EnsureSuccessStatusCode();
+                        var contentLength = response.Content.Headers.ContentLength;
+                        if (contentLength > MaxInstallerBytes)
                         {
-                            received += read;
-                            if (received > MaxInstallerBytes)
-                            {
-                                throw new InvalidDataException("Update installer is too large.");
-                            }
+                            throw new InvalidDataException("Update installer is too large.");
+                        }
 
-                            await target.WriteAsync(buffer, 0, read, cancellationToken);
-                            progress?.Report(contentLength > 0
-                                ? (int)Math.Min(99, received * 100 / contentLength.Value)
-                                : -1);
+                        using (var source = await response.Content.ReadAsStreamAsync())
+                        using (var target = new FileStream(
+                            temporaryPath,
+                            FileMode.CreateNew,
+                            FileAccess.Write,
+                            FileShare.None,
+                            81920,
+                            FileOptions.Asynchronous | FileOptions.SequentialScan))
+                        {
+                            var buffer = new byte[81920];
+                            long received = 0;
+                            int read;
+                            while ((read = await source.ReadAsync(buffer, 0, buffer.Length, timeout.Token)) > 0)
+                            {
+                                timeout.CancelAfter(Client.Timeout);
+                                received += read;
+                                if (received > MaxInstallerBytes)
+                                {
+                                    throw new InvalidDataException("Update installer is too large.");
+                                }
+
+                                await target.WriteAsync(buffer, 0, read, timeout.Token);
+                                progress?.Report(contentLength > 0
+                                    ? (int)Math.Min(99, received * 100 / contentLength.Value)
+                                    : -1);
+                            }
                         }
                     }
                 }
@@ -200,6 +208,10 @@ namespace rattlepop.Util
         public static void RunDebugSelfCheck()
         {
             var current = new Version(3, 0, 0);
+            if (GetInstallerUrl(current) != "https://rattlepop.click/download/rattlepop-setup-3.0.0.exe")
+            {
+                throw new InvalidOperationException("Update filename self-check failed.");
+            }
             var hash = new string('a', 64);
             var newer = ParseManifest(
                 "{\"version\":\"3.0.1\",\"notes\":\"Fixes\",\"sha256\":\"" + hash + "\"}",
@@ -336,13 +348,18 @@ namespace rattlepop.Util
             return Path.GetFullPath(path).StartsWith(root, StringComparison.OrdinalIgnoreCase);
         }
 
-        private static async Task<string> ReadLimitedStringAsync(Stream stream)
+        private static string GetInstallerUrl(Version version)
+        {
+            return DownloadRootUrl + "rattlepop-setup-" + version.ToString(3) + ".exe";
+        }
+
+        private static async Task<string> ReadLimitedStringAsync(Stream stream, CancellationToken cancellationToken)
         {
             using (var output = new MemoryStream())
             {
                 var buffer = new byte[4096];
                 int read;
-                while ((read = await stream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                while ((read = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken)) > 0)
                 {
                     if (output.Length + read > MaxManifestBytes)
                     {

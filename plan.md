@@ -1,10 +1,20 @@
 # rattlepop release ledger
 
-Last updated: 2026-08-20
-Local development version: 3.5.0
-Public release status: 3.4.4 is live at `rattlepop.click`; installed-app acceptance is next
+Last updated: 2026-10-14
+Local development version: 3.5.1
+Public release status: 3.4.4 is live at `rattlepop.click`; the tested 3.5.1 update package is prepared locally. Deployment and live verification are pending.
 
 This file contains current decisions, blockers, and release checks. Completed implementation history remains available in Git.
+
+## Automated Windows acceptance — 3.5.1
+
+- [x] Build Debug and the configured Release installer with Visual Studio Build Tools and NSIS on workLP (Windows 10 Enterprise LTSC, build 19044).
+- [x] Pass 224 assertions in 19 Windows regression groups, including cold cursor decoding, 72-DPI rendering, WPF controls, native input hooks, settings persistence, license rollback, and a stalled TCP response on .NET Framework.
+- [x] Pass all 14 pipeline checks in `run-c7fee93d146d`, including the complete `smoke-test.ps1`, silent install, 3.4.4-to-3.5.1 upgrade, settings/data retention, uninstall, recovery mutex exclusion, and reentrant restoration. The summary records `passed=true` and `restored=true`.
+- [x] Restore the existing installation records, shortcuts, and user data. Remove the temporary scheduled task and retain the test logs and screenshots.
+- [x] Collect the tested installer and its SHA-256 metadata in local `dist/`. This does not publish a release.
+
+The repeatable entry point is `tools/test-windows.py`. Windows 11, physical multi-monitor configurations, and the secure desktop remain outside this run's coverage.
 
 ## Post-launch priorities
 
@@ -38,7 +48,7 @@ This file contains current decisions, blockers, and release checks. Completed im
 - Trial, activation, validation, deactivation, update entitlement, and local DPAPI state are implemented.
 - All activation gestures share one license gate.
 - Settings includes license, cursor, trigger, advanced, and about sections.
-- The updater uses a fixed HTTPS manifest and fixed installer URL, requires the published SHA-256, and does not accept manifest redirects.
+- The updater uses a fixed HTTPS manifest URL and a version-specific installer filename on the fixed download host. It requires the published SHA-256 and does not accept download URLs from the manifest.
 - The NSIS installer is per-user and preserves application data by default.
 - Upgrade shutdown waits for real executable write access.
 - Four bundled collections contain all 14 roles and calibrated hotspot manifests.
@@ -237,13 +247,13 @@ This file contains current decisions, blockers, and release checks. Completed im
 
 ## Updater readiness
 
-- [x] Uses fixed HTTPS manifest and installer URLs; the manifest cannot redirect downloads.
-- [x] Enforces a 60-second HTTP timeout, a 64 KiB manifest limit, and a 64 MiB installer limit.
+- [x] Uses a fixed HTTPS manifest URL and version-specific installer filenames on the fixed download host; the manifest cannot supply download URLs.
+- [x] Enforces a 60-second manifest and response-header timeout, a 60-second idle timeout for installer downloads, a 64 KiB manifest limit, and a 64 MiB installer limit.
 - [x] Rejects malformed versions, ignores equal or older versions, truncates release notes, checks at most once per 24 hours, and notifies once per version.
 - [x] Serializes update prompts and validates paid entitlement before downloading the installer.
 - [x] Network and HTTP failures are logged and remain non-modal during background checks.
 - [x] Published the configured versioned installer, stable `rattlepop-setup.exe`, checksum, and `version.json` together.
-- [x] Verified manifest version 3.4.4 and an exact SHA-256 match through the same versioned installer URL used by the Release updater. Cloudflare's previously cached bare alias can serve 3.4.3 until its edge TTL expires; the public page and app use the version query and receive 3.4.4.
+- [x] At the 3.4.4 release, verified the manifest and an exact SHA-256 match through the version-query URL used by that Release updater. The version query avoided the previously cached 3.4.3 bare alias. The 3.5.1 development build uses `rattlepop-setup-<version>.exe` to keep each download tied to its manifest.
 - [ ] From an installed older build, verify newer, equal, older, malformed, oversized, unavailable, and offline manifests.
 - [ ] Verify one prompt per version, one download after repeated clicks, successful licensed install and cleanup, and blocked refunded or expired entitlement.
 - [x] Verified the published installer is byte-identical to the locally tested installer. The local upgrade preserves cursor and license data, leaves one Apps & Features entry, and launches 3.4.2.

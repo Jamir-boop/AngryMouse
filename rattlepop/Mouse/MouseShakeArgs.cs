@@ -12,15 +12,9 @@ namespace rattlepop.Mouse
         /// </summary>
         public readonly bool IsShaking;
 
-        /// <summary>
-        /// The this thing occured.
-        /// </summary>
-        public readonly DateTime Timestamp;
-
-        public MouseShakeArgs(bool shaking, DateTime timestamp)
+        public MouseShakeArgs(bool shaking)
         {
             IsShaking = shaking;
-            Timestamp = timestamp;
         }
     }
 }

@@ -49,7 +49,7 @@ namespace rattlepop.Cursors
             var total = items.Count;
             var completed = 0;
 
-            Report(progress, completed, total, "", false);
+            progress?.Report(new CursorPrewarmProgress(completed, total));
 
             foreach (var item in items)
             {
@@ -66,7 +66,7 @@ namespace rattlepop.Cursors
                 }
 
                 completed++;
-                Report(progress, completed, total, item.Name, completed >= total);
+                progress?.Report(new CursorPrewarmProgress(completed, total));
             }
         }
 
@@ -93,23 +93,10 @@ namespace rattlepop.Cursors
                     continue;
                 }
 
-                items.Add(new PrewarmItem(role.DisplayName + " preview", () => CursorVisualCache.GetPreview(collectionName, roleKey, assignedPath)));
+                items.Add(new PrewarmItem(role.DisplayName + " preview", () => CursorVisualCache.GetPreview(assignedPath)));
             }
 
             return items;
-        }
-
-        private static void Report(
-            IProgress<CursorPrewarmProgress> progress,
-            int completed,
-            int total,
-            string currentItem,
-            bool isComplete)
-        {
-            if (progress != null)
-            {
-                progress.Report(new CursorPrewarmProgress(completed, total, currentItem, isComplete));
-            }
         }
 
         private sealed class PrewarmItem

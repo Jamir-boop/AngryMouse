@@ -16,6 +16,7 @@ namespace rattlepop
         private bool _recordingLaserHotkey;
         private bool _suppressNextAltGrControlKeyUp;
         private string _recordingHotkeyKey = HotkeySettings.DefaultKey;
+        private Input.Key _recordingPhysicalKey = Input.Key.None;
         private bool _syncingLaserPointerState;
         private bool _laserPointerStateSubscribed;
 
@@ -310,6 +311,7 @@ namespace rattlepop
             _suppressNextAltGrControlKeyUp = false;
             _recordingHotkeyModifiers.Clear();
             _recordingHotkeyKey = HotkeySettings.DefaultKey;
+            _recordingPhysicalKey = Input.Key.None;
             HotkeyRecordButton.Content = "_Record";
             LaserHotkeyRecordButton.Content = "_Record";
 
@@ -389,8 +391,8 @@ namespace rattlepop
             if (settingKey != null)
             {
                 _recordingHotkeyKey = settingKey;
+                _recordingPhysicalKey = key;
                 UpdateRecordingHotkeyDisplay();
-                FinalizeHotkeyRecording();
                 return;
             }
 
@@ -436,9 +438,10 @@ namespace rattlepop
             HotkeyDisplayTextBox_OnPreviewKeyUp(sender, e);
         }
 
-        private static bool AreAllRecordingKeysReleased()
+        private bool AreAllRecordingKeysReleased()
         {
-            return !Input.Keyboard.IsKeyDown(Input.Key.LeftCtrl) &&
+            return (_recordingPhysicalKey == Input.Key.None || !Input.Keyboard.IsKeyDown(_recordingPhysicalKey)) &&
+                   !Input.Keyboard.IsKeyDown(Input.Key.LeftCtrl) &&
                    !Input.Keyboard.IsKeyDown(Input.Key.RightCtrl) &&
                    !Input.Keyboard.IsKeyDown(Input.Key.LeftAlt) &&
                    !Input.Keyboard.IsKeyDown(Input.Key.RightAlt) &&

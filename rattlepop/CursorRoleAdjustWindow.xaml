@@ -11,26 +11,6 @@
         ResizeMode="CanResizeWithGrip"
         WindowStartupLocation="CenterOwner"
         Loaded="Window_Loaded">
-    <Window.Resources>
-        <DrawingBrush x:Key="PreviewCheckerBrush" TileMode="Tile" Viewport="0,0,16,16" ViewportUnits="Absolute">
-            <DrawingBrush.Drawing>
-                <DrawingGroup>
-                    <GeometryDrawing Brush="{DynamicResource Theme.PreviewCheckerBaseBrush}">
-                        <GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16" /></GeometryDrawing.Geometry>
-                    </GeometryDrawing>
-                    <GeometryDrawing Brush="{DynamicResource Theme.PreviewCheckerAltBrush}">
-                        <GeometryDrawing.Geometry>
-                            <GeometryGroup>
-                                <RectangleGeometry Rect="0,0,8,8" />
-                                <RectangleGeometry Rect="8,8,8,8" />
-                            </GeometryGroup>
-                        </GeometryDrawing.Geometry>
-                    </GeometryDrawing>
-                </DrawingGroup>
-            </DrawingBrush.Drawing>
-        </DrawingBrush>
-    </Window.Resources>
-
     <Grid Background="{DynamicResource Theme.WindowBackgroundBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="96" />
@@ -58,11 +38,11 @@
 
             <TextBlock Grid.ColumnSpan="2" Text="Drag the PNG cursor until both pointers share the mouse point." FontSize="14" Margin="0,0,0,14" />
 
-            <Border Grid.Row="1" Grid.Column="0" MinHeight="400" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="1" Background="{StaticResource PreviewCheckerBrush}" Margin="0,0,18,0" ClipToBounds="True">
+            <Border Grid.Row="1" Grid.Column="0" MinHeight="400" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="1" Background="{StaticResource GlobalPreviewCheckerBrush}" Margin="0,0,18,0" ClipToBounds="True">
                 <Grid>
                     <Canvas x:Name="PreviewCanvas" Background="Transparent" ClipToBounds="True" SizeChanged="PreviewCanvas_OnSizeChanged">
-                        <Image x:Name="SystemCursorImage" Panel.ZIndex="1" Stretch="None" Opacity="0.45" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                        <Image x:Name="PreviewImage" Panel.ZIndex="2" Cursor="SizeAll" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor" MouseLeftButtonDown="PreviewImage_OnMouseLeftButtonDown" MouseLeftButtonUp="PreviewImage_OnMouseLeftButtonUp" MouseMove="PreviewImage_OnMouseMove" LostMouseCapture="PreviewImage_OnLostMouseCapture" />
+                        <Image x:Name="SystemCursorImage" Panel.ZIndex="1" Stretch="Fill" Opacity="0.45" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                        <Image x:Name="PreviewImage" Panel.ZIndex="2" Cursor="SizeAll" Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor" MouseLeftButtonDown="PreviewImage_OnMouseLeftButtonDown" MouseLeftButtonUp="PreviewImage_OnMouseLeftButtonUp" MouseMove="PreviewImage_OnMouseMove" LostMouseCapture="PreviewImage_OnLostMouseCapture" />
                         <Line x:Name="TargetHorizontal" Panel.ZIndex="3" Stroke="{DynamicResource Theme.AccentRedBrush}" StrokeThickness="1.5" StrokeDashArray="4 3" IsHitTestVisible="False" />
                         <Line x:Name="TargetVertical" Panel.ZIndex="3" Stroke="{DynamicResource Theme.AccentRedBrush}" StrokeThickness="1.5" StrokeDashArray="4 3" IsHitTestVisible="False" />
                         <Ellipse x:Name="TargetDot" Panel.ZIndex="3" Width="12" Height="12" Fill="{DynamicResource Theme.AccentRedBrush}" Stroke="{DynamicResource Theme.WindowBackgroundBrush}" StrokeThickness="1" IsHitTestVisible="False" />

@@ -83,6 +83,8 @@ namespace rattlepop
 
         private DispatcherTimer _licenseClockTimer;
 
+        private bool _licenseRefreshActive;
+
         private DateTime _lastLicensePromptUtc = DateTime.MinValue;
 
         /// <summary>
@@ -108,6 +110,8 @@ namespace rattlepop
 
         private bool _laserLeftButtonDown;
 
+        private MouseButtons _suppressedMouseButtons;
+
         private SettingsWindow _settingsWindow;
 
         private DebugInfoWindow _debugInfoWindow;
@@ -127,8 +131,6 @@ namespace rattlepop
         private readonly object _prewarmLock = new object();
 
         private bool _detectorShaking;
-
-        private DateTime _lastDetectorShakeTimestamp = DateTime.Now;
 
         private bool _rolePreviewActive;
 
@@ -204,6 +206,7 @@ namespace rattlepop
             RunStartupDisplayPolicySelfCheck();
             UpdateCheck.RunDebugSelfCheck();
             CursorCollectionManager.RunDebugSelfCheck();
+            CursorVisualCache.RunDebugSelfCheck();
             OverlayWindow.RunDebugSelfCheck();
             LaserOverlayWindow.RunDebugSelfCheck();
             LaserTrailSurface.RunDebugSelfCheck();
@@ -390,9 +393,7 @@ namespace rattlepop
             ApplyCurrentCursorVisual(force: true);
             UpdateSystemCursorVisibility();
             UpdateOverlayMousePosition();
-            _overlayWindows.ForEach(window => window.SetMouseShake(
-                _rolePreviewActive || _detectorShaking,
-                _rolePreviewActive ? DateTime.Now : _lastDetectorShakeTimestamp));
+            _overlayWindows.ForEach(window => window.SetMouseShake(_rolePreviewActive || _detectorShaking));
         }
 
         private void CreateOverlayWindows()
@@ -626,7 +627,10 @@ namespace rattlepop
 
             try
             {
-                _singleInstanceOpenSettingsEvent.Set();
+                if (_singleInstanceSignalThread != null)
+                {
+                    _singleInstanceOpenSettingsEvent.Set();
+                }
             }
             catch (ObjectDisposedException)
             {
@@ -798,6 +802,18 @@ namespace rattlepop
                 longActiveText.IndexOf("Laser on", StringComparison.Ordinal) < 0)
             {
                 throw new InvalidOperationException("Laser tray state self-check failed.");
+            }
+
+            var suppressed = MouseButtons.None;
+            if (SuppressMouseButton(MouseButtons.Left, true, false, ref suppressed) ||
+                SuppressMouseButton(MouseButtons.Left, false, true, ref suppressed) ||
+                !SuppressMouseButton(MouseButtons.Left, true, true, ref suppressed) ||
+                !SuppressMouseButton(MouseButtons.Right, true, true, ref suppressed) ||
+                !SuppressMouseButton(MouseButtons.Left, false, false, ref suppressed) ||
+                !SuppressMouseButton(MouseButtons.Right, false, false, ref suppressed) ||
+                suppressed != MouseButtons.None)
+            {
+                throw new InvalidOperationException("Laser mouse-button pairing self-check failed.");
             }
         }
 
@@ -1025,6 +1041,7 @@ namespace rattlepop
         private void LicenseClockTimerOnTick(object sender, EventArgs e)
         {
             LicenseState.ObserveClock();
+            RefreshLicenseInBackground();
         }
 
         private void LicenseStateOnChanged(object sender, EventArgs e)
@@ -1035,8 +1052,9 @@ namespace rattlepop
                 return;
             }
 
-            if (_laserPointerActive && LicenseState.IsActivationDenied(true))
+            if (LicenseState.IsActivationDenied(true))
             {
+                _detector?.CancelActivation("license required");
                 SetLaserPointerActive(false);
             }
 
@@ -1070,15 +1088,32 @@ namespace rattlepop
 
         private async void RefreshLicenseInBackground()
         {
-            var result = await LicenseState.RefreshLicenseAsync(false);
-            if (result.Status == LicenseOperationStatus.Unavailable &&
-                result.Message.StartsWith("Connect to the internet", StringComparison.Ordinal))
+            if (_licenseRefreshActive)
             {
-                _notifyIcon?.ShowBalloonTip(
-                    5000,
-                    "License refresh needed",
-                    result.Message,
-                    ToolTipIcon.Warning);
+                return;
+            }
+
+            _licenseRefreshActive = true;
+            try
+            {
+                var result = await LicenseState.RefreshLicenseAsync(false);
+                if (result.Status == LicenseOperationStatus.Unavailable &&
+                    result.Message.StartsWith("Connect to the internet", StringComparison.Ordinal))
+                {
+                    _notifyIcon?.ShowBalloonTip(
+                        5000,
+                        "License refresh needed",
+                        result.Message,
+                        ToolTipIcon.Warning);
+                }
+            }
+            catch (Exception ex)
+            {
+                DebugLog.WriteException("Background license refresh failed", ex);
+            }
+            finally
+            {
+                _licenseRefreshActive = false;
             }
         }
 
@@ -1217,7 +1252,7 @@ namespace rattlepop
             _overlayWindows.ForEach(window =>
             {
                 window.UpdateMousePosition(position.X, position.Y);
-                window.SetMouseShake(true, DateTime.Now);
+                window.SetMouseShake(true);
             });
         }
 
@@ -1237,7 +1272,7 @@ namespace rattlepop
             _rolePreviewActive = false;
             _rolePreviewRoleKey = null;
             _lastCursorIdentity = null;
-            _overlayWindows.ForEach(window => window.SetMouseShake(_detectorShaking, _lastDetectorShakeTimestamp));
+            _overlayWindows.ForEach(window => window.SetMouseShake(_detectorShaking));
             if (!UpdateSystemCursorVisibility() && !SystemCursorHider.IsHidden)
             {
                 ApplyCurrentCursorVisual(force: true);
@@ -1291,12 +1326,11 @@ namespace rattlepop
             var performanceTimer = e.IsShaking && DebugLog.IsEnabled ? Stopwatch.StartNew() : null;
 
             _detectorShaking = e.IsShaking;
-            _lastDetectorShakeTimestamp = e.Timestamp;
 
             // Stop the overlay animator before ShellUiDetector synchronously restores native cursors.
             if (!e.IsShaking && !_rolePreviewActive)
             {
-                _overlayWindows.ForEach(window => window.SetMouseShake(false, e.Timestamp));
+                _overlayWindows.ForEach(window => window.SetMouseShake(false));
             }
 
             ShellUiDetector.SetActive(e.IsShaking);
@@ -1324,7 +1358,7 @@ namespace rattlepop
 
             if (e.IsShaking)
             {
-                _overlayWindows.ForEach(window => window.SetMouseShake(true, e.Timestamp));
+                _overlayWindows.ForEach(window => window.SetMouseShake(true));
             }
             if (performanceTimer != null)
             {
@@ -1379,48 +1413,54 @@ namespace rattlepop
 
         private void OnMouseDown(object sender, MouseEventExtArgs e)
         {
-            var laserActive = _laserPointerActive;
-            if (laserActive)
+            if (SuppressMouseButton(e.Button, true, _laserPointerActive, ref _suppressedMouseButtons))
             {
                 e.Handled = true;
             }
 
-            if (!Dispatcher.CheckAccess())
+            Action draw = () =>
             {
-                Dispatcher.BeginInvoke(new Action(() => OnMouseDown(sender, e)));
-                return;
-            }
-
-            if (!_laserPointerActive || e.Button != MouseButtons.Left)
-            {
-                return;
-            }
-
-            _laserLeftButtonDown = true;
-            _laserTrailState?.StartStroke(e.X, e.Y);
+                if (_laserPointerActive && e.Button == MouseButtons.Left)
+                {
+                    _laserLeftButtonDown = true;
+                    _laserTrailState?.StartStroke(e.X, e.Y);
+                }
+            };
+            if (Dispatcher.CheckAccess()) draw();
+            else Dispatcher.BeginInvoke(draw);
         }
 
         private void OnMouseUp(object sender, MouseEventExtArgs e)
         {
-            var laserActive = _laserPointerActive;
-            if (laserActive)
+            if (SuppressMouseButton(e.Button, false, _laserPointerActive, ref _suppressedMouseButtons))
             {
                 e.Handled = true;
             }
 
-            if (!Dispatcher.CheckAccess())
+            Action draw = () =>
             {
-                Dispatcher.BeginInvoke(new Action(() => OnMouseUp(sender, e)));
-                return;
+                if (_laserPointerActive && _laserLeftButtonDown && e.Button == MouseButtons.Left)
+                {
+                    _laserLeftButtonDown = false;
+                    _laserTrailState?.EndStroke(e.X, e.Y);
+                }
+            };
+            if (Dispatcher.CheckAccess()) draw();
+            else Dispatcher.BeginInvoke(draw);
+        }
+
+        private static bool SuppressMouseButton(
+            MouseButtons button, bool down, bool laserActive, ref MouseButtons suppressed)
+        {
+            if (down)
+            {
+                suppressed = laserActive ? suppressed | button : suppressed & ~button;
+                return laserActive;
             }
 
-            if (!_laserPointerActive || !_laserLeftButtonDown || e.Button != MouseButtons.Left)
-            {
-                return;
-            }
-
-            _laserLeftButtonDown = false;
-            _laserTrailState?.EndStroke(e.X, e.Y);
+            var handled = (suppressed & button) != MouseButtons.None;
+            suppressed &= ~button;
+            return handled;
         }
 
         private void OnMouseWheel(object sender, MouseEventExtArgs e)
@@ -1524,6 +1564,10 @@ namespace rattlepop
                 if (e.PropertyName != "CursorSize" && _settingsWindow == null)
                 {
                     StartActiveCollectionPrewarm();
+                }
+                if (e.PropertyName == "CursorSize")
+                {
+                    _overlayWindows.ForEach(window => window.ConfigureFollowBox());
                 }
                 UpdateSystemCursorVisibility();
             }
@@ -1769,7 +1813,6 @@ namespace rattlepop
                     else if (task.IsFaulted)
                     {
                         DebugLog.WriteException("Active collection prewarm failed: " + collectionName, task.Exception?.GetBaseException());
-                        var ignored = task.Exception;
                     }
                     else
                     {

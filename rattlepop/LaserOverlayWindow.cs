@@ -64,11 +64,6 @@ namespace rattlepop
             base.OnClosed(e);
         }
 
-        internal bool IsPointerInputShieldEnabled
-        {
-            get { return _pointerInputShieldEnabled; }
-        }
-
         internal void SetPointerInputShieldEnabled(bool enabled)
         {
             if (_pointerInputShieldEnabled == enabled)

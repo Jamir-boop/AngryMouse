@@ -53,12 +53,23 @@ From PowerShell:
 
 The Release executable is written to `rattlepop\bin\Release\rattlepop.exe`; the installer and update metadata are written to `dist\`.
 
+## Automated Windows tests
+
+Run `python3 tools/test-windows.py` with an existing Windows SSH destination as its argument. The Windows account must have administrator access for first-time tool installation and an active, unlocked desktop for input tests.
+
+The runner transfers the current working-tree files to a separate test directory, installs missing build tools, builds Debug and Release, and runs the Windows regression and smoke tests. It also tests silent installation, upgrade from 3.4.4, settings and cursor-data retention, and uninstall. No live license activation is used.
+
+Tests run through an interactive scheduled task. The runner closes a running rattlepop instance, preserves its data, registry entries, and shortcuts, then restores them and restarts it if necessary. A named mutex prevents overlapping runs. A state journal permits recovery after an interrupted run. Dedicate the desktop to the tests while they run; input is restricted to test-owned windows.
+
+Reports, logs, screenshots, and the tested installer are copied to `artifacts/windows/`. Installer files are also copied to `dist/`. A failed check returns a nonzero exit code. The temporary scheduled task is removed after the run.
+
 ## Troubleshooting
 
 - If no enlarged cursor appears, confirm at least one activation source is enabled and reduce the shake speed/turn thresholds.
 - If Double Ctrl also triggers another pointer effect, disable the conflicting Windows or PowerToys shortcut, choose a different Ctrl side, or enable the Windows-key requirement.
 - StickyKeys can latch Ctrl after repeated presses, while FilterKeys or BounceKeys can ignore the second press. If either accessibility feature interferes with Double Ctrl, use a regular rattlepop shortcut instead.
 - If a custom collection is missing or empty, rattlepop falls back to the bundled Standard collection.
+- Cursor PNGs must contain no more than 16,777,216 pixels (4096 × 4096, or an equivalent area). Reduce larger images before import. Oversized images have no preview and use the built-in cursor fallback; enable debug logging to see the reason.
 - If the normal cursor remains hidden after an abnormal exit, reopening or exiting rattlepop restores the Windows cursor scheme; Windows mouse settings can also reload it.
 - Enable debug logging in Settings when diagnosing a problem. The log is `%APPDATA%\rattlepop\debug.log` and is capped at 1 MiB.
 - A settings-save warning means changes remain active only for the current session; check that `%APPDATA%` is writable before retrying.

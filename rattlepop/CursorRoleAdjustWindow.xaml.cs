@@ -135,8 +135,15 @@ namespace rattlepop
                 return;
             }
 
-            CursorCollectionManager.SaveRoleSettings(_collectionName, _roleKey, settings);
-            DialogResult = true;
+            try
+            {
+                CursorCollectionManager.SaveRoleSettings(_collectionName, _roleKey, settings);
+                DialogResult = true;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                SettingsWindow.ShowOperationError(this, "Save cursor position", "Save cursor position", ex);
+            }
         }
 
         private void PlacementTimer_OnTick(object sender, EventArgs e)

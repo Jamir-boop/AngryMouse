@@ -93,7 +93,7 @@ namespace rattlepop.Animation
             }
         }
 
-        public void SetMouseShake(bool shaking, DateTime timestamp)
+        public void SetMouseShake(bool shaking)
         {
             if (_shaking == shaking) return;
             _shaking = shaking;
