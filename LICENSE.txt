@@ -16,8 +16,9 @@ business use. The 14-day trial grants the same use rights for the trial period.
 
 Monthly and yearly licenses remain valid while the subscription is active.
 Subscriptions renew automatically at the interval and price shown at checkout
-until cancelled through Lemon Squeezy. Cancellation stops future renewals and
-normally leaves access active through the paid billing period.
+until cancelled through the payment provider named on your receipt.
+Cancellation stops future renewals and normally leaves access active through
+the paid billing period.
 
 A lifetime license grants continued use of the purchased version and access to
 future rattlepop versions that Licensor actually releases. It does not promise

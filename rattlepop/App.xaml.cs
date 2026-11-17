@@ -920,7 +920,9 @@ namespace rattlepop
             try
             {
                 var entitlement = await LicenseState.ValidateForUpdateAsync();
-                if (!entitlement.IsSuccess)
+                // A Licensed user keeps update access through a server outage; only a definitive Invalid answer blocks it.
+                if (!entitlement.IsSuccess &&
+                    (entitlement.Status == LicenseOperationStatus.Invalid || !LicenseState.IsLicensed))
                 {
                     if (!LicenseState.IsLicensed)
                     {

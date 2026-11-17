@@ -1,10 +1,10 @@
 using rattlepop.Util;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
@@ -36,14 +36,12 @@ namespace rattlepop.Licensing
             LicenseOperationStatus status,
             string message,
             string instanceId = null,
-            LicensePlanKind planKind = LicensePlanKind.Unknown,
-            long variantId = 0)
+            LicensePlanKind planKind = LicensePlanKind.Unknown)
         {
             Status = status;
             Message = message ?? string.Empty;
             InstanceId = instanceId;
             PlanKind = planKind;
-            VariantId = variantId;
         }
 
         public LicenseOperationStatus Status { get; }
@@ -54,31 +52,22 @@ namespace rattlepop.Licensing
 
         public LicensePlanKind PlanKind { get; }
 
-        public long VariantId { get; }
-
         public bool IsSuccess => Status == LicenseOperationStatus.Success;
     }
 
     internal static class LicenseService
     {
-        // Verified live Lemon Squeezy store, product, and variant IDs.
-        private const long ExpectedStoreId = 445857;
-        private const long ExpectedProductId = 1284326;
-        private const long MonthlyVariantId = 2008208;
-        private const long YearlyVariantId = 2008210;
-        private const long LifetimeVariantId = 2008206;
+        // rattlepop license server (license-server/SPEC.md, "App API").
+        private const string BaseUrl = "https://license.rattlepop.click/v1/";
         private const int MaxResponseBytes = 64 * 1024;
-        private const string ActivateUrl = "https://api.lemonsqueezy.com/v1/licenses/activate";
-        private const string ValidateUrl = "https://api.lemonsqueezy.com/v1/licenses/validate";
-        private const string DeactivateUrl = "https://api.lemonsqueezy.com/v1/licenses/deactivate";
 
         private static readonly HttpClient Client = CreateClient();
 
         public static bool IsConfigured =>
-            ExpectedStoreId > 0 && ExpectedProductId > 0 &&
-            MonthlyVariantId > 0 && YearlyVariantId > 0 && LifetimeVariantId > 0;
+            !string.IsNullOrWhiteSpace(BaseUrl) &&
+            BaseUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
 
-        public static async Task<LicenseOperationResult> ActivateAsync(string licenseKey, string instanceName)
+        public static async Task<LicenseOperationResult> ActivateAsync(string licenseKey, string installId)
         {
             if (!IsConfigured)
             {
@@ -91,40 +80,39 @@ namespace rattlepop.Licensing
             }
 
             var response = await SendAsync(
-                ActivateUrl,
-                new Dictionary<string, string>
+                "activate",
+                new ServiceRequest
                 {
-                    { "license_key", licenseKey.Trim() },
-                    { "instance_name", instanceName }
+                    LicenseKey = licenseKey.Trim(),
+                    InstallId = installId
                 }).ConfigureAwait(false);
 
             if (!response.Result.IsSuccess)
             {
+                if (response.Result.Status == LicenseOperationStatus.Invalid && response.Body.Error == "not_found")
+                {
+                    return new LicenseOperationResult(
+                        LicenseOperationStatus.Invalid,
+                        "Key not found. If you bought in the last few minutes, wait a minute and try again.");
+                }
+
                 return response.Result;
             }
 
             var body = response.Body;
-            if (body.Activated != true ||
-                body.Instance == null ||
-                string.IsNullOrWhiteSpace(body.Instance.Id) ||
-                body.Instance.Id.Length > 256)
+            var planKind = ParsePlan(body.Plan);
+            if (!IsValidInstanceId(body.InstanceId) ||
+                !IsActive(body.Status) ||
+                planKind == LicensePlanKind.Unknown)
             {
-                return Invalid(body.Error, "The license key could not be activated.");
-            }
-
-            LicensePlanKind planKind;
-            if (!TryGetPlan(body.Meta, out planKind) || !IsActive(body.LicenseKey))
-            {
-                await DeactivateAsync(licenseKey.Trim(), body.Instance.Id).ConfigureAwait(false);
-                return new LicenseOperationResult(LicenseOperationStatus.Invalid, "This license key is for a different product.");
+                return InvalidResponse();
             }
 
             return new LicenseOperationResult(
                 LicenseOperationStatus.Success,
                 "rattlepop is activated.",
-                body.Instance.Id,
-                planKind,
-                body.Meta.VariantId);
+                body.InstanceId,
+                planKind);
         }
 
         public static async Task<LicenseOperationResult> ValidateAsync(string licenseKey, string instanceId)
@@ -143,11 +131,11 @@ namespace rattlepop.Licensing
             }
 
             var response = await SendAsync(
-                ValidateUrl,
-                new Dictionary<string, string>
+                "validate",
+                new ServiceRequest
                 {
-                    { "license_key", licenseKey },
-                    { "instance_id", instanceId }
+                    LicenseKey = licenseKey,
+                    InstanceId = instanceId
                 }).ConfigureAwait(false);
 
             if (!response.Result.IsSuccess)
@@ -156,16 +144,18 @@ namespace rattlepop.Licensing
             }
 
             var body = response.Body;
-            if (body.Valid != true)
+            if (!IsActive(body.Status))
             {
-                return Invalid(body.Error, "This license is no longer valid.");
+                return new LicenseOperationResult(LicenseOperationStatus.Invalid, "This license is no longer valid.");
             }
 
-            LicensePlanKind planKind;
-            if (!TryGetPlan(body.Meta, out planKind) ||
-                !IsActive(body.LicenseKey) ||
-                body.Instance == null ||
-                !string.Equals(body.Instance.Id, instanceId, StringComparison.OrdinalIgnoreCase))
+            var planKind = ParsePlan(body.Plan);
+            if (planKind == LicensePlanKind.Unknown)
+            {
+                return InvalidResponse();
+            }
+
+            if (!string.Equals(body.InstanceId, instanceId, StringComparison.OrdinalIgnoreCase))
             {
                 return new LicenseOperationResult(LicenseOperationStatus.Invalid, "The license response did not match this installation.");
             }
@@ -174,8 +164,7 @@ namespace rattlepop.Licensing
                 LicenseOperationStatus.Success,
                 "License validated.",
                 instanceId,
-                planKind,
-                body.Meta.VariantId);
+                planKind);
         }
 
         public static async Task<LicenseOperationResult> DeactivateAsync(string licenseKey, string instanceId)
@@ -194,45 +183,48 @@ namespace rattlepop.Licensing
             }
 
             var response = await SendAsync(
-                DeactivateUrl,
-                new Dictionary<string, string>
+                "deactivate",
+                new ServiceRequest
                 {
-                    { "license_key", licenseKey },
-                    { "instance_id", instanceId }
-                },
-                notFoundIsSuccess: true).ConfigureAwait(false);
+                    LicenseKey = licenseKey,
+                    InstanceId = instanceId
+                }).ConfigureAwait(false);
+
+            // An unknown key has no activation to release, so the local state can be cleared.
+            if (response.Result.Status == LicenseOperationStatus.Invalid && response.Body.Error == "not_found")
+            {
+                return new LicenseOperationResult(LicenseOperationStatus.Success, "License already deactivated.");
+            }
 
             if (!response.Result.IsSuccess)
             {
                 return response.Result;
             }
 
-            if (response.Body == null || response.Body.Deactivated == true || response.WasNotFound)
+            if (response.Body.Deactivated == true)
             {
                 return new LicenseOperationResult(LicenseOperationStatus.Success, "License deactivated.");
             }
 
-            return Invalid(response.Body.Error, "The license could not be deactivated.");
+            return InvalidResponse();
         }
 
         [Conditional("DEBUG")]
         public static void RunDebugSelfCheck()
         {
-            var body = Deserialize(
-                "{\"activated\":true,\"license_key\":{\"status\":\"active\"}," +
-                "\"instance\":{\"id\":\"instance-1\"}," +
-                "\"meta\":{\"store_id\":1,\"product_id\":2,\"variant_id\":3}}");
-            if (body.Activated != true ||
-                body.Instance == null ||
-                body.Instance.Id != "instance-1" ||
-                GetPlan(body.Meta, 1, 2, 3, 4, 5) != LicensePlanKind.Monthly)
+            var body = Deserialize("{\"instance_id\":\"instance-1\",\"plan\":\"monthly\",\"status\":\"active\"}");
+            if (body.InstanceId != "instance-1" ||
+                !IsActive(body.Status) ||
+                ParsePlan(body.Plan) != LicensePlanKind.Monthly)
             {
                 throw new InvalidOperationException("License service self-check failed: activation response.");
             }
 
-            if (GetPlan(new ProviderMeta { StoreId = 1, ProductId = 2, VariantId = 4 }, 1, 2, 3, 4, 5) != LicensePlanKind.Yearly ||
-                GetPlan(new ProviderMeta { StoreId = 1, ProductId = 2, VariantId = 5 }, 1, 2, 3, 4, 5) != LicensePlanKind.Lifetime ||
-                GetPlan(new ProviderMeta { StoreId = 1, ProductId = 2, VariantId = 6 }, 1, 2, 3, 4, 5) != LicensePlanKind.Unknown)
+            if (ParsePlan("yearly") != LicensePlanKind.Yearly ||
+                ParsePlan("lifetime") != LicensePlanKind.Lifetime ||
+                ParsePlan("Lifetime") != LicensePlanKind.Unknown ||
+                ParsePlan("unknown") != LicensePlanKind.Unknown ||
+                ParsePlan(null) != LicensePlanKind.Unknown)
             {
                 throw new InvalidOperationException("License service self-check failed: plan mapping.");
             }
@@ -246,32 +238,43 @@ namespace rattlepop.Licensing
             {
             }
 
-            if (ClassifyFailureStatus(HttpStatusCode.BadRequest) != LicenseOperationStatus.Invalid ||
-                ClassifyFailureStatus(HttpStatusCode.NotFound) != LicenseOperationStatus.Invalid ||
-                ClassifyFailureStatus((HttpStatusCode)422) != LicenseOperationStatus.Invalid ||
-                ClassifyFailureStatus(HttpStatusCode.RequestTimeout) != LicenseOperationStatus.Unavailable ||
-                ClassifyFailureStatus((HttpStatusCode)429) != LicenseOperationStatus.Unavailable ||
-                ClassifyFailureStatus(HttpStatusCode.InternalServerError) != LicenseOperationStatus.Unavailable ||
-                ClassifyFailureStatus(HttpStatusCode.Found) != LicenseOperationStatus.Error ||
-                ClassifyFailureStatus((HttpStatusCode)600) != LicenseOperationStatus.Error)
+            const string edgeHtml = "<!DOCTYPE html><html><body>404 Not Found</body></html>";
+            if (ClassifyFailure(HttpStatusCode.NotFound, "{\"error\":\"not_found\"}") != LicenseOperationStatus.Invalid ||
+                ClassifyFailure(HttpStatusCode.Forbidden, "{\"error\":\"inactive\"}") != LicenseOperationStatus.Invalid ||
+                ClassifyFailure(HttpStatusCode.BadRequest, "{\"error\":\"bad_request\"}") != LicenseOperationStatus.Invalid ||
+                ClassifyFailure(HttpStatusCode.NotFound, edgeHtml) != LicenseOperationStatus.Unavailable ||
+                ClassifyFailure(HttpStatusCode.Forbidden, edgeHtml) != LicenseOperationStatus.Unavailable ||
+                ClassifyFailure(HttpStatusCode.NotFound, null) != LicenseOperationStatus.Unavailable ||
+                ClassifyFailure(HttpStatusCode.NotFound, "{\"error\":\"inactive\"}") != LicenseOperationStatus.Unavailable ||
+                ClassifyFailure(HttpStatusCode.NotFound, "{\"error\":\"other\"}") != LicenseOperationStatus.Unavailable ||
+                ClassifyFailure((HttpStatusCode)409, "{\"error\":\"device_limit\"}") != LicenseOperationStatus.Error ||
+                ClassifyFailure((HttpStatusCode)409, edgeHtml) != LicenseOperationStatus.Unavailable ||
+                ClassifyFailure((HttpStatusCode)429, "{\"error\":\"rate_limited\"}") != LicenseOperationStatus.Unavailable ||
+                ClassifyFailure(HttpStatusCode.InternalServerError, "{\"error\":\"server_error\"}") != LicenseOperationStatus.Unavailable ||
+                ClassifyFailure(HttpStatusCode.BadGateway, edgeHtml) != LicenseOperationStatus.Unavailable ||
+                ClassifyFailure(HttpStatusCode.Found, null) != LicenseOperationStatus.Unavailable)
             {
                 throw new InvalidOperationException("License service self-check failed: HTTP classification.");
             }
+
+            var request = Encoding.UTF8.GetString(Serialize(new ServiceRequest { LicenseKey = "KEY", InstallId = "install-1" }));
+            if (request != "{\"install_id\":\"install-1\",\"license_key\":\"KEY\"}")
+            {
+                throw new InvalidOperationException("License service self-check failed: request body.");
+            }
         }
 
-        private static async Task<ServiceResponse> SendAsync(
-            string url,
-            IDictionary<string, string> fields,
-            bool notFoundIsSuccess = false)
+        private static async Task<ServiceResponse> SendAsync(string endpoint, ServiceRequest fields)
         {
             using (var timeout = new CancellationTokenSource(Client.Timeout))
             {
                 try
                 {
-                    using (var request = new HttpRequestMessage(HttpMethod.Post, url))
-                    using (var content = new FormUrlEncodedContent(fields))
+                    using (var request = new HttpRequestMessage(HttpMethod.Post, BaseUrl + endpoint))
+                    using (var content = new ByteArrayContent(Serialize(fields)))
                     {
                         request.Headers.Accept.ParseAdd("application/json");
+                        content.Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
                         request.Content = content;
                         using (var response = await Client.SendAsync(
                             request,
@@ -279,47 +282,29 @@ namespace rattlepop.Licensing
                             timeout.Token).ConfigureAwait(false))
                         using (timeout.Token.Register(response.Dispose))
                         {
-                            if (notFoundIsSuccess && response.StatusCode == HttpStatusCode.NotFound)
-                            {
-                                return new ServiceResponse(
-                                    new LicenseOperationResult(LicenseOperationStatus.Success, "License already deactivated."),
-                                    null,
-                                    true);
-                            }
-
                             if (!response.IsSuccessStatusCode)
                             {
-                                var status = ClassifyFailureStatus(response.StatusCode);
-                                ProviderResponse errorBody = null;
+                                string errorText = null;
                                 try
                                 {
-                                    errorBody = await ReadBodyAsync(response, timeout.Token).ConfigureAwait(false);
+                                    errorText = await ReadTextAsync(response, timeout.Token).ConfigureAwait(false);
                                 }
-                                catch (Exception ex) when (!timeout.IsCancellationRequested && (ex is IOException || ex is SerializationException))
+                                catch (Exception ex) when (!timeout.IsCancellationRequested && (ex is IOException || ex is InvalidDataException))
                                 {
                                     DebugLog.WriteException("License error response could not be read", ex);
                                 }
 
-                                var message = errorBody == null ? null : errorBody.Error;
+                                var status = ClassifyFailure(response.StatusCode, errorText);
+                                var errorBody = status == LicenseOperationStatus.Unavailable ? new ServiceBody() : Deserialize(errorText);
                                 return new ServiceResponse(
-                                    new LicenseOperationResult(status, SafeMessage(message, FailureFallback(status))),
-                                    errorBody,
-                                    false);
+                                    new LicenseOperationResult(status, FailureMessage(status, errorBody.Error)),
+                                    errorBody);
                             }
 
-                            var body = await ReadBodyAsync(response, timeout.Token).ConfigureAwait(false);
-                            if (body == null)
-                            {
-                                return new ServiceResponse(
-                                    new LicenseOperationResult(LicenseOperationStatus.Error, "The licensing service returned an invalid response."),
-                                    null,
-                                    false);
-                            }
-
+                            var body = Deserialize(await ReadTextAsync(response, timeout.Token).ConfigureAwait(false));
                             return new ServiceResponse(
                                 new LicenseOperationResult(LicenseOperationStatus.Success, string.Empty),
-                                body,
-                                false);
+                                body);
                         }
                     }
                 }
@@ -327,59 +312,73 @@ namespace rattlepop.Licensing
                 {
                     return new ServiceResponse(
                         new LicenseOperationResult(LicenseOperationStatus.Unavailable, "The licensing service timed out."),
-                        null,
-                        false);
+                        new ServiceBody());
                 }
                 catch (HttpRequestException)
                 {
                     return new ServiceResponse(
                         new LicenseOperationResult(LicenseOperationStatus.Unavailable, "The licensing service is unavailable."),
-                        null,
-                        false);
+                        new ServiceBody());
                 }
                 catch (Exception ex) when (
                     ex is IOException ||
                     ex is SerializationException ||
                     ex is InvalidDataException)
                 {
-                    return new ServiceResponse(
-                        new LicenseOperationResult(LicenseOperationStatus.Error, "The licensing service returned an invalid response."),
-                        null,
-                        false);
+                    return new ServiceResponse(InvalidResponse(), new ServiceBody());
                 }
             }
         }
 
-        private static LicenseOperationStatus ClassifyFailureStatus(HttpStatusCode statusCode)
+        // Only our own JSON error codes are definitive; edge pages, rate limits, and 5xx answers are outages.
+        private static LicenseOperationStatus ClassifyFailure(HttpStatusCode statusCode, string bodyText)
         {
-            var code = (int)statusCode;
-            if (code == 400 || code == 404 || code == 422)
+            ServiceBody body;
+            try
             {
-                return LicenseOperationStatus.Invalid;
+                body = Deserialize(bodyText);
             }
-
-            if (code == 408 || code == 429 || (code >= 500 && code <= 599))
+            catch (InvalidDataException)
             {
                 return LicenseOperationStatus.Unavailable;
             }
 
-            return LicenseOperationStatus.Error;
-        }
-
-        private static string FailureFallback(LicenseOperationStatus status)
-        {
-            switch (status)
+            var code = (int)statusCode;
+            if ((code == 400 && body.Error == "bad_request") ||
+                (code == 403 && body.Error == "inactive") ||
+                (code == 404 && body.Error == "not_found"))
             {
-                case LicenseOperationStatus.Invalid:
-                    return "The licensing service rejected the request.";
-                case LicenseOperationStatus.Unavailable:
-                    return "The licensing service is unavailable.";
-                default:
-                    return "The licensing service returned an unexpected response.";
+                return LicenseOperationStatus.Invalid;
             }
+
+            if (code == 409 && body.Error == "device_limit")
+            {
+                return LicenseOperationStatus.Error;
+            }
+
+            return LicenseOperationStatus.Unavailable;
         }
 
-        private static async Task<ProviderResponse> ReadBodyAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+        private static string FailureMessage(LicenseOperationStatus status, string errorCode)
+        {
+            switch (errorCode)
+            {
+                case "not_found":
+                    return "This license key was not found.";
+                case "inactive":
+                    return "This license is no longer active.";
+                case "bad_request":
+                    return "The licensing service rejected the request.";
+                case "device_limit":
+                    return "This license is already active on 3 devices. Deactivate it on another device, then try again.";
+            }
+
+            return status == LicenseOperationStatus.Unavailable
+                ? "The licensing service is unavailable."
+                : "The licensing service returned an unexpected response.";
+        }
+
+        private static async Task<string> ReadTextAsync(HttpResponseMessage response, CancellationToken cancellationToken)
         {
             if (response.Content == null)
             {
@@ -406,23 +405,29 @@ namespace rattlepop.Licensing
                     output.Write(buffer, 0, read);
                 }
 
-                if (output.Length == 0)
-                {
-                    return null;
-                }
-
-                return Deserialize(Encoding.UTF8.GetString(output.ToArray()));
+                return Encoding.UTF8.GetString(output.ToArray());
             }
         }
 
-        private static ProviderResponse Deserialize(string json)
+        private static ServiceBody Deserialize(string json)
         {
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                throw new InvalidDataException("License response is empty.");
+            }
+
             try
             {
-                var serializer = new DataContractJsonSerializer(typeof(ProviderResponse));
-                using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(json ?? string.Empty)))
+                var serializer = new DataContractJsonSerializer(typeof(ServiceBody));
+                using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(json)))
                 {
-                    return serializer.ReadObject(stream) as ProviderResponse;
+                    var body = serializer.ReadObject(stream) as ServiceBody;
+                    if (body == null)
+                    {
+                        throw new InvalidDataException("License response is invalid.");
+                    }
+
+                    return body;
                 }
             }
             catch (SerializationException ex)
@@ -431,48 +436,42 @@ namespace rattlepop.Licensing
             }
         }
 
-        private static bool TryGetPlan(ProviderMeta meta, out LicensePlanKind planKind)
+        private static byte[] Serialize(ServiceRequest request)
         {
-            planKind = GetPlan(
-                meta,
-                ExpectedStoreId,
-                ExpectedProductId,
-                MonthlyVariantId,
-                YearlyVariantId,
-                LifetimeVariantId);
-            return planKind != LicensePlanKind.Unknown;
-        }
-
-        private static LicensePlanKind GetPlan(
-            ProviderMeta meta,
-            long storeId,
-            long productId,
-            long monthlyVariantId,
-            long yearlyVariantId,
-            long lifetimeVariantId)
-        {
-            if (meta == null || meta.StoreId != storeId || meta.ProductId != productId)
+            var serializer = new DataContractJsonSerializer(typeof(ServiceRequest));
+            using (var stream = new MemoryStream())
             {
-                return LicensePlanKind.Unknown;
+                serializer.WriteObject(stream, request);
+                return stream.ToArray();
             }
-
-            if (meta.VariantId == monthlyVariantId) return LicensePlanKind.Monthly;
-            if (meta.VariantId == yearlyVariantId) return LicensePlanKind.Yearly;
-            if (meta.VariantId == lifetimeVariantId) return LicensePlanKind.Lifetime;
-            return LicensePlanKind.Unknown;
         }
 
-        private static bool IsActive(ProviderLicenseKey licenseKey)
+        private static LicensePlanKind ParsePlan(string plan)
         {
-            return licenseKey != null &&
-                   string.Equals(licenseKey.Status, "active", StringComparison.OrdinalIgnoreCase);
+            switch (plan)
+            {
+                case "monthly": return LicensePlanKind.Monthly;
+                case "yearly": return LicensePlanKind.Yearly;
+                case "lifetime": return LicensePlanKind.Lifetime;
+                default: return LicensePlanKind.Unknown;
+            }
         }
 
-        private static LicenseOperationResult Invalid(string providerMessage, string fallback)
+        private static bool IsActive(string status)
+        {
+            return string.Equals(status, "active", StringComparison.Ordinal);
+        }
+
+        private static bool IsValidInstanceId(string instanceId)
+        {
+            return !string.IsNullOrWhiteSpace(instanceId) && instanceId.Length <= 256;
+        }
+
+        private static LicenseOperationResult InvalidResponse()
         {
             return new LicenseOperationResult(
-                LicenseOperationStatus.Invalid,
-                SafeMessage(providerMessage, fallback));
+                LicenseOperationStatus.Error,
+                "The licensing service returned an invalid response.");
         }
 
         private static LicenseOperationResult Misconfigured()
@@ -480,13 +479,6 @@ namespace rattlepop.Licensing
             return new LicenseOperationResult(
                 LicenseOperationStatus.Misconfigured,
                 "Online activation is not configured in this build.");
-        }
-
-        private static string SafeMessage(string value, string fallback)
-        {
-            var message = string.IsNullOrWhiteSpace(value) ? fallback : value.Trim();
-            message = message.Replace('\r', ' ').Replace('\n', ' ');
-            return message.Length <= 200 ? message : message.Substring(0, 197) + "...";
         }
 
         private static HttpClient CreateClient()
@@ -498,73 +490,47 @@ namespace rattlepop.Licensing
 
         private sealed class ServiceResponse
         {
-            public ServiceResponse(
-                LicenseOperationResult result,
-                ProviderResponse body,
-                bool wasNotFound)
+            public ServiceResponse(LicenseOperationResult result, ServiceBody body)
             {
                 Result = result;
                 Body = body;
-                WasNotFound = wasNotFound;
             }
 
             public LicenseOperationResult Result { get; }
 
-            public ProviderResponse Body { get; }
-
-            public bool WasNotFound { get; }
+            public ServiceBody Body { get; }
         }
 
         [DataContract]
-        private sealed class ProviderResponse
+        private sealed class ServiceRequest
         {
-            [DataMember(Name = "activated")]
-            public bool? Activated { get; set; }
+            [DataMember(Name = "license_key", EmitDefaultValue = false)]
+            public string LicenseKey { get; set; }
 
-            [DataMember(Name = "valid")]
-            public bool? Valid { get; set; }
+            [DataMember(Name = "install_id", EmitDefaultValue = false)]
+            public string InstallId { get; set; }
+
+            [DataMember(Name = "instance_id", EmitDefaultValue = false)]
+            public string InstanceId { get; set; }
+        }
+
+        [DataContract]
+        private sealed class ServiceBody
+        {
+            [DataMember(Name = "instance_id")]
+            public string InstanceId { get; set; }
+
+            [DataMember(Name = "plan")]
+            public string Plan { get; set; }
+
+            [DataMember(Name = "status")]
+            public string Status { get; set; }
 
             [DataMember(Name = "deactivated")]
             public bool? Deactivated { get; set; }
 
             [DataMember(Name = "error")]
             public string Error { get; set; }
-
-            [DataMember(Name = "license_key")]
-            public ProviderLicenseKey LicenseKey { get; set; }
-
-            [DataMember(Name = "instance")]
-            public ProviderInstance Instance { get; set; }
-
-            [DataMember(Name = "meta")]
-            public ProviderMeta Meta { get; set; }
-        }
-
-        [DataContract]
-        private sealed class ProviderLicenseKey
-        {
-            [DataMember(Name = "status")]
-            public string Status { get; set; }
-        }
-
-        [DataContract]
-        private sealed class ProviderInstance
-        {
-            [DataMember(Name = "id")]
-            public string Id { get; set; }
-        }
-
-        [DataContract]
-        private sealed class ProviderMeta
-        {
-            [DataMember(Name = "store_id")]
-            public long StoreId { get; set; }
-
-            [DataMember(Name = "product_id")]
-            public long ProductId { get; set; }
-
-            [DataMember(Name = "variant_id")]
-            public long VariantId { get; set; }
         }
     }
 }

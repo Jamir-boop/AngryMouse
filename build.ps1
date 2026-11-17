@@ -40,18 +40,11 @@ if ($Configuration -ne "Release") {
 
 $licenseServicePath = Join-Path $PSScriptRoot "rattlepop\Licensing\LicenseService.cs"
 $licenseSource = Get-Content -LiteralPath $licenseServicePath -Raw
-$requiredProviderIds = @("ExpectedStoreId", "ExpectedProductId", "MonthlyVariantId", "YearlyVariantId", "LifetimeVariantId")
-$licensingConfigured = $true
-foreach ($providerId in $requiredProviderIds) {
-    if ($licenseSource -notmatch "private\s+const\s+long\s+$providerId\s*=\s*[1-9]\d*\s*;") {
-        $licensingConfigured = $false
-        break
-    }
-}
+$licensingConfigured = $licenseSource -match 'private\s+const\s+string\s+BaseUrl\s*=\s*"https://[^"\s]+"\s*;'
 
 if (-not $licensingConfigured) {
     if (-not $AllowUnconfiguredLicensing) {
-        throw "Release installer blocked: configure the Lemon Squeezy store, product, and all three variant IDs first. Use -AllowUnconfiguredLicensing only for local installer testing."
+        throw "Release installer blocked: configure a non-empty HTTPS license server BaseUrl first. Use -AllowUnconfiguredLicensing only for local installer testing."
     }
 
     Write-Warning "Building a local test installer with unconfigured licensing. Do not publish this build."

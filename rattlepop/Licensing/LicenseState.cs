@@ -23,7 +23,7 @@ namespace rattlepop.Licensing
 
     internal static class LicenseState
     {
-        private const int SchemaVersion = 2;
+        private const int SchemaVersion = 3;
         private const int MaxStateBytes = 64 * 1024;
         private const int MaxProtectedKeyLength = 4096;
         private const int MaxLicenseKeyLength = 256;
@@ -31,6 +31,7 @@ namespace rattlepop.Licensing
         private const string RegistryPath = @"Software\rattlepop\License";
         private const string FirstRunValueName = "FirstRunUtc";
         private const string LastSeenValueName = "LastSeenUtc";
+        private const string ReenterKeyMessage = "rattlepop now uses a new license server. Enter your license key again to activate.";
         private static readonly TimeSpan TrialLength = TimeSpan.FromDays(14);
         private static readonly TimeSpan RefreshAfter = TimeSpan.FromDays(10);
         private static readonly TimeSpan WarnAfter = TimeSpan.FromDays(20);
@@ -202,12 +203,12 @@ namespace rattlepop.Licensing
                     _firstRunUtc = _lastSeenUtc;
                 }
 
-                var loadedSchemaVersion = _data.SchemaVersion;
+                var clearedLegacyActivation = MigrateLegacyActivation(_data);
                 _data.SchemaVersion = SchemaVersion;
                 _data.FirstRunUtc = FormatUtc(_firstRunUtc);
                 _data.LastSeenUtc = FormatUtc(_lastSeenUtc);
                 _lastPersistedUtc = now;
-                _message = loadWarning;
+                _message = clearedLegacyActivation && string.IsNullOrEmpty(loadWarning) ? ReenterKeyMessage : loadWarning;
 
                 if (!string.IsNullOrWhiteSpace(_data.ProtectedLicenseKey) ||
                     !string.IsNullOrWhiteSpace(_data.InstanceId))
@@ -222,16 +223,6 @@ namespace rattlepop.Licensing
                         _status = LicenseStatus.StorageError;
                         _message = "The saved license could not be read. Contact support before activating again.";
                     }
-                }
-
-                if (loadedSchemaVersion < SchemaVersion &&
-                    !string.IsNullOrWhiteSpace(_licenseKey) &&
-                    !string.IsNullOrWhiteSpace(_data.InstanceId))
-                {
-                    // Existing paid users receive a fresh validation window during schema migration.
-                    _data.LastValidatedUtc = FormatUtc(now);
-                    _data.PlanKind = LicensePlanKind.Unknown.ToString();
-                    _data.EntitlementInvalid = false;
                 }
 
                 RefreshSnapshot(now);
@@ -349,7 +340,6 @@ namespace rattlepop.Licensing
                     candidate.ProtectedLicenseKey = protectedKey;
                     candidate.InstanceId = result.InstanceId;
                     candidate.PlanKind = result.PlanKind.ToString();
-                    candidate.VariantId = result.VariantId;
                     candidate.LastValidatedUtc = FormatUtc(DateTime.UtcNow);
                     candidate.LastValidationAttemptUtc = candidate.LastValidatedUtc;
                     candidate.EntitlementInvalid = false;
@@ -424,7 +414,6 @@ namespace rattlepop.Licensing
                     candidate.ProtectedLicenseKey = null;
                     candidate.InstanceId = null;
                     candidate.PlanKind = null;
-                    candidate.VariantId = 0;
                     candidate.LastValidatedUtc = null;
                     candidate.LastValidationAttemptUtc = null;
                     candidate.EntitlementInvalid = false;
@@ -514,7 +503,6 @@ namespace rattlepop.Licensing
                     if (result.IsSuccess)
                     {
                         _data.PlanKind = result.PlanKind.ToString();
-                        _data.VariantId = result.VariantId;
                         _data.LastValidatedUtc = FormatUtc(now);
                         _data.EntitlementInvalid = false;
                         _data.ValidationWarningNotified = false;
@@ -652,6 +640,79 @@ namespace rattlepop.Licensing
                     throw new InvalidOperationException("License state self-check failed: backup recovery.");
                 }
 
+                var trialPath = Path.Combine(root, "v2-trial.json");
+                WriteData(trialPath, trialPath + ".bak", new LicenseData
+                {
+                    SchemaVersion = 2,
+                    InstallId = "install-2",
+                    FirstRunUtc = FormatUtc(first),
+                    LastSeenUtc = FormatUtc(first.AddDays(3)),
+                    TrialExpiryNotified = true
+                });
+                DateTime loadedFirstRun;
+                DateTime loadedLastSeen;
+                if (!TryReadData(trialPath, out loaded) ||
+                    MigrateLegacyActivation(loaded) ||
+                    !TryParseUtc(loaded.FirstRunUtc, out loadedFirstRun) ||
+                    !TryParseUtc(loaded.LastSeenUtc, out loadedLastSeen))
+                {
+                    throw new InvalidOperationException("License state self-check failed: version 2 trial load.");
+                }
+
+                var trialState = EvaluateSnapshot(false, false, false, loadedFirstRun, loadedLastSeen, first.AddDays(3), DateTime.MinValue, false);
+                if (loaded.InstallId != "install-2" ||
+                    !loaded.TrialExpiryNotified ||
+                    trialState.Status != LicenseStatus.Trial ||
+                    trialState.TrialDaysRemaining != 11)
+                {
+                    throw new InvalidOperationException("License state self-check failed: version 2 trial migration.");
+                }
+
+                var licensedPath = Path.Combine(root, "v2-licensed.json");
+                WriteData(licensedPath, licensedPath + ".bak", new LicenseData
+                {
+                    SchemaVersion = 2,
+                    InstallId = "install-3",
+                    ProtectedLicenseKey = protectedValue,
+                    InstanceId = "lemon-instance",
+                    FirstRunUtc = FormatUtc(first),
+                    LastSeenUtc = FormatUtc(first.AddDays(20)),
+                    PlanKind = LicensePlanKind.Lifetime.ToString(),
+                    VariantId = 2008206,
+                    LastValidatedUtc = FormatUtc(first.AddDays(19)),
+                    EntitlementInvalid = true
+                });
+                if (!TryReadData(licensedPath, out loaded) ||
+                    !MigrateLegacyActivation(loaded) ||
+                    MigrateLegacyActivation(loaded) ||
+                    loaded.InstallId != "install-3" ||
+                    loaded.FirstRunUtc != FormatUtc(first) ||
+                    loaded.ProtectedLicenseKey != null ||
+                    loaded.InstanceId != null ||
+                    loaded.VariantId != 0 ||
+                    loaded.PlanKind != null ||
+                    loaded.LastValidatedUtc != null ||
+                    loaded.EntitlementInvalid ||
+                    EvaluateSnapshot(
+                        false,
+                        loaded.ProtectedLicenseKey != null,
+                        loaded.InstanceId != null,
+                        first,
+                        first.AddDays(20),
+                        first.AddDays(20),
+                        DateTime.MinValue,
+                        loaded.EntitlementInvalid).Status != LicenseStatus.Expired)
+                {
+                    throw new InvalidOperationException("License state self-check failed: version 2 licensed migration.");
+                }
+
+                var futurePath = Path.Combine(root, "future.json");
+                WriteData(futurePath, futurePath + ".bak", new LicenseData { SchemaVersion = SchemaVersion + 1, InstallId = "install-4" });
+                if (TryReadData(futurePath, out loaded))
+                {
+                    throw new InvalidOperationException("License state self-check failed: future schema accepted.");
+                }
+
                 var oversizedPath = Path.Combine(root, "oversized.json");
                 File.WriteAllBytes(oversizedPath, new byte[MaxStateBytes + 1]);
                 if (TryReadData(oversizedPath, out loaded))
@@ -749,6 +810,27 @@ namespace rattlepop.Licensing
                 trial.IsActive,
                 trial.IsActive,
                 trial.DaysRemaining);
+        }
+
+        // Activations from schema 2 and lower belong to the old provider; the trial clock and install ID stay.
+        private static bool MigrateLegacyActivation(LicenseData data)
+        {
+            if (data.SchemaVersion >= SchemaVersion)
+            {
+                return false;
+            }
+
+            var hadActivation = !string.IsNullOrWhiteSpace(data.ProtectedLicenseKey) ||
+                                !string.IsNullOrWhiteSpace(data.InstanceId);
+            data.ProtectedLicenseKey = null;
+            data.InstanceId = null;
+            data.VariantId = 0;
+            data.PlanKind = null;
+            data.LastValidatedUtc = null;
+            data.LastValidationAttemptUtc = null;
+            data.EntitlementInvalid = false;
+            data.ValidationWarningNotified = false;
+            return hadActivation;
         }
 
         private static bool ShouldDenyActivation(bool isStarting, bool isAllowed)
@@ -923,7 +1005,7 @@ namespace rattlepop.Licensing
                     data = serializer.ReadObject(stream) as LicenseData;
                 }
 
-                return data != null && (data.SchemaVersion == 1 || data.SchemaVersion == SchemaVersion);
+                return data != null && data.SchemaVersion >= 1 && data.SchemaVersion <= SchemaVersion;
             }
             catch (Exception ex) when (
                 ex is IOException ||

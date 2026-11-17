@@ -402,10 +402,10 @@ internal static class WindowsTests
     private static void ActivationRollback()
     {
         var service=T("Licensing.LicenseService");var state=T("Licensing.LicenseState");var original=Get(service,"Client");var calls=new List<string>();
-        string json="{\"activated\":true,\"license_key\":{\"status\":\"active\"},\"instance\":{\"id\":\"test-instance\"},\"meta\":{\"store_id\":445857,\"product_id\":1284326,\"variant_id\":2008206}}";
+        string json="{\"instance_id\":\"test-instance\",\"plan\":\"lifetime\",\"status\":\"active\"}";
         Set(service,"Client",Client(r=>{calls.Add(r.RequestUri.AbsolutePath+" "+r.Content.ReadAsStringAsync().GetAwaiter().GetResult());return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(r.RequestUri.AbsolutePath.EndsWith("activate") && !r.RequestUri.AbsolutePath.EndsWith("deactivate") ? json : "{\"deactivated\":true}")};},3000));
         var path=(string)Get(state,"LicensePath");var attributes=File.GetAttributes(path);File.SetAttributes(path,attributes|FileAttributes.ReadOnly);
-        try{var result=Await(Call(state,"ActivateAsync","synthetic-test-key"));A(!(bool)Get(result,"IsSuccess"),"Failed local save reported");A(calls.Count==2 && calls[1].Contains("instance_id=test-instance"),"Rollback uses the activated instance");}
+        try{var result=Await(Call(state,"ActivateAsync","synthetic-test-key"));A(!(bool)Get(result,"IsSuccess"),"Failed local save reported");A(calls.Count==2 && calls[1].StartsWith("/v1/deactivate ") && calls[1].Contains("\"instance_id\":\"test-instance\""),"Rollback uses the activated instance");}
         finally{File.SetAttributes(path,attributes);Set(service,"Client",original);}
     }
     private static void Screenshot(System.Windows.Window window,string name)
