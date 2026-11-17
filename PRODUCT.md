@@ -73,4 +73,4 @@ Unlike spotlight-based cursor finders, rattlepop enlarges the cursor itself usin
 
 - Use clear hierarchy, high contrast, readable body sizes, visible keyboard focus, and at least 44px interactive targets.
 - Do not use copy that infers a visitor's age, health, eyesight, or disability.
-- The signature cursor demonstration plays once even when reduced-motion is enabled, by explicit product decision; it is muted, non-looping, and leaves a useful final frame. All other optional motion respects reduced-motion.
+- The signature cursor demonstration plays once, muted and non-looping, and leaves a useful final frame. Under reduced motion it does not autoplay: it shows its poster and native controls (user decision 2026-11-17). All other optional motion respects reduced-motion.

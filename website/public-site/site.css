@@ -32,6 +32,8 @@ body {
   font: 17px/1.6 var(--body);
   text-rendering: optimizeLegibility;
 }
+body.compact { min-height: 100svh; display: flex; flex-direction: column; }
+body.compact main { flex: 1; }
 a { color: inherit; text-underline-offset: .2em; }
 img { max-width: 100%; }
 button, input { font: inherit; }

@@ -212,4 +212,4 @@ Pricing is a ruled list, not a card grid. Align plan, price, explanation, and ac
 - **Don't** imply age, eyesight, disability, health, customer counts, or unverified performance.
 - **Don't** fake testimonials, reviews, customer screenshots, or product behavior.
 - **Don't** use yellow as a broad background or a second body-text color.
-- **Don't** add optional motion beyond the one-shot product demonstration without respecting reduced-motion preferences. Under reduced motion, `hero-demo.js` stops the demonstration at its first frame and shows the native video controls.
+- **Don't** add optional motion beyond the one-shot product demonstration without respecting reduced-motion preferences. Under reduced motion, `hero-demo.js` shows the demonstration's poster and the native video controls instead of autoplay.
