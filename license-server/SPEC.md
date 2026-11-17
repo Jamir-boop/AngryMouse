@@ -49,7 +49,7 @@ Errors: `{ "error": "<code>" }` with 400 `bad_request`, 404 `not_found` (unknown
   - Events:
     - `checkout.completed`: create or update the license from `license_keys[].key`, map the product ID to a plan, and store the order or subscription ID. Store no email.
     - `subscription.active` or `subscription.paid`: set active and `period_end`.
-    - `subscription.canceled`: no change (`period_end` plus grace ends it). `subscription.expired` or `subscription.unpaid`: set inactive.
+    - `subscription.canceled`, `subscription.expired` or `subscription.unpaid`: no change. Creem does not treat these as terminal (payment retries continue), so `period_end` plus grace ends the license.
     - `refund.created` or `dispute.created`: set inactive.
   - Unknown events: 200, and no change.
 - The Dodo adapter (`/webhooks/dodo`, Standard Webhooks signature) is built only if Creem rejects the owner. Keep the adapter boundary small: one function per MoR that turns a verified payload into `{event_id, action, key?, plan?, ref, email?, period_end?}`.
@@ -70,7 +70,10 @@ A `license-server/scripts/add-manual-license.mjs` script (or a documented `wrang
   - Map `plan` to `LicensePlanKind`.
   - Remove the Lemon Squeezy store, product and variant IDs.
   - Keep the result types. Classify failures like this:
-    - **Invalid** only when the body is our JSON with a known `error` code (`not_found`, `inactive` or `bad_request`).
+    - **Invalid** only when the body is our JSON with a known `error` code:
+      - on activate and deactivate: `not_found`, `inactive` or `bad_request`;
+      - on validate: only `inactive`. There, `not_found` and `bad_request` are Unavailable, so a server fault such as a wrong or empty database does not lock every paid user at once.
+    - A 200 validate answer that does not match the instance, or that is not `active`, is Error.
     - **Device limit:** 409 with `device_limit`. Show a clear message.
     - **Unavailable:** any other non-2xx answer (an HTML 404 or 403 from the edge, 429, 5xx), or a timeout. The 30-day window then applies.
     - On the server, every internal failure is a 5xx.

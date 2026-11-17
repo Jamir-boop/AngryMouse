@@ -140,24 +140,16 @@ namespace rattlepop.Licensing
 
             if (!response.Result.IsSuccess)
             {
-                return response.Result;
+                return ValidateFailure(response);
             }
 
             var body = response.Body;
-            if (!IsActive(body.Status))
-            {
-                return new LicenseOperationResult(LicenseOperationStatus.Invalid, "This license is no longer valid.");
-            }
-
             var planKind = ParsePlan(body.Plan);
-            if (planKind == LicensePlanKind.Unknown)
+            if (!IsActive(body.Status) ||
+                planKind == LicensePlanKind.Unknown ||
+                !string.Equals(body.InstanceId, instanceId, StringComparison.OrdinalIgnoreCase))
             {
                 return InvalidResponse();
-            }
-
-            if (!string.Equals(body.InstanceId, instanceId, StringComparison.OrdinalIgnoreCase))
-            {
-                return new LicenseOperationResult(LicenseOperationStatus.Invalid, "The license response did not match this installation.");
             }
 
             return new LicenseOperationResult(
@@ -257,6 +249,19 @@ namespace rattlepop.Licensing
                 throw new InvalidOperationException("License service self-check failed: HTTP classification.");
             }
 
+            Func<LicenseOperationStatus, string, LicenseOperationStatus> validate = (status, error) =>
+                ValidateFailure(new ServiceResponse(
+                    new LicenseOperationResult(status, string.Empty),
+                    new ServiceBody { Error = error })).Status;
+            if (validate(LicenseOperationStatus.Invalid, "inactive") != LicenseOperationStatus.Invalid ||
+                validate(LicenseOperationStatus.Invalid, "not_found") != LicenseOperationStatus.Unavailable ||
+                validate(LicenseOperationStatus.Invalid, "bad_request") != LicenseOperationStatus.Unavailable ||
+                validate(LicenseOperationStatus.Unavailable, null) != LicenseOperationStatus.Unavailable ||
+                validate(LicenseOperationStatus.Error, "device_limit") != LicenseOperationStatus.Error)
+            {
+                throw new InvalidOperationException("License service self-check failed: validate classification.");
+            }
+
             var request = Encoding.UTF8.GetString(Serialize(new ServiceRequest { LicenseKey = "KEY", InstallId = "install-1" }));
             if (request != "{\"install_id\":\"install-1\",\"license_key\":\"KEY\"}")
             {
@@ -328,6 +333,18 @@ namespace rattlepop.Licensing
                     return new ServiceResponse(InvalidResponse(), new ServiceBody());
                 }
             }
+        }
+
+        // On validate only a revoked license is definitive; a missing key or bad request may be a server fault
+        // that must not lock every paid user at once, so the offline window applies.
+        private static LicenseOperationResult ValidateFailure(ServiceResponse response)
+        {
+            if (response.Result.Status == LicenseOperationStatus.Invalid && response.Body.Error != "inactive")
+            {
+                return new LicenseOperationResult(LicenseOperationStatus.Unavailable, FailureMessage(LicenseOperationStatus.Unavailable, null));
+            }
+
+            return response.Result;
         }
 
         // Only our own JSON error codes are definitive; edge pages, rate limits, and 5xx answers are outages.

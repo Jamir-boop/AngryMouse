@@ -11,7 +11,12 @@ export async function verifyCreem(rawBody, signatureHex, secret) {
   return crypto.subtle.verify('HMAC', key, sig, enc.encode(rawBody));
 }
 
-const iso = (v) => (v ? new Date(v).toISOString() : null);
+// A subscription with no period end would never expire, so a missing or bad date is a 5xx (Creem retries).
+function periodEnd(v, eventId) {
+  const ms = typeof v === 'string' ? Date.parse(v) : NaN;
+  if (Number.isNaN(ms)) throw new Error(`event ${eventId} has no valid current_period_end_date`);
+  return new Date(ms).toISOString();
+}
 
 export function parseCreem(payload, env) {
   const event_id = payload?.id;
@@ -33,19 +38,18 @@ export function parseCreem(payload, env) {
         keys,
         plan,
         ref: o.subscription?.id ?? o.order?.id,
-        period_end: plan === 'lifetime' ? null : iso(o.subscription?.current_period_end_date),
+        period_end: plan === 'lifetime' ? null : periodEnd(o.subscription?.current_period_end_date, event_id),
       };
     }
     case 'subscription.active':
     case 'subscription.paid':
-      return { event_id, action: 'activate', ref: o.id, period_end: iso(o.current_period_end_date) };
-    case 'subscription.expired':
-    case 'subscription.unpaid':
-      return { event_id, action: 'deactivate', ref: o.id };
+      return { event_id, action: 'activate', ref: o.id, period_end: periodEnd(o.current_period_end_date, event_id) };
     case 'refund.created':
     case 'dispute.created':
       return { event_id, action: 'deactivate', ref: o.subscription?.id ?? o.order?.id };
-    default: // includes subscription.canceled: period_end plus grace ends it
+    // subscription.canceled, .expired and .unpaid are not terminal at Creem (retries continue):
+    // period_end plus grace ends the license.
+    default:
       return { event_id, action: 'none' };
   }
 }

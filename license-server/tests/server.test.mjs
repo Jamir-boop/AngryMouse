@@ -185,22 +185,35 @@ describe('webhook events', () => {
     assert.equal(l.period_end, end2);
   });
 
-  test('subscription.canceled changes nothing', async () => {
-    const end = iso(Date.now() + 5 * DAY);
-    await addLicense('SUB-KEY-2', { plan: 'monthly', periodEnd: end, ref: 'sub_b' });
-    assert.equal((await hook(subEvent('subscription.canceled', 'sub_b', end))).status, 200);
-    const l = await license('SUB-KEY-2');
-    assert.equal(l.status, 'active');
-    assert.equal(l.period_end, end);
-  });
-
-  for (const type of ['subscription.expired', 'subscription.unpaid']) {
-    test(`${type} sets inactive`, async () => {
-      await addLicense('SUB-KEY-3', { plan: 'yearly', periodEnd: iso(Date.now() + DAY), ref: 'sub_c' });
-      await hook(subEvent(type, 'sub_c', iso(Date.now())));
-      assert.equal((await license('SUB-KEY-3')).status, 'inactive');
+  for (const type of ['subscription.canceled', 'subscription.expired', 'subscription.unpaid']) {
+    test(`${type} changes nothing`, async () => {
+      const end = iso(Date.now() + 5 * DAY);
+      await addLicense('SUB-KEY-2', { plan: 'monthly', periodEnd: end, ref: 'sub_b' });
+      assert.equal((await hook(subEvent(type, 'sub_b', iso(Date.now())))).status, 200);
+      const l = await license('SUB-KEY-2');
+      assert.equal(l.status, 'active');
+      assert.equal(l.period_end, end);
     });
   }
+
+  test('checkout.completed for a subscription with no valid period end is a 5xx and stores nothing', async () => {
+    mock.method(console, 'error', () => {});
+    for (const periodEnd of [undefined, 'not a date']) {
+      const p = checkout({ key: 'NO-END-1', product: 'prod_month', sub: 'sub_n', periodEnd });
+      assert.equal((await hook(p)).status, 500);
+    }
+    assert.equal(await license('NO-END-1'), null);
+    assert.equal((await env.DB.prepare('SELECT COUNT(*) AS c FROM webhook_events').first()).c, 0);
+  });
+
+  test('subscription.active or subscription.paid with no valid period end is a 5xx and changes nothing', async () => {
+    mock.method(console, 'error', () => {});
+    const end = iso(Date.now() + 5 * DAY);
+    await addLicense('NO-END-2', { plan: 'monthly', periodEnd: end, ref: 'sub_m' });
+    assert.equal((await hook(subEvent('subscription.active', 'sub_m', undefined))).status, 500);
+    assert.equal((await hook(subEvent('subscription.paid', 'sub_m', 'garbage'))).status, 500);
+    assert.equal((await license('NO-END-2')).period_end, end);
+  });
 
   for (const type of ['refund.created', 'dispute.created']) {
     test(`${type} sets inactive (subscription and one-time order)`, async () => {
