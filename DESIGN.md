@@ -28,7 +28,7 @@ typography:
   title:
     fontFamily: "Barlow Condensed, Bahnschrift, Segoe UI, sans-serif"
     fontSize: "1.35rem"
-    fontWeight: 600
+    fontWeight: 800
     lineHeight: 1.2
     letterSpacing: "-0.025em"
   body:
@@ -46,7 +46,6 @@ rounded:
   brand: "8px"
   control: "12px"
   floating: "14px"
-  stage: "16px"
   round: "50%"
 spacing:
   xs: "8px"
@@ -56,7 +55,7 @@ spacing:
   xl: "30px"
   section-gap: "56px"
   layout-gap: "72px"
-  section-y: "112px"
+  section-y: "80px"
 components:
   button-primary:
     backgroundColor: "{colors.signal-yellow}"
@@ -122,7 +121,7 @@ The palette combines warm editorial neutrals with a broadcast-blue field and a s
 ### Secondary
 
 - **Signal Yellow** (`#ffd400`): the commercial primary action, cursor cues, lower-third corner marks, and the closing price field. Its scarcity gives it meaning.
-- **Alert Coral** (`#d94a36`): keyboard focus outline only; it is not a decorative accent.
+- **Alert Coral** (`#d94a36`): keyboard focus outline only; it is not a decorative accent. Inside cobalt and near-black panels the focus outline turns white.
 
 ### Neutral
 
@@ -137,7 +136,7 @@ The palette combines warm editorial neutrals with a broadcast-blue field and a s
 
 ## Typography
 
-**Display Font:** Barlow Condensed, self-hosted, with Bahnschrift and Segoe UI fallbacks
+**Display Font:** Barlow Condensed ExtraBold (800), self-hosted as one preloaded WOFF2 file, with Bahnschrift and Segoe UI fallbacks. The WOFF2 is a subset of the TTF, made from `website/public-site/` with `python3 -m fontTools.subset fonts/BarlowCondensed-ExtraBold.ttf --unicodes='U+0020-007E,U+00A0-00FF,U+2013,U+2014,U+2018,U+2019,U+201C,U+201D,U+2022,U+2026,U+20AC,U+2122' --layout-features='*' --flavor=woff2 --output-file=fonts/BarlowCondensed-ExtraBold.woff2`. Run it again if the site adds a character outside that set.
 **Body Font:** Segoe UI Variable Text with Segoe UI fallback
 
 **Character:** The compressed display face reads like a clear broadcast title: bold, compact, and recognizable. Segoe UI keeps product details and legal text familiar to Windows users.
@@ -146,7 +145,7 @@ The palette combines warm editorial neutrals with a broadcast-blue field and a s
 
 - **Display** (800, `clamp(3rem, 6vw, 5.35rem)`, `0.92`): hero promises and major page titles.
 - **Headline** (800, `clamp(2.4rem, 5vw, 4.75rem)`, `0.98`): section openings and decisive status statements.
-- **Title** (600, `1.35rem`, `1.2`): feature names, FAQ prompts, and compact content headings.
+- **Title** (800, `1.35rem`, `1.2`): feature names, FAQ prompts, and compact content headings.
 - **Body** (400, `17px`, `1.6`): explanations, policies, and product details; keep prose near `70ch`.
 - **Label** (800, `0.86rem`, `0.04em`, uppercase where used): table headings and compact metadata.
 
@@ -154,9 +153,9 @@ The palette combines warm editorial neutrals with a broadcast-blue field and a s
 
 ## Layout
 
-The primary content width is `1240px` with a `24px` gutter on desktop and `16px` on small screens. The hero and closing cue may expand to `1380px` to create a broadcast stage beyond the main editorial column. Standard sections use `112px` vertical padding and a `72px` layout gap; campaign sections tighten to `92px`.
+The primary content width is `1240px` with a `24px` gutter on desktop and `16px` on small screens. The hero and closing cue may expand to `1380px` to create a broadcast stage beyond the main editorial column. Standard and campaign sections use `80px` vertical padding and a `72px` layout gap; below `650px` sections use `56px`. The section directly before the closing cue drops its bottom rule.
 
-Desktop sections favor explicit grids: editorial split headings, three-beat sequences, list-like feature rows, and horizontal price programs. Rules connect related content instead of wrapping every item in a card. At `900px`, complex split grids collapse. At `650px`, the hero becomes a vertical sequence with proof first and the lower third below it; actions become full-width, proof items stack, and the four-cursor rack becomes a two-by-two grid.
+Desktop sections favor explicit grids: editorial split headings, three-beat sequences, list-like feature rows, and horizontal price programs. Rules connect related content instead of wrapping every item in a card. At `900px` the hero becomes a vertical sequence: the full, uncropped 16:9 demo first and the lower third below it, so the panel never covers the enlarged cursor, and complex split grids collapse. A phone-only line below `900px` lets visitors email themselves the download link for their Windows PC. At `650px`, actions become full-width, proof items stack, the comparison table fits the screen without horizontal scroll, and the four-cursor rack becomes a two-by-two grid. A list does not draw its own last rule above a section rule.
 
 ## Elevation & Depth
 
@@ -166,7 +165,7 @@ The system is flat by default. Depth comes from full-bleed tonal fields, one-pix
 
 ## Shapes
 
-Most content geometry is square and editorial. The main stage has `16px` top corners, buttons use a restrained `12px` radius, the brand image uses `8px`, and consent uses `14px`. Circular geometry is reserved for numbered process markers. Thin corner brackets and registration marks frame broadcast moments without becoming a general border style.
+Most content geometry is square and editorial. The hero plate is square like the other plates. Buttons use a restrained `12px` radius, the brand image uses `8px`, and consent uses `14px`. Circular geometry is reserved for numbered process markers. Thin corner brackets and registration marks frame broadcast moments without becoming a general border style.
 
 ## Components
 
@@ -176,7 +175,7 @@ Most content geometry is square and editorial. The main stage has `16px` top cor
 - **Primary:** signal yellow with near-black text; this is the purchase action.
 - **Blue:** broadcast cobalt with white text; use for product access and supporting primary navigation actions.
 - **Quiet:** transparent with a current-color border; use for the trial or secondary path.
-- **Hover / Focus:** lift `2px` over `180ms ease-out`; deepen the blue or lighten the yellow. Use the global `3px` coral focus outline with a `4px` offset. Remove transition under reduced motion.
+- **Hover / Focus:** lift `2px` over `180ms ease-out`; deepen the blue or lighten the yellow. Use the global `3px` coral focus outline with a `4px` offset; inside cobalt and near-black panels the outline is white. Remove transition under reduced motion.
 
 ### Cards / Containers
 
@@ -187,15 +186,15 @@ Most content geometry is square and editorial. The main stage has `16px` top cor
 
 ### Navigation
 
-The navigation is a `76px`-minimum horizontal bar with a fine bottom rule. The lowercase brand and cursor mark anchor the left; compact text links and one cobalt action sit on the right. Hide nonessential links below `900px` and all right-side navigation below `650px`.
+The navigation is a `76px`-minimum horizontal bar with a fine bottom rule. The lowercase brand and cursor mark anchor the left; compact text links and one cobalt action sit on the right. Hide nonessential links below `900px`; keep the cobalt action at every width. Inner pages share one compact header: brand, Support, and the cobalt action. Every page, including 404, shares one footer (Download, Support, Refunds, Privacy, EULA) labeled "Site", with `aria-current="page"` on the current page. Text links in the header and footer have at least `24px` tap height.
 
 ### Hero Lower Third
 
-This is the signature component. Position a cobalt panel over the lower-right area of real product proof, cap it near `690px`, and pair a short display promise with one yellow purchase action and one quiet trial action. Yellow corner brackets make the field feel cued. On mobile, place the panel directly below the media instead of overlapping it.
+This is the signature component. Position a cobalt panel over the lower-right area of real product proof, cap it near `690px`, and pair a short display promise with one yellow purchase action and one quiet trial action. Yellow corner brackets make the field feel cued. Below `900px`, place the panel directly below the uncropped media instead of overlapping it.
 
 ### Pricing Program
 
-Pricing is a ruled list, not a card grid. Align plan, price, explanation, and action in one row. The active offer becomes a full cobalt row; its button turns signal yellow. On mobile, each row becomes a compact vertical stack.
+Pricing is a ruled list, not a card grid. Align plan, price, explanation, and action in one row. The active offer becomes a full cobalt row; its button turns signal yellow. Monthly and Yearly rows show prices without a button; one line under the rows says they are chosen at checkout and links to the same checkout. The Lifetime row comes first. On mobile, each row becomes a compact vertical stack.
 
 ## Do's and Don'ts
 
@@ -213,4 +212,4 @@ Pricing is a ruled list, not a card grid. Align plan, price, explanation, and ac
 - **Don't** imply age, eyesight, disability, health, customer counts, or unverified performance.
 - **Don't** fake testimonials, reviews, customer screenshots, or product behavior.
 - **Don't** use yellow as a broad background or a second body-text color.
-- **Don't** add optional motion beyond the one-shot product demonstration without respecting reduced-motion preferences.
+- **Don't** add optional motion beyond the one-shot product demonstration without respecting reduced-motion preferences. Under reduced motion, `hero-demo.js` stops the demonstration at its first frame and shows the native video controls.

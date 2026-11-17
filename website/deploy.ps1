@@ -17,10 +17,10 @@ $required = @(
     "index.html", "download\index.html", "eula\index.html", "go\shake\index.html",
     "privacy\index.html", "refund\index.html", "support\index.html",
     "thanks\index.html", "404.html", "site.css", "version.json",
-    "meta-consent.js", "rattlepop.png", "og.png", "media\rattlepop-find-demo.mp4", "media\rattlepop-find-demo-poster.webp",
+    "meta-consent.js", "hero-demo.js", "rattlepop-mark.png", "og.png", "media\rattlepop-find-demo.mp4", "media\rattlepop-find-demo-poster.webp",
     "media\rattlepop-laser-settings.webp",
     "cursor-standard.png", "cursor-black.png", "cursor-adwaita.png",
-    "cursor-yellow.png", "fonts\BarlowCondensed-SemiBold.ttf", "fonts\BarlowCondensed-ExtraBold.ttf",
+    "cursor-yellow.png", "fonts\BarlowCondensed-ExtraBold.woff2",
     "fonts\OFL-BarlowCondensed.txt", "_headers"
 )
 

@@ -40,8 +40,8 @@ test("publishes the configured release and keeps Meta Pixel disabled", async () 
 
 test("publishes the live Meta campaign control", async () => {
   const campaign = await readFile(path.join(site, "go/shake/index.html"), "utf8");
-  assert.match(campaign, /Lost it\?/);
-  assert.match(campaign, /Shake it\./);
+  assert.match(campaign, /Lost(?: |&nbsp;)it\?/);
+  assert.match(campaign, /Shake(?: |&nbsp;)it\./);
   assert.match(campaign, /Found\./);
   assert.match(campaign, /\$10/);
   assert.match(campaign, /PowerToys/);
@@ -61,6 +61,8 @@ test("ships real Cursor and Laser product proof", async () => {
   const campaign = await readFile(path.join(site, "go/shake/index.html"), "utf8");
   assert.match(campaign, /<video[^>]+autoplay[^>]+muted[^>]+playsinline/);
   assert.doesNotMatch(campaign, /<video[^>]+loop/);
+  for (const page of [home, campaign]) assert.match(page, /<script src="\/hero-demo\.js" defer><\/script>/);
+  assert.match(await readFile(path.join(site, "hero-demo.js"), "utf8"), /prefers-reduced-motion: reduce/);
   assert.equal(existsSync(path.join(site, "media/rattlepop-find-demo.mp4")), true);
   assert.equal(existsSync(path.join(site, "media/rattlepop-find-demo-poster.webp")), true);
   assert.equal(existsSync(path.join(site, "media/rattlepop-laser-settings.webp")), true);
@@ -86,6 +88,19 @@ test("publishes consistent legal and privacy terms", async () => {
     if (!file.endsWith(".html")) continue;
     assert.doesNotMatch(await readFile(file, "utf8"), /\{[a-z_]+\}/, `Unresolved placeholder in ${file}`);
   }
+});
+
+test("keeps the pricing anchor that the app opens", async () => {
+  assert.match(await readFile(path.join(site, "index.html"), "utf8"), /id="pricing"/);
+});
+
+test("references only the optimized logo and WOFF2 font", async () => {
+  for (const file of await walk(site)) {
+    if (!/\.(?:html|css)$/.test(file)) continue;
+    assert.doesNotMatch(await readFile(file, "utf8"), /rattlepop\.png|\.ttf\b/, `Old logo or TTF font in ${file}`);
+  }
+  assert.equal(existsSync(path.join(site, "rattlepop-mark.png")), true);
+  assert.equal(existsSync(path.join(site, "fonts/BarlowCondensed-ExtraBold.woff2")), true);
 });
 
 test("resolves local page and asset links", async () => {
@@ -119,6 +134,18 @@ test("uses final slash URLs for SEO signals", async () => {
   for (const file of await walk(site)) {
     if (!file.endsWith(".html")) continue;
     assert.doesNotMatch(await readFile(file, "utf8"), /href="\/(?:download|eula|privacy|refund|support)"/);
+  }
+});
+
+test("uses the same shared blocks on home and campaign pages", async () => {
+  const home = await readFile(path.join(site, "index.html"), "utf8");
+  const campaign = await readFile(path.join(site, "go/shake/index.html"), "utf8");
+  const blocks = [/<p class="lede">[\s\S]*?<\/p>/, /<p class="hero-note">[\s\S]*?<\/p>/, /<div class="proof-strip"[\s\S]*?<\/div>/, /<section class="section" id="how">[\s\S]*?<\/section>/, /<section class="section" id="faq">[\s\S]*?<\/section>/, /<section class="section" id="compare">[\s\S]*?<\/section>/, /<article class="price-row featured">[\s\S]*?<\/article>/, /<section class="section">\s*<div class="install-note">[\s\S]*?<\/section>/];
+  assert.equal(blocks.length, 8);
+  for (const block of blocks) {
+    const pick = (html) => html.match(block)?.[0].replace(/>\s+</g, "><");
+    assert.ok(pick(home), `Missing ${block} on home`);
+    assert.equal(pick(campaign), pick(home), `${block} differs`);
   }
 });
 
