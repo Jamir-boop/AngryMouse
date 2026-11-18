@@ -9,8 +9,7 @@
     {
       "binding": "DB",
       "database_name": "rattlepop-license",
-      // Set to the ID that `wrangler d1 create rattlepop-license` prints (see README).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "2cc747c7-e0e2-45b5-8220-55711cce228d",
       "migrations_dir": "migrations"
     }
   ],
