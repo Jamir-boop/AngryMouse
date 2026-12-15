@@ -21,7 +21,7 @@
     }
   ],
   // Creem product IDs (not secret). CREEM_WEBHOOK_SECRET is a Worker secret.
-  // These are the test-mode IDs. Replace them with the live-mode IDs before live sales.
+  // Live-mode product IDs. Creem test mode has its own products and IDs.
   "vars": {
     "CREEM_PRODUCT_LIFETIME": "prod_2BSPHQeAyapWcNiDsI5LbL",
     "CREEM_PRODUCT_MONTHLY": "prod_7aZO7UghpxkAGg1s9wo6ZF",
