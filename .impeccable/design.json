@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-08-05T16:55:32.1445990-05:00",
-  "title": "Design System: rattlepop",
+  "title": "Design System: AngryMouse",
   "extensions": {
     "colorMeta": {
       "warm-paper": {
@@ -87,11 +87,11 @@
   },
   "components": [
     {
-      "name": "Primary Purchase Button",
+      "name": "Primary Download Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Signal-yellow commercial action used once per decision area.",
-      "html": "<a class=\"ds-btn-primary\" href=\"#\">Get lifetime — $10</a>",
+      "description": "Signal-yellow download action used once per decision area.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Download for Windows</a>",
       "css": ".ds-btn-primary{min-height:50px;display:inline-flex;align-items:center;justify-content:center;padding:0 22px;border:1px solid transparent;border-radius:12px;background:#ffd400;color:#161400;font:800 17px/1.1 'Segoe UI',sans-serif;text-decoration:none;transition:transform .18s ease-out,background-color .18s ease-out}.ds-btn-primary:hover{transform:translateY(-2px);background:#ffe04a}.ds-btn-primary:focus-visible{outline:3px solid #d94a36;outline-offset:4px}"
     },
     {
@@ -99,15 +99,15 @@
       "kind": "button",
       "refersTo": "button-blue",
       "description": "Cobalt action for product access and compact navigation emphasis.",
-      "html": "<a class=\"ds-btn-blue\" href=\"#\">Get rattlepop</a>",
+      "html": "<a class=\"ds-btn-blue\" href=\"#\">Get AngryMouse</a>",
       "css": ".ds-btn-blue{min-height:50px;display:inline-flex;align-items:center;justify-content:center;padding:0 22px;border-radius:12px;background:#1246a0;color:#fff;font:800 17px/1.1 'Segoe UI',sans-serif;text-decoration:none;transition:transform .18s ease-out,background-color .18s ease-out}.ds-btn-blue:hover{transform:translateY(-2px);background:#082e75}.ds-btn-blue:focus-visible{outline:3px solid #d94a36;outline-offset:4px}"
     },
     {
-      "name": "Quiet Trial Button",
+      "name": "Quiet Secondary Button",
       "kind": "button",
       "refersTo": "button-quiet",
-      "description": "Outlined secondary path paired with the purchase action.",
-      "html": "<a class=\"ds-btn-quiet\" href=\"#\">Try free for 14 days</a>",
+      "description": "Outlined secondary path paired with the download action.",
+      "html": "<a class=\"ds-btn-quiet\" href=\"#\">Installation help</a>",
       "css": ".ds-btn-quiet{min-height:50px;display:inline-flex;align-items:center;justify-content:center;padding:0 22px;border:1px solid currentColor;border-radius:12px;background:transparent;color:#1246a0;font:800 17px/1.1 'Segoe UI',sans-serif;text-decoration:none;transition:transform .18s ease-out}.ds-btn-quiet:hover{transform:translateY(-2px)}.ds-btn-quiet:focus-visible{outline:3px solid #d94a36;outline-offset:4px}"
     },
     {
@@ -115,38 +115,31 @@
       "kind": "custom",
       "refersTo": "hero-lower-third",
       "description": "Signature cobalt promise-and-action panel layered over real product proof.",
-      "html": "<section class=\"ds-lower-third\"><h1>Lost it? Shake it. Found.</h1><p>rattlepop makes the pointer itself grow for a moment.</p><a href=\"#\">Get lifetime — $10</a></section>",
+      "html": "<section class=\"ds-lower-third\"><h1>Lost it? Shake it. Found.</h1><p>AngryMouse makes the pointer itself grow for a moment.</p><a href=\"#\">Download for Windows</a></section>",
       "css": ".ds-lower-third{position:relative;max-width:690px;padding:46px;background:#1246a0;color:#fff;box-shadow:0 26px 55px rgb(0 0 0/.28);font:17px/1.6 'Segoe UI',sans-serif}.ds-lower-third:before,.ds-lower-third:after{content:'';position:absolute;width:34px;height:34px}.ds-lower-third:before{left:12px;top:12px;border-left:3px solid #ffd400;border-top:3px solid #ffd400}.ds-lower-third:after{right:12px;bottom:12px;border-right:3px solid #ffd400;border-bottom:3px solid #ffd400}.ds-lower-third h1{margin:0 0 18px;font:800 64px/.92 'Barlow Condensed',Bahnschrift,sans-serif;letter-spacing:-.025em}.ds-lower-third p{margin:0 0 24px;color:#edf3ff}.ds-lower-third a{display:inline-flex;min-height:50px;align-items:center;padding:0 22px;border-radius:12px;background:#ffd400;color:#161400;font-weight:800;text-decoration:none}.ds-lower-third a:focus-visible{outline:3px solid #d94a36;outline-offset:4px}"
     },
     {
       "name": "Proof Item",
       "kind": "custom",
       "description": "Centered fact with a cobalt line icon inside the ruled proof strip.",
-      "html": "<p class=\"ds-proof\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"5\" width=\"13\" height=\"10\" rx=\"1.5\"/><path d=\"M7 19h4m-2-4v4m10-9.5h2.5v9H17v-4.3\"/></svg>One license · up to 3 devices</p>",
+      "html": "<p class=\"ds-proof\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"5\" width=\"13\" height=\"10\" rx=\"1.5\"/><path d=\"M7 19h4m-2-4v4m10-9.5h2.5v9H17v-4.3\"/></svg>Free and open source</p>",
       "css": ".ds-proof{margin:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:24px 30px;border:1px solid #c8c5ba;background:#fffdf6;color:#171717;font:750 17px/1.4 'Segoe UI',sans-serif;text-align:center}.ds-proof svg{width:24px;height:24px;fill:none;stroke:#1246a0;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}"
-    },
-    {
-      "name": "Featured Price Row",
-      "kind": "custom",
-      "description": "The launch offer presented as one broadcast-program row rather than a pricing card.",
-      "html": "<article class=\"ds-price\"><h3>Lifetime launch</h3><strong>$10</strong><p>Normally $15. Pay once and keep it.</p><a href=\"#\">Get lifetime</a></article>",
-      "css": ".ds-price{display:grid;grid-template-columns:1fr .7fr 1fr auto;gap:28px;align-items:center;padding:26px 24px;background:#1246a0;color:#fff;font:17px/1.6 'Segoe UI',sans-serif}.ds-price h3{margin:0;font:600 24px/1.2 'Barlow Condensed',Bahnschrift,sans-serif}.ds-price strong{font:800 48px/1 'Barlow Condensed',Bahnschrift,sans-serif}.ds-price p{margin:0;color:#dbe7ff}.ds-price a{display:inline-flex;min-height:50px;align-items:center;padding:0 22px;border-radius:12px;background:#ffd400;color:#171717;font-weight:800;text-decoration:none}.ds-price a:focus-visible{outline:3px solid #d94a36;outline-offset:4px}"
     },
     {
       "name": "Release Status Box",
       "kind": "custom",
       "refersTo": "status-box",
-      "description": "Plain cobalt status notice used when checkout or downloads remain release-gated.",
-      "html": "<aside class=\"ds-status\"><h2>No unusable downloads.</h2><p>The installer stays closed until activation testing passes.</p></aside>",
+      "description": "Plain cobalt status notice used when installation needs attention.",
+      "html": "<aside class=\"ds-status\"><h2>Windows SmartScreen may appear.</h2><p>Check the installer file name before running it.</p></aside>",
       "css": ".ds-status{max-width:760px;padding:30px;background:#1246a0;color:#fff;font:17px/1.6 'Segoe UI',sans-serif}.ds-status h2{margin:0 0 18px;font:800 48px/.98 'Barlow Condensed',Bahnschrift,sans-serif;letter-spacing:-.025em}.ds-status p{margin:0;color:#e4edff}"
     }
   ],
   "narrative": {
     "northStar": "Broadcast Clarity",
-    "overview": "rattlepop treats finding the pointer like a small live event: the screen is the stage, the cursor transformation is the proof, and a compact cobalt lower third delivers the promise and action. Warm paper keeps the system human, while signal yellow and thin registration marks make key moments feel deliberately cued rather than decorated. The system is direct, sturdy, and plainspoken; it avoids anonymous SaaS polish, card-heavy feature grids, medical framing, and manufactured social proof.",
+    "overview": "AngryMouse treats finding the pointer like a small live event: the screen is the stage, the cursor transformation is the proof, and a compact cobalt lower third delivers the promise and action. Warm paper keeps the system human, while signal yellow and thin registration marks make key moments feel deliberately cued rather than decorated. The system is direct, sturdy, and plainspoken; it avoids anonymous SaaS polish, card-heavy feature grids, medical framing, and manufactured social proof.",
     "keyCharacteristics": [
       "Real Windows product proof dominates the first viewport.",
-      "Cobalt broadcast panels carry decisive information and offers.",
+      "Cobalt broadcast panels carry decisive information.",
       "Signal yellow is reserved for the primary action and cue geometry.",
       "Warm paper, fine rules, and editorial spacing keep long pages calm.",
       "Condensed display type delivers impact; readable Segoe UI carries explanation."
@@ -159,8 +152,8 @@
     "dos": [
       "Do demonstrate the real cursor transformation before explaining features.",
       "Do use warm paper and rules for long-form rhythm, with cobalt reserved for decisive panels.",
-      "Do keep yellow concentrated on the commercial action and broadcast cue marks.",
-      "Do show the real rattlepop UI and honest Windows installation constraints.",
+      "Do keep yellow concentrated on the download action and broadcast cue marks.",
+      "Do show the real AngryMouse UI and honest Windows installation constraints.",
       "Do preserve visible focus, readable body text, and at least 44px interactive targets."
     ],
     "donts": [
