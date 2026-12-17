@@ -13,7 +13,7 @@ try {
     $journal=Get-Content $journalPath -Raw | ConvertFrom-Json
     $backup=Join-Path $RunRoot 'state-backup'
     $allowedPaths=@("$env:APPDATA\AngryMouse", "$env:LOCALAPPDATA\AngryMouse", (Join-Path ([Environment]::GetFolderPath('Programs')) 'AngryMouse.lnk'), (Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'AngryMouse.lnk'))
-    $allowedKeys=@('HKCU\Software\Jamir-boop\AngryMouse','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\083d395670c91532')
+    $allowedKeys=@('HKCU\Software\Jamir-boop\AngryMouse','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{E7A21FAF-C38A-4269-ADDA-5D6C140AE36B}','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\083d395670c91532')
     foreach($item in $journal.Paths){
         if([string]::IsNullOrWhiteSpace($item.Path) -or $allowedPaths -notcontains $item.Path -or -not $item.Backup.StartsWith($backup+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Unexpected backup path.'}
         if($item.Existed){

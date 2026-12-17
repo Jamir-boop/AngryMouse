@@ -10,7 +10,7 @@ Unicode true
 !define APP_NAME "AngryMouse"
 !define APP_PUBLISHER "Jamir-boop"
 !define APP_WEBSITE "https://github.com/Jamir-boop/AngryMouse"
-!define APP_UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}"
+!define APP_UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\{E7A21FAF-C38A-4269-ADDA-5D6C140AE36B}"
 !define LEGACY_UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\083d395670c91532"
 !define LEGACY_EXECUTABLE_PREFIX "rundll32.exe "
 !define LEGACY_UNINSTALL_PREFIX "rundll32.exe dfshim.dll,ShArpMaintain "

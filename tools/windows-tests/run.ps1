@@ -86,7 +86,7 @@ try {
     $originalExe = Join-Path $env:LOCALAPPDATA 'Programs\AngryMouse\AngryMouse.exe'
     $originalHash = if(Test-Path $originalExe){(Get-FileHash $originalExe).Hash}else{$null}
     foreach ($path in @("$env:APPDATA\AngryMouse", "$env:LOCALAPPDATA\AngryMouse", (Join-Path ([Environment]::GetFolderPath('Programs')) 'AngryMouse.lnk'), (Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'AngryMouse.lnk'))) { Backup-Path $path }
-    foreach ($key in @('HKCU\Software\Jamir-boop\AngryMouse','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\083d395670c91532')) { Backup-Registry $key }
+    foreach ($key in @('HKCU\Software\Jamir-boop\AngryMouse','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{E7A21FAF-C38A-4269-ADDA-5D6C140AE36B}','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\083d395670c91532')) { Backup-Registry $key }
     $runKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Run',$true)
     if ($runKey -and $runKey.GetValueNames() -contains 'AngryMouse') { $journal.RunValue=@{Value=$runKey.GetValue('AngryMouse',$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames);Kind=[string]$runKey.GetValueKind('AngryMouse')} }
     $journal.RunSnapshotTaken=$true; Save-Journal
@@ -142,7 +142,7 @@ try {
     Run-Exe (Join-Path $install 'uninstall.exe') "/S _?=$install"
     Check (-not (Test-Path $installedExe)) 'Uninstall removes the test executable'
     Check (Test-Path $marker) 'Uninstall retains cursor data'
-    Check (-not (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}')) 'Uninstall removes its test registration'
+    Check (-not (Test-Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{E7A21FAF-C38A-4269-ADDA-5D6C140AE36B}')) 'Uninstall removes its test registration'
     if($originalHash){Check ((Get-FileHash $originalExe).Hash -eq $originalHash) 'Original installation binary is unchanged'}
     Copy-Item (Join-Path $source 'dist\*') $results -Force
 }
