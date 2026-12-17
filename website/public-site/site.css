@@ -46,7 +46,7 @@ p { max-width: var(--measure); text-wrap: pretty; }
 td, li, summary { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 4px; }
 /* Coral reaches only about 2:1 on cobalt; white keeps the ring visible on dark panels. */
-:is(.hero-lower-third, .price-row.featured, .feature-beat-laser, .status-box, .install-note, .closing-copy) :focus-visible { outline-color: var(--white); }
+:is(.hero-lower-third, .feature-beat-laser, .status-box, .install-note, .closing-copy) :focus-visible { outline-color: var(--white); }
 /* Coral on the yellow field is about 2.9:1; ink keeps the ring above 3:1. */
 .closing-action :focus-visible { outline-color: var(--ink); }
 
@@ -87,7 +87,7 @@ td, li, summary { text-wrap: pretty; }
 .nav-links { display: flex; align-items: center; gap: 26px; }
 .nav-links a { color: #393834; font-size: .92rem; font-weight: 650; text-decoration: none; }
 .nav-links a:hover { color: var(--blue); }
-.nav-links a, .footer-links a, .closing-action p a, .student-line a, .section-copy a, .policy-shell p a, .phone-note a { padding-block: 4px; }
+.nav-links a, .footer-links a, .closing-action p a, .link-line a, .section-copy a, .policy-shell p a, .phone-note a { padding-block: 4px; }
 .nav-links .button-blue { color: var(--white); }
 .nav-links [aria-current="page"] { text-decoration: underline; }
 
@@ -277,22 +277,7 @@ td, li, summary { text-wrap: pretty; }
 .comparison tbody td { color: var(--muted); }
 .comparison tbody tr:last-child > * { border-bottom: 0; }
 
-.price-row {
-  display: grid;
-  grid-template-columns: 1fr .7fr 1fr 160px;
-  gap: 28px;
-  align-items: center;
-  padding: 26px 24px;
-  border-bottom: 1px solid var(--line);
-}
-.price-row h3, .price-row p { margin: 0; }
-.price-row p { color: var(--muted); }
-.price-value { font: 850 clamp(2rem, 4vw, 3.5rem)/1 var(--display); letter-spacing: -.035em; }
-.price-row.featured { background: var(--blue); color: var(--white); border-bottom-color: var(--blue); }
-.price-row.featured p { color: #dbe7ff; }
-.price-row.featured .button { background: var(--yellow); color: var(--ink); }
-.price-row .button { justify-self: end; }
-.student-line { margin: 24px 0 0; color: var(--muted); }
+.link-line { margin: 24px 0 0; color: var(--muted); }
 
 .install-note {
   display: grid;
@@ -403,8 +388,6 @@ td, li, summary { text-wrap: pretty; }
   .feature-proof { min-height: 0; aspect-ratio: 16 / 9; }
   .feature-beat-cursor .feature-proof { aspect-ratio: 5 / 2; }
   .feature-beat-laser .feature-proof { aspect-ratio: auto; }
-  .price-row { grid-template-columns: 1fr auto; }
-  .price-value { text-align: right; }
   .closing-cue { grid-template-columns: 1fr; }
   .install-note p { margin-bottom: 0; }
   .phone-note { display: block; }
@@ -438,9 +421,6 @@ td, li, summary { text-wrap: pretty; }
   .comparison { min-width: 0; table-layout: fixed; }
   .comparison th, .comparison td { padding: 14px 8px; font-size: .9rem; overflow-wrap: break-word; }
   .comparison thead th { font-size: .78rem; }
-  .price-row, .price-row.featured { grid-template-columns: 1fr; gap: 12px; padding: 24px 18px; }
-  .price-value { text-align: left; }
-  .price-row .button { width: 100%; }
   .install-note { padding: 30px 22px; }
   .site-footer { grid-template-columns: 1fr; gap: 18px; padding: 34px 0; text-align: left; }
   .footer-links { gap: 8px 12px; }

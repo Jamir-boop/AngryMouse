@@ -1,4 +1,4 @@
-# rattlepop website
+# AngryMouse website
 
 The public website is a dependency-free static site in `public-site/`.
 
@@ -7,9 +7,9 @@ The public website is a dependency-free static site in `public-site/`.
 .\deploy.ps1
 ```
 
-The first command validates all routes, assets, prices, links, and release
-gates. The second repeats validation and deploys to the `rattlepop` Cloudflare
+The first command validates all routes, assets, links, and the GitHub
+download URLs. The second repeats validation and deploys to the `angrymouse` Cloudflare
 Pages project through the locally authenticated Wrangler CLI.
 
-Do not add an installer, `version.json`, checkout URL, or Meta Pixel ID until
-the corresponding release blocker in `../plan.md` is complete.
+Installers and `version.json` are published as GitHub release assets, not on
+this site. Meta Pixel stays disabled: `data-meta-pixel-id` is empty.

@@ -1,5 +1,5 @@
 ---
-name: rattlepop
+name: AngryMouse
 description: A warm broadcast-style system that makes the cursor transformation the main event.
 colors:
   warm-paper: "#f2f0e8"
@@ -91,20 +91,20 @@ components:
     padding: "30px"
 ---
 
-# Design System: rattlepop
+# Design System: AngryMouse
 
 ## Overview
 
 **Creative North Star: "Broadcast Clarity"**
 
-rattlepop treats finding the pointer like a small live event: the screen is the stage, the cursor transformation is the proof, and a compact cobalt lower third delivers the promise and action. Warm paper keeps the system human, while signal yellow and thin registration marks make key moments feel deliberately cued rather than decorated.
+AngryMouse treats finding the pointer like a small live event: the screen is the stage, the cursor transformation is the proof, and a compact cobalt lower third delivers the promise and action. Warm paper keeps the system human, while signal yellow and thin registration marks make key moments feel deliberately cued rather than decorated.
 
 The system is direct, sturdy, and plainspoken. It avoids anonymous SaaS polish, card-heavy feature grids, medical framing, and manufactured social proof. Product imagery must show the real Windows app or real cursor behavior; diagrams may explain behavior but must never impersonate customer evidence.
 
 **Key Characteristics:**
 
 - Real Windows product proof dominates the first viewport.
-- Cobalt broadcast panels carry decisive information and offers.
+- Cobalt broadcast panels carry decisive information.
 - Signal yellow is reserved for the primary action and cue geometry.
 - Warm paper, fine rules, and editorial spacing keep long pages calm.
 - Condensed display type delivers impact; readable Segoe UI carries explanation.
@@ -115,12 +115,12 @@ The palette combines warm editorial neutrals with a broadcast-blue field and a s
 
 ### Primary
 
-- **Broadcast Cobalt** (`#1246a0`): hero lower thirds, featured price rows, status panels, primary navigation actions, and proof icons.
+- **Broadcast Cobalt** (`#1246a0`): hero lower thirds, status panels, primary navigation actions, and proof icons.
 - **Deep Broadcast Cobalt** (`#082e75`): hover state for cobalt actions.
 
 ### Secondary
 
-- **Signal Yellow** (`#ffd400`): the commercial primary action, cursor cues, lower-third corner marks, and the closing price field. Its scarcity gives it meaning.
+- **Signal Yellow** (`#ffd400`): the download action, cursor cues, and lower-third corner marks. Its scarcity gives it meaning.
 - **Alert Coral** (`#d94a36`): keyboard focus outline only; it is not a decorative accent. Inside cobalt and near-black panels the focus outline turns white.
 
 ### Neutral
@@ -155,7 +155,7 @@ The palette combines warm editorial neutrals with a broadcast-blue field and a s
 
 The primary content width is `1240px` with a `24px` gutter on desktop and `16px` on small screens. The hero and closing cue may expand to `1380px` to create a broadcast stage beyond the main editorial column. Standard and campaign sections use `80px` vertical padding and a `72px` layout gap; below `650px` sections use `56px`. The section directly before the closing cue drops its bottom rule.
 
-Desktop sections favor explicit grids: editorial split headings, three-beat sequences, list-like feature rows, and horizontal price programs. Rules connect related content instead of wrapping every item in a card. At `900px` the hero becomes a vertical sequence: the full, uncropped 16:9 demo first and the lower third below it, so the panel never covers the enlarged cursor, and complex split grids collapse. A phone-only line below `900px` lets visitors email themselves the download link for their Windows PC. At `650px`, actions become full-width, proof items stack, the comparison table fits the screen without horizontal scroll, and the four-cursor rack becomes a two-by-two grid. A list does not draw its own last rule above a section rule.
+Desktop sections favor explicit grids: editorial split headings, three-beat sequences, and list-like feature rows. Rules connect related content instead of wrapping every item in a card. At `900px` the hero becomes a vertical sequence: the full, uncropped 16:9 demo first and the lower third below it, so the panel never covers the enlarged cursor, and complex split grids collapse. A phone-only line below `900px` lets visitors email themselves the download link for their Windows PC. At `650px`, actions become full-width, proof items stack, the comparison table fits the screen without horizontal scroll, and the four-cursor rack becomes a two-by-two grid. A list does not draw its own last rule above a section rule.
 
 ## Elevation & Depth
 
@@ -172,9 +172,9 @@ Most content geometry is square and editorial. The hero plate is square like the
 ### Buttons
 
 - **Shape:** compact rounded rectangle (`12px`) with a `50px` minimum height and `22px` horizontal padding.
-- **Primary:** signal yellow with near-black text; this is the purchase action.
+- **Primary:** signal yellow with near-black text; this is the download action.
 - **Blue:** broadcast cobalt with white text; use for product access and supporting primary navigation actions.
-- **Quiet:** transparent with a current-color border; use for the trial or secondary path.
+- **Quiet:** transparent with a current-color border; use for the secondary path.
 - **Hover / Focus:** lift `2px` over `180ms ease-out`; deepen the blue or lighten the yellow. Use the global `3px` coral focus outline with a `4px` offset; inside cobalt and near-black panels the outline is white. Remove transition under reduced motion.
 
 ### Cards / Containers
@@ -186,15 +186,11 @@ Most content geometry is square and editorial. The hero plate is square like the
 
 ### Navigation
 
-The navigation is a `76px`-minimum horizontal bar with a fine bottom rule. The lowercase brand and cursor mark anchor the left; compact text links and one cobalt action sit on the right. Hide nonessential links below `900px`; keep the cobalt action at every width. Inner pages share one compact header: brand, Support, and the cobalt action. Every page, including 404, shares one footer (Download, Support, Refunds, Privacy, EULA) labeled "Site", with `aria-current="page"` on the current page. Text links in the header and footer have at least `24px` tap height.
+The navigation is a `76px`-minimum horizontal bar with a fine bottom rule. The AngryMouse brand and cursor mark anchor the left; compact text links and one cobalt action sit on the right. Hide nonessential links below `900px`; keep the cobalt action at every width. Inner pages share one compact header: brand, Support, and the cobalt action. Every page, including 404, shares one footer (Download, Support, Privacy) labeled "Site", with `aria-current="page"` on the current page. Text links in the header and footer have at least `24px` tap height.
 
 ### Hero Lower Third
 
-This is the signature component. Position a cobalt panel over the lower-right area of real product proof, cap it near `690px`, and pair a short display promise with one yellow purchase action and one quiet trial action. Yellow corner brackets make the field feel cued. Below `900px`, place the panel directly below the uncropped media instead of overlapping it.
-
-### Pricing Program
-
-Pricing is a ruled list, not a card grid. Align plan, price, explanation, and action in one row. The active offer becomes a full cobalt row; its button turns signal yellow. Monthly and Yearly rows show prices without a button; one line under the rows says they are chosen at checkout and links to the same checkout. The Lifetime row comes first. On mobile, each row becomes a compact vertical stack.
+This is the signature component. Position a cobalt panel over the lower-right area of real product proof, cap it near `690px`, and pair a short display promise with one yellow download action and one installation help link. Yellow corner brackets make the field feel cued. Below `900px`, place the panel directly below the uncropped media instead of overlapping it.
 
 ## Do's and Don'ts
 
@@ -202,8 +198,8 @@ Pricing is a ruled list, not a card grid. Align plan, price, explanation, and ac
 
 - **Do** demonstrate the real cursor transformation before explaining features.
 - **Do** use warm paper and rules for long-form rhythm, with cobalt reserved for decisive panels.
-- **Do** keep yellow concentrated on the commercial action and broadcast cue marks.
-- **Do** show the real rattlepop UI and honest Windows installation constraints.
+- **Do** keep yellow concentrated on the download action and broadcast cue marks.
+- **Do** show the real AngryMouse UI and honest Windows installation constraints.
 - **Do** preserve visible focus, readable body text, and at least `44px` interactive targets.
 
 ### Don't:
