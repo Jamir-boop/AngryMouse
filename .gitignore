@@ -191,7 +191,14 @@ ClientBin/
 *.dbproj.schemaview
 *.jfm
 *.pfx
+*.p12
+*.cer
+*.key
+*.snk
 *.publishsettings
+.env
+.env.*
+!.env.example
 node_modules/
 orleans.codegen.cs
 
@@ -263,6 +270,10 @@ __pycache__/
 .claude/*
 CLAUDE.md
 
+# Local agent-provider caches. The canonical Codex skill lives in .agents/.
+.gemini/
+.opencode/
+
 # .graphifyignore
 node_modules/
 dist/
@@ -271,4 +282,3 @@ dist/
 
 graphify-out/*
 
-PLAN.md

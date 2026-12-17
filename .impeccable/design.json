@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-05T16:55:32.1445990-05:00",
+  "title": "Design System: rattlepop",
+  "extensions": {
+    "colorMeta": {
+      "warm-paper": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "#f2f0e8",
+        "tonalRamp": ["#26251f", "#46443b", "#68665a", "#8d8a7d", "#b5b2a6", "#d6d3c9", "#f2f0e8", "#fffdf6"]
+      },
+      "warm-paper-raised": {
+        "role": "neutral",
+        "displayName": "Raised Warm Paper",
+        "canonical": "#fffdf6",
+        "tonalRamp": ["#292821", "#4b4940", "#706d62", "#969286", "#bebaae", "#dfdcd2", "#f5f2e9", "#fffdf6"]
+      },
+      "near-black": {
+        "role": "neutral",
+        "displayName": "Near Black",
+        "canonical": "#171717",
+        "tonalRamp": ["#171717", "#292929", "#424242", "#606060", "#858585", "#aaaaaa", "#d2d2d2", "#f1f1f1"]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#5c5b56",
+        "tonalRamp": ["#20201d", "#373633", "#4c4b47", "#676560", "#888680", "#aaa8a2", "#d2d0ca", "#f3f1eb"]
+      },
+      "broadcast-cobalt": {
+        "role": "primary",
+        "displayName": "Broadcast Cobalt",
+        "canonical": "#1246a0",
+        "tonalRamp": ["#06172f", "#082e75", "#1246a0", "#2d64bc", "#5683ce", "#82a4df", "#b6caed", "#e8effa"]
+      },
+      "broadcast-cobalt-deep": {
+        "role": "primary",
+        "displayName": "Deep Broadcast Cobalt",
+        "canonical": "#082e75",
+        "tonalRamp": ["#040f26", "#08204f", "#082e75", "#174797", "#3f69b5", "#7693cf", "#b0c1e6", "#e9eef8"]
+      },
+      "signal-yellow": {
+        "role": "secondary",
+        "displayName": "Signal Yellow",
+        "canonical": "#ffd400",
+        "tonalRamp": ["#2e2600", "#564800", "#806b00", "#aa8e00", "#d4b100", "#ffd400", "#ffe875", "#fff8d5"]
+      },
+      "alert-coral": {
+        "role": "tertiary",
+        "displayName": "Alert Coral",
+        "canonical": "#d94a36",
+        "tonalRamp": ["#32100c", "#642018", "#963126", "#bb3f30", "#d94a36", "#e97a69", "#f3afa4", "#fbe8e4"]
+      },
+      "warm-rule": {
+        "role": "neutral",
+        "displayName": "Warm Rule",
+        "canonical": "#c8c5ba",
+        "tonalRamp": ["#272620", "#49473f", "#6e6b61", "#928f84", "#b4b1a6", "#c8c5ba", "#e3e0d7", "#f7f5ee"]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#262626", "#474747", "#696969", "#8c8c8c", "#b0b0b0", "#d2d2d2", "#ededed", "#ffffff"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero promises and major page titles." },
+      "headline": { "displayName": "Headline", "purpose": "Section openings and decisive status statements." },
+      "title": { "displayName": "Title", "purpose": "Feature names and compact content headings." },
+      "body": { "displayName": "Body", "purpose": "Readable product, support, and legal copy." },
+      "label": { "displayName": "Label", "purpose": "Table headings and compact metadata." }
+    },
+    "shadows": [
+      { "name": "lower-third", "value": "0 26px 55px rgb(0 0 0 / .28)", "purpose": "Separates the overlapping broadcast lower third from real product proof." },
+      { "name": "consent", "value": "0 20px 55px rgb(0 0 0 / .2)", "purpose": "Keeps the fixed consent surface legible above page content." }
+    ],
+    "motion": [
+      { "name": "control-lift", "value": "transform 180ms ease-out, background-color 180ms ease-out", "purpose": "Short tactile feedback for button hover; removed under reduced motion." },
+      { "name": "product-proof", "value": "one-shot autoplay, muted, playsinline, non-looping", "purpose": "Shows the cursor transformation once and leaves a useful final frame, including under reduced motion by product decision." }
+    ],
+    "breakpoints": [
+      { "name": "compact", "value": "900px" },
+      { "name": "mobile", "value": "650px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Purchase Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Signal-yellow commercial action used once per decision area.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Get lifetime — $10</a>",
+      "css": ".ds-btn-primary{min-height:50px;display:inline-flex;align-items:center;justify-content:center;padding:0 22px;border:1px solid transparent;border-radius:12px;background:#ffd400;color:#161400;font:800 17px/1.1 'Segoe UI',sans-serif;text-decoration:none;transition:transform .18s ease-out,background-color .18s ease-out}.ds-btn-primary:hover{transform:translateY(-2px);background:#ffe04a}.ds-btn-primary:focus-visible{outline:3px solid #d94a36;outline-offset:4px}"
+    },
+    {
+      "name": "Blue Product Button",
+      "kind": "button",
+      "refersTo": "button-blue",
+      "description": "Cobalt action for product access and compact navigation emphasis.",
+      "html": "<a class=\"ds-btn-blue\" href=\"#\">Get rattlepop</a>",
+      "css": ".ds-btn-blue{min-height:50px;display:inline-flex;align-items:center;justify-content:center;padding:0 22px;border-radius:12px;background:#1246a0;color:#fff;font:800 17px/1.1 'Segoe UI',sans-serif;text-decoration:none;transition:transform .18s ease-out,background-color .18s ease-out}.ds-btn-blue:hover{transform:translateY(-2px);background:#082e75}.ds-btn-blue:focus-visible{outline:3px solid #d94a36;outline-offset:4px}"
+    },
+    {
+      "name": "Quiet Trial Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Outlined secondary path paired with the purchase action.",
+      "html": "<a class=\"ds-btn-quiet\" href=\"#\">Try free for 14 days</a>",
+      "css": ".ds-btn-quiet{min-height:50px;display:inline-flex;align-items:center;justify-content:center;padding:0 22px;border:1px solid currentColor;border-radius:12px;background:transparent;color:#1246a0;font:800 17px/1.1 'Segoe UI',sans-serif;text-decoration:none;transition:transform .18s ease-out}.ds-btn-quiet:hover{transform:translateY(-2px)}.ds-btn-quiet:focus-visible{outline:3px solid #d94a36;outline-offset:4px}"
+    },
+    {
+      "name": "Broadcast Lower Third",
+      "kind": "custom",
+      "refersTo": "hero-lower-third",
+      "description": "Signature cobalt promise-and-action panel layered over real product proof.",
+      "html": "<section class=\"ds-lower-third\"><h1>Lost it? Shake it. Found.</h1><p>rattlepop makes the pointer itself grow for a moment.</p><a href=\"#\">Get lifetime — $10</a></section>",
+      "css": ".ds-lower-third{position:relative;max-width:690px;padding:46px;background:#1246a0;color:#fff;box-shadow:0 26px 55px rgb(0 0 0/.28);font:17px/1.6 'Segoe UI',sans-serif}.ds-lower-third:before,.ds-lower-third:after{content:'';position:absolute;width:34px;height:34px}.ds-lower-third:before{left:12px;top:12px;border-left:3px solid #ffd400;border-top:3px solid #ffd400}.ds-lower-third:after{right:12px;bottom:12px;border-right:3px solid #ffd400;border-bottom:3px solid #ffd400}.ds-lower-third h1{margin:0 0 18px;font:800 64px/.92 'Barlow Condensed',Bahnschrift,sans-serif;letter-spacing:-.025em}.ds-lower-third p{margin:0 0 24px;color:#edf3ff}.ds-lower-third a{display:inline-flex;min-height:50px;align-items:center;padding:0 22px;border-radius:12px;background:#ffd400;color:#161400;font-weight:800;text-decoration:none}.ds-lower-third a:focus-visible{outline:3px solid #d94a36;outline-offset:4px}"
+    },
+    {
+      "name": "Proof Item",
+      "kind": "custom",
+      "description": "Centered fact with a cobalt line icon inside the ruled proof strip.",
+      "html": "<p class=\"ds-proof\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"2.5\" y=\"5\" width=\"13\" height=\"10\" rx=\"1.5\"/><path d=\"M7 19h4m-2-4v4m10-9.5h2.5v9H17v-4.3\"/></svg>One license · up to 3 devices</p>",
+      "css": ".ds-proof{margin:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:24px 30px;border:1px solid #c8c5ba;background:#fffdf6;color:#171717;font:750 17px/1.4 'Segoe UI',sans-serif;text-align:center}.ds-proof svg{width:24px;height:24px;fill:none;stroke:#1246a0;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}"
+    },
+    {
+      "name": "Featured Price Row",
+      "kind": "custom",
+      "description": "The launch offer presented as one broadcast-program row rather than a pricing card.",
+      "html": "<article class=\"ds-price\"><h3>Lifetime launch</h3><strong>$10</strong><p>Normally $15. Pay once and keep it.</p><a href=\"#\">Get lifetime</a></article>",
+      "css": ".ds-price{display:grid;grid-template-columns:1fr .7fr 1fr auto;gap:28px;align-items:center;padding:26px 24px;background:#1246a0;color:#fff;font:17px/1.6 'Segoe UI',sans-serif}.ds-price h3{margin:0;font:600 24px/1.2 'Barlow Condensed',Bahnschrift,sans-serif}.ds-price strong{font:800 48px/1 'Barlow Condensed',Bahnschrift,sans-serif}.ds-price p{margin:0;color:#dbe7ff}.ds-price a{display:inline-flex;min-height:50px;align-items:center;padding:0 22px;border-radius:12px;background:#ffd400;color:#171717;font-weight:800;text-decoration:none}.ds-price a:focus-visible{outline:3px solid #d94a36;outline-offset:4px}"
+    },
+    {
+      "name": "Release Status Box",
+      "kind": "custom",
+      "refersTo": "status-box",
+      "description": "Plain cobalt status notice used when checkout or downloads remain release-gated.",
+      "html": "<aside class=\"ds-status\"><h2>No unusable downloads.</h2><p>The installer stays closed until activation testing passes.</p></aside>",
+      "css": ".ds-status{max-width:760px;padding:30px;background:#1246a0;color:#fff;font:17px/1.6 'Segoe UI',sans-serif}.ds-status h2{margin:0 0 18px;font:800 48px/.98 'Barlow Condensed',Bahnschrift,sans-serif;letter-spacing:-.025em}.ds-status p{margin:0;color:#e4edff}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Broadcast Clarity",
+    "overview": "rattlepop treats finding the pointer like a small live event: the screen is the stage, the cursor transformation is the proof, and a compact cobalt lower third delivers the promise and action. Warm paper keeps the system human, while signal yellow and thin registration marks make key moments feel deliberately cued rather than decorated. The system is direct, sturdy, and plainspoken; it avoids anonymous SaaS polish, card-heavy feature grids, medical framing, and manufactured social proof.",
+    "keyCharacteristics": [
+      "Real Windows product proof dominates the first viewport.",
+      "Cobalt broadcast panels carry decisive information and offers.",
+      "Signal yellow is reserved for the primary action and cue geometry.",
+      "Warm paper, fine rules, and editorial spacing keep long pages calm.",
+      "Condensed display type delivers impact; readable Segoe UI carries explanation."
+    ],
+    "rules": [
+      { "name": "The Signal Rule", "body": "Yellow marks the next action or a deliberate cue. Do not spread it across ordinary decoration.", "section": "colors" },
+      { "name": "The Two-Voice Rule", "body": "Use Barlow Condensed for promises, labels, and navigation emphasis; use Segoe UI for everything a visitor must read carefully.", "section": "typography" },
+      { "name": "The Flat-By-Default Rule", "body": "If a surface does not physically overlap content, separate it with color or a rule instead of a shadow.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do demonstrate the real cursor transformation before explaining features.",
+      "Do use warm paper and rules for long-form rhythm, with cobalt reserved for decisive panels.",
+      "Do keep yellow concentrated on the commercial action and broadcast cue marks.",
+      "Do show the real rattlepop UI and honest Windows installation constraints.",
+      "Do preserve visible focus, readable body text, and at least 44px interactive targets."
+    ],
+    "donts": [
+      "Don't build generic SaaS card walls, glassmorphism, gradients, or decorative dashboard chrome.",
+      "Don't imply age, eyesight, disability, health, customer counts, or unverified performance.",
+      "Don't fake testimonials, reviews, customer screenshots, or product behavior.",
+      "Don't use yellow as a broad background or a second body-text color.",
+      "Don't add optional motion beyond the one-shot product demonstration without respecting reduced-motion preferences."
+    ]
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "title": "Choose rattlepop's first viewport",
+  "question": "All three use Broadcast Clarity. Choose the composition to carry through the site, or steer a revision.",
+  "options": [
+    {
+      "id": "live-bulletin",
+      "label": "Live Bulletin",
+      "kicker": "BALANCED",
+      "thesis": "The promise and the real cursor demo share the stage, then the offer becomes one strong lower third.",
+      "viewport": "38/62 split hero, overlapping purchase band, and Lost / Shake / Found immediately below.",
+      "risk": "The purchase band is visually assertive and needs disciplined mobile stacking.",
+      "sketch": ".impeccable/mocks/live-bulletin.png"
+    },
+    {
+      "id": "full-screen-cue",
+      "label": "Full-Screen Cue",
+      "kicker": "DEMO FIRST",
+      "thesis": "The product proves itself before the page asks for attention or money.",
+      "viewport": "Edge-to-edge Windows demo with a compact lower-third offer and a proof ticker.",
+      "risk": "The real capture must be exceptionally clear because it carries nearly the entire opening moment.",
+      "sketch": ".impeccable/mocks/full-screen-cue.png"
+    },
+    {
+      "id": "program-rundown",
+      "label": "Program Rundown",
+      "kicker": "MOST DISTINCTIVE",
+      "thesis": "Lost, Shake, Found becomes the page's visible navigation while the app and offer stay side by side.",
+      "viewport": "Numbered rail, central product demo, right offer column, and authentic app UI entering below.",
+      "risk": "It carries the most structure and must be simplified carefully on small screens.",
+      "sketch": ".impeccable/mocks/program-rundown.png"
+    }
+  ],
+  "steer": true
+}

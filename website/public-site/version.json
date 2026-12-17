@@ -1,0 +1,5 @@
+{
+  "version": "3.5.1",
+  "notes": "Block mouse clicks in Laser mode, set the trail duration, and see its active tray icon. This update fixes cursor loading, keyboard controls, settings, and stalled update checks.",
+  "sha256": "654768531e582a55cefc367369367a0371b3e337044b1ffeec6b191d7b71c012"
+}

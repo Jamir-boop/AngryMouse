@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rattlepop-license",
+  "main": "src/index.js",
+  "compatibility_date": "2026-07-30",
+  "workers_dev": false,
+  "routes": [{ "pattern": "license.rattlepop.click", "custom_domain": true }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rattlepop-license",
+      "database_id": "2cc747c7-e0e2-45b5-8220-55711cce228d",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 30, "period": 60 }
+    }
+  ],
+  // Creem product IDs (not secret). CREEM_WEBHOOK_SECRET is a Worker secret.
+  // Live-mode product IDs. Creem test mode has its own products and IDs.
+  "vars": {
+    "CREEM_PRODUCT_LIFETIME": "prod_2BSPHQeAyapWcNiDsI5LbL",
+    "CREEM_PRODUCT_MONTHLY": "prod_7aZO7UghpxkAGg1s9wo6ZF",
+    "CREEM_PRODUCT_YEARLY": "prod_35Wq9LGr1q5iKt597oqAPf"
+  }
+}
