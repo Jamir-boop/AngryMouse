@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AngryMouse Free vs Pro</title>
+<style>
+  body { font: 16px/1.5 system-ui, "Segoe UI", sans-serif; max-width: 760px; margin: 40px auto; padding: 0 20px; color: #1a1a1a; }
+  h1 { margin-bottom: 4px; }
+  .note { color: #555; margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 16px 0 28px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  th { background: #f4f4f4; }
+  .free { color: #176b2c; font-weight: 600; }
+  .pro { color: #0a4fc4; font-weight: 600; }
+  li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<h1>AngryMouse Free vs Pro</h1>
+<p class="note">Proposal, December 2026. Pro has no license check: anyone can build it from the public MIT source. Pro buyers pay for a ready-made build and to support the work.</p>
+
+<h2>Rule</h2>
+<p>Every feature that AngryMouse 2.12.2 had stays free. Pro only adds new features. No free feature moves to Pro later.</p>
+
+<h2>Features</h2>
+<table>
+  <tr><th>Feature</th><th>Edition</th></tr>
+  <tr><td>Shake, keyboard shortcut and Double Ctrl activation</td><td class="free">Free</td></tr>
+  <tr><td>Hold or toggle mode</td><td class="free">Free</td></tr>
+  <tr><td>Cursor size, speed and visible duration</td><td class="free">Free</td></tr>
+  <tr><td>Windows cursor or a cursor collection</td><td class="free">Free</td></tr>
+  <tr><td>All four bundled collections (Standard, Standard Black, Adwaita, Adwaita Yellow)</td><td class="free">Free</td></tr>
+  <tr><td>Custom collections: import, change files, adjust position, remove</td><td class="free">Free</td></tr>
+  <tr><td>Hide the normal cursor while enlarged</td><td class="free">Free</td></tr>
+  <tr><td>Themes, start with Windows, tray</td><td class="free">Free</td></tr>
+  <tr><td>Settings import and export</td><td class="free">Free</td></tr>
+  <tr><td>Multi-monitor and per-monitor DPI</td><td class="free">Free</td></tr>
+  <tr><td>Installer and verified updater</td><td class="free">Free</td></tr>
+  <tr><td>Diagnostics and debug log</td><td class="free">Free</td></tr>
+  <tr><td>Laser pointer (fading trail over any app)</td><td class="pro">Pro</td></tr>
+</table>
+
+<h2>Future Pro additions</h2>
+<ul>
+  <li>Click highlight: a ring on each click, for screen sharing and recordings.</li>
+  <li>Laser options: color, pen mode that stays until Esc, spotlight around the pointer.</li>
+  <li>Presenter remote button to turn the laser on and off.</li>
+</ul>
+
+<h2>Price</h2>
+<p>One-time, about <strong>$9</strong>. Free stays complete, with one quiet "Get Pro" link and no nag screens.</p>
+
+<h2>How Pro is built</h2>
+<ul>
+  <li><code>build.ps1 -Edition Pro</code> sets a <code>PRO</code> compile constant, read in one place (<code>Edition.IsPro</code>).</li>
+  <li>Same exe, settings and install folder. Switching edition is a reinstall, with no settings loss.</li>
+  <li>Pro installer: <code>AngryMouse-Pro-setup.exe</code>. Pro updates read <code>version-pro.json</code> from the same GitHub release.</li>
+</ul>
+
+<h2>Risks</h2>
+<ul>
+  <li>Pro is thin: only the laser today, and free tools (PowerToys, ZoomIt) exist. Add the future Pro features before charging.</li>
+  <li>Someone can publish a free Pro build. Ask forks not to use the AngryMouse name and icon.</li>
+</ul>
+</body>
+</html>
