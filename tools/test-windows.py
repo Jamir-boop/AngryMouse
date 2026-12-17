@@ -26,15 +26,15 @@ def main():
         return subprocess.check_output(['ssh', *options, args.host, 'powershell.exe -NoProfile -EncodedCommand ' + encoded], text=True)
 
     run_id = 'run-' + uuid.uuid4().hex[:12]
-    remote = ps("$p=Join-Path $env:LOCALAPPDATA 'rattlepop-test-runs\\" + run_id + "';New-Item -ItemType Directory -Path $p | Out-Null;Write-Output $p").strip()
-    task = 'rattlepop-test-' + run_id
+    remote = ps("$p=Join-Path $env:LOCALAPPDATA 'AngryMouse-test-runs\\" + run_id + "';New-Item -ItemType Directory -Path $p | Out-Null;Write-Output $p").strip()
+    task = 'AngryMouse-test-' + run_id
     local = ROOT / 'artifacts' / 'windows' / run_id
     local.mkdir(parents=True)
     print('Windows run:', remote, flush=True)
     tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
-    include = [p for p in tracked if p and (p.startswith(('rattlepop/', 'installer/', 'website/public-site/fonts/')) or p in ('rattlepop.sln', 'build.ps1', 'smoke-test.ps1', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'AGENTS.md') or p == 'website/public-site/download/rattlepop-setup-3.4.4.exe')]
+    include = [p for p in tracked if p and (p.startswith(('AngryMouse/', 'installer/', 'website/public-site/fonts/')) or p in ('AngryMouse.sln', 'build.ps1', 'smoke-test.ps1', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'AGENTS.md'))]
     include += [str(p.relative_to(ROOT)) for p in (ROOT / 'tools' / 'windows-tests').glob('*') if p.is_file()]
-    with tempfile.TemporaryDirectory(prefix='rattlepop-windows-') as temp:
+    with tempfile.TemporaryDirectory(prefix='AngryMouse-windows-') as temp:
         archive = Path(temp) / 'source.zip'
         with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED) as z:
             for name in sorted(set(include)):
@@ -78,7 +78,7 @@ Start-ScheduledTask -TaskName $task
             raise RuntimeError('Windows state restoration failed; the backup was retained on the host.')
         if result['passed'] is not True:
             raise SystemExit(1)
-        for file in [*local.glob('rattlepop-setup*.exe*'), local / 'version.json']:
+        for file in [local / 'AngryMouse-setup.exe', local / 'version.json']:
             import shutil
             (ROOT / 'dist').mkdir(exist_ok=True)
             shutil.copy2(file, ROOT / 'dist' / file.name)
@@ -101,7 +101,7 @@ Start-ScheduledTask -TaskName $task
                 ps(r'''
 $root='REMOTE'
 if([string]::IsNullOrWhiteSpace($root) -or [string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)){throw 'Empty test directory.'}
-$base=[IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'rattlepop-test-runs'))
+$base=[IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'AngryMouse-test-runs'))
 $path=[IO.Path]::GetFullPath($root)
 if(-not $path.StartsWith($base+'\run-',[StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetDirectoryName($path) -ne $base -or [IO.Path]::GetFileName($path) -ne 'RUN_ID' -or $path -ne $root){throw 'Unexpected test directory.'}
 Remove-Item -LiteralPath $path -Recurse -Force

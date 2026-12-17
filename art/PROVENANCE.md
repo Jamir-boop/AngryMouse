@@ -14,7 +14,7 @@ The editable source for the Standard collections is the 14 SVG files in
 The project owner has also confirmed that the application icons are entirely
 original first-party work:
 
-- `rattlepop/Resources/icon.ico` — Git blob `5e5b795039662843136c1173fbcc56c5a62647e9`
-- `rattlepop/Resources/IconPng.png` — Git blob `28822c494613b6b473e28bfaf6ca791d6b9b79e5`
+- `AngryMouse/Resources/icon.ico` — Git blob `5e5b795039662843136c1173fbcc56c5a62647e9`
+- `AngryMouse/Resources/IconPng.png` — Git blob `28822c494613b6b473e28bfaf6ca791d6b9b79e5`
 
 This is a dated technical inventory, not a legal opinion.

@@ -2,7 +2,7 @@
 param()
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$work = Join-Path $env:LOCALAPPDATA 'rattlepop-test-runs\tools'
+$work = Join-Path $env:LOCALAPPDATA 'AngryMouse-test-runs\tools'
 New-Item -ItemType Directory -Force -Path $work | Out-Null
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $msbuild = if (Test-Path $vswhere) { & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1 }

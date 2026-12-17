@@ -24,45 +24,45 @@ using Forms = System.Windows.Forms;
 // Runs against the built application, on the real .NET Framework and interactive desktop.
 internal static class WindowsTests
 {
-    private static readonly Assembly Product = typeof(rattlepop.App).Assembly;
+    private static readonly Assembly Product = typeof(AngryMouse.App).Assembly;
     private const BindingFlags Flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
     private static readonly List<object> Results = new List<object>();
     private static ApplicationSettingsBase Settings;
     private static TestApp App;
-    private static rattlepop.SettingsWindow Window;
+    private static AngryMouse.SettingsWindow Window;
     private static object Detector;
     private static string Output;
     private static int Assertions;
     private static int Failures;
 
-    private sealed class TestApp : rattlepop.App
+    private sealed class TestApp : AngryMouse.App
     {
         protected override void OnStartup(StartupEventArgs e) { }
         protected override void OnExit(ExitEventArgs e) { }
     }
-    private static Type T(string name) { return Product.GetType("rattlepop." + name, true); }
+    private static Type T(string name) { return Product.GetType("AngryMouse." + name, true); }
     private static object Call(object target, string name, params object[] args)
     {
-        var type = target as Type ?? (target is rattlepop.App ? typeof(rattlepop.App) : target.GetType());
+        var type = target as Type ?? (target is AngryMouse.App ? typeof(AngryMouse.App) : target.GetType());
         var method = type.GetMethods(Flags).Single(m => m.Name == name && m.GetParameters().Length == args.Length && m.GetParameters().Select((p, i) => args[i] == null || p.ParameterType.IsByRef || p.ParameterType.IsInstanceOfType(args[i])).All(x => x));
         try { return method.Invoke(target is Type ? null : target, args); }
         catch (TargetInvocationException e) { throw e.InnerException; }
     }
     private static object Get(object target, string name)
     {
-        var type = target as Type ?? (target is rattlepop.App ? typeof(rattlepop.App) : target.GetType());
+        var type = target as Type ?? (target is AngryMouse.App ? typeof(AngryMouse.App) : target.GetType());
         var instance = target is Type ? null : target;
         var field = type.GetField(name, Flags);
         return field != null ? field.GetValue(instance) : type.GetProperty(name, Flags).GetValue(instance, null);
     }
     private static void Set(object target, string name, object value)
     {
-        var type = target as Type ?? (target is rattlepop.App ? typeof(rattlepop.App) : target.GetType());
+        var type = target as Type ?? (target is AngryMouse.App ? typeof(AngryMouse.App) : target.GetType());
         var field = type.GetField(name, Flags);
         if (field != null) field.SetValue(target is Type ? null : target, value);
         else type.GetProperty(name, Flags).SetValue(target is Type ? null : target, value, null);
     }
-    private static object AppCall(string name, params object[] args) { return Call(typeof(rattlepop.App), name, args); }
+    private static object AppCall(string name, params object[] args) { return Call(typeof(AngryMouse.App), name, args); }
     private static void A(bool value, string message) { Assertions++; if (!value) throw new Exception(message); }
     private static void Test(string name, Action action)
     {
@@ -92,19 +92,19 @@ internal static class WindowsTests
     private static void Hook(object source, string eventName, string methodName)
     {
         var info = source.GetType().GetEvent(eventName, Flags);
-        info.GetAddMethod(true).Invoke(source, new object[] { Delegate.CreateDelegate(info.EventHandlerType, App, typeof(rattlepop.App).GetMethod(methodName, Flags)) });
+        info.GetAddMethod(true).Invoke(source, new object[] { Delegate.CreateDelegate(info.EventHandlerType, App, typeof(AngryMouse.App).GetMethod(methodName, Flags)) });
     }
-    private static void AppSet(string name, object value) { typeof(rattlepop.App).GetField(name, Flags).SetValue(App, value); }
+    private static void AppSet(string name, object value) { typeof(AngryMouse.App).GetField(name, Flags).SetValue(App, value); }
     private static void AppInvoke(string name, params object[] args)
     {
-        try { typeof(rattlepop.App).GetMethod(name, Flags).Invoke(App, args); }
+        try { typeof(AngryMouse.App).GetMethod(name, Flags).Invoke(App, args); }
         catch (TargetInvocationException e) { throw e.InnerException; }
     }
 
     [STAThread]
     public static int Main(string[] args)
     {
-        Output = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "rattlepop-windows-results");
+        Output = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "AngryMouse-windows-results");
         Directory.CreateDirectory(Output);
         Settings = (ApplicationSettingsBase)Get(T("Properties.Settings"), "Default");
         if (args.Length > 1 && args[1] == "--verify-persisted")
@@ -119,7 +119,7 @@ internal static class WindowsTests
             var xaml = new System.Xml.XmlDocument();
             xaml.Load(Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","..","App.xaml")));
             var resources = xaml.DocumentElement.ChildNodes.OfType<System.Xml.XmlElement>().Single(n => n.LocalName == "Application.Resources");
-            App.Resources = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse("<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" xmlns:local=\"clr-namespace:rattlepop;assembly=rattlepop\">" + resources.InnerXml.Replace("pack://application:,,,/Resources/Fonts/", "pack://application:,,,/rattlepop;component/Resources/Fonts/") + "</ResourceDictionary>");
+            App.Resources = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse("<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" xmlns:local=\"clr-namespace:AngryMouse;assembly=AngryMouse\">" + resources.InnerXml.Replace("pack://application:,,,/Resources/Fonts/", "pack://application:,,,/AngryMouse;component/Resources/Fonts/") + "</ResourceDictionary>");
             Pump(20);
             Call(T("AppTheme"), "Initialize");
             Call(T("Cursors.CursorCollectionManager"), "InitializeDefaults");
@@ -136,7 +136,7 @@ internal static class WindowsTests
                 A((bool)Call(T("Cursors.SystemCursorOverride"), "Restore"), "Restore native cursors");
                 A(!(bool)Get(T("Cursors.SystemCursorOverride"), "IsActive"), "Clear restored state");
             });
-            Window = new rattlepop.SettingsWindow { Topmost = true }; AppSet("_settingsWindow", Window); Window.Show(); Pump(200);
+            Window = new AngryMouse.SettingsWindow { Topmost = true }; AppSet("_settingsWindow", Window); Window.Show(); Pump(200);
             Test("System theme settings package round trip", SettingsPackage);
             Test("cursor tile selection, preview and export option", SettingsControls);
             Test("hotspot save failure stays in the adjustment dialog", HotspotFailure);
@@ -208,10 +208,10 @@ internal static class WindowsTests
         var settings=Activator.CreateInstance(T("Cursors.CursorRoleRenderSettings"));Set(settings,"HotspotOffsetX",5d);Set(settings,"HotspotOffsetY",7d);
         var visual=Call(T("Cursors.CursorVisualCache"),"GetRuntimeVisual","test","arrow",path,settings);
         A((bool)Get(visual,"HasBitmap"),"72-DPI cursor decoded");A((Point)Get(visual,"Hotspot")==new Point(5,7),"Calibration preserved");
-        var overlay=(rattlepop.OverlayWindow)((IList)Get(App,"_overlayWindows"))[0];
+        var overlay=(AngryMouse.OverlayWindow)((IList)Get(App,"_overlayWindows"))[0];
         Call(overlay,"SetCursorVisual",visual);Pump(20);
         A(((Image)Get(overlay,"CursorImage")).Stretch==Stretch.Fill,"Runtime image uses pixel bounds");
-        var dialog=new rattlepop.CursorRoleAdjustWindow("Standard","arrow",path);dialog.Show();Pump(150);
+        var dialog=new AngryMouse.CursorRoleAdjustWindow("Standard","arrow",path);dialog.Show();Pump(150);
         A(((Image)Get(dialog,"PreviewImage")).Stretch==Stretch.Fill && ((Image)Get(dialog,"SystemCursorImage")).Stretch==Stretch.Fill,"Both calibration images scale");
         dialog.UpdateLayout();var preview=(Image)Get(dialog,"PreviewImage");
         A(Math.Abs(preview.RenderSize.Width-preview.Width)<0.1 && Math.Abs(preview.RenderSize.Height-preview.Height)<0.1,"Calibration image renders at its calculated size");
@@ -227,7 +227,7 @@ internal static class WindowsTests
     {
         Settings["CursorSourceMode"]="Collection";Settings["CursorCollectionName"]="Standard";Settings["HideBuiltInCursor"]=true;Settings["CursorSize"]=6d;
         AppSet("_detectorShaking",true);AppInvoke("ApplyCurrentCursorVisual",true);AppInvoke("UpdateSystemCursorVisibility");
-        var list=(IList)typeof(rattlepop.App).GetField("_overlayWindows",Flags).GetValue(App);var overlay=list[0];
+        var list=(IList)typeof(AngryMouse.App).GetField("_overlayWindows",Flags).GetValue(App);var overlay=list[0];
         var before=(int)Get(overlay,"_followBoxHeight");Settings["CursorSize"]=10d;Pump(20);
         A((int)Get(overlay,"_followBoxHeight")>before,"Hidden cursor window grows");
         AppSet("_detectorShaking",false);Settings["HideBuiltInCursor"]=false;AppInvoke("UpdateSystemCursorVisibility");
@@ -276,7 +276,7 @@ internal static class WindowsTests
     {
         var file=(string)Call(T("Cursors.CursorCollectionManager"),"GetRoleSettingsPath","Standard");var attributes=File.GetAttributes(file);File.SetAttributes(file,attributes|FileAttributes.ReadOnly);
         var cursor=(string)Call(T("Cursors.CursorCollectionManager"),"ResolveRoleFilePath","Standard","arrow");
-        var dialog=new rattlepop.CursorRoleAdjustWindow("Standard","arrow",cursor){Owner=Window};var timer=Dismiss("Save cursor position",1);
+        var dialog=new AngryMouse.CursorRoleAdjustWindow("Standard","arrow",cursor){Owner=Window};var timer=Dismiss("Save cursor position",1);
         var action=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(150)};Exception failure=null;
         action.Tick+=(s,e)=>{action.Stop();Console.WriteLine("RUN hotspot Save handler");try{Call(dialog,"SaveButton_OnClick",null,new RoutedEventArgs());A(dialog.IsVisible,"Save error keeps dialog open");}catch(Exception x){failure=x;}finally{dialog.Close();}};
         try{action.Start();Console.WriteLine("RUN hotspot modal window");dialog.ShowDialog();if(failure!=null)throw failure;}finally{timer.Dispose();action.Stop();File.SetAttributes(file,attributes);}
@@ -290,8 +290,8 @@ internal static class WindowsTests
     }
     private static void SingleInstanceSignal()
     {
-        AppInvoke("CreateSingleInstanceSignalEvents");var handle=(EventWaitHandle)typeof(rattlepop.App).GetField("_singleInstanceOpenSettingsEvent",Flags).GetValue(App);
-        var name=(string)typeof(rattlepop.App).GetField("SingleInstanceOpenSettingsEventName",Flags).GetRawConstantValue();
+        AppInvoke("CreateSingleInstanceSignalEvents");var handle=(EventWaitHandle)typeof(AngryMouse.App).GetField("_singleInstanceOpenSettingsEvent",Flags).GetValue(App);
+        var name=(string)typeof(AngryMouse.App).GetField("SingleInstanceOpenSettingsEventName",Flags).GetRawConstantValue();
         using(var other=EventWaitHandle.OpenExisting(name)){AppInvoke("StopSingleInstanceSignalListener");A(!other.WaitOne(0),"No false Settings signal");}
     }
     private static void Shortcut(string modifiers,string method="Shortcut",string mode="Hold")
@@ -300,7 +300,7 @@ internal static class WindowsTests
     }
     private static Forms.Form Target()
     {
-        var f=new Forms.Form{Text="rattlepop input test",Left=40,Top=40,Width=320,Height=180,TopMost=true,StartPosition=Forms.FormStartPosition.Manual};f.Show();f.Activate();SetForegroundWindow(f.Handle);Pump(50);SetCursorPos(f.Left+160,f.Top+80);InputMouse(2);InputMouse(4);Pump(50);RequireTestFocus();return f;
+        var f=new Forms.Form{Text="AngryMouse input test",Left=40,Top=40,Width=320,Height=180,TopMost=true,StartPosition=Forms.FormStartPosition.Manual};f.Show();f.Activate();SetForegroundWindow(f.Handle);Pump(50);SetCursorPos(f.Left+160,f.Top+80);InputMouse(2);InputMouse(4);Pump(50);RequireTestFocus();return f;
     }
     private static void Key(ushort key,bool up=false,int delay=40){InputKey(key,up);Pump(delay);}
     private static void ModifierHooks()
@@ -333,7 +333,7 @@ internal static class WindowsTests
             Call(Detector,"CancelActivation","shake test");Settings["ShakeActivationEnabled"]=true;Settings["HotkeyActivationEnabled"]=false;
             Settings["ShakeTrackingInterval"]=1000;Settings["ShakeMinimumSpeed"]=0.5;Settings["ShakeMinimumTurns"]=2;
             for(int i=0;i<16;i++){MoveMouse(target.Left+100+(i%2)*100,target.Top+100);Pump(25);}
-            A((bool)typeof(rattlepop.App).GetField("_detectorShaking",Flags).GetValue(App),"Native shake shows the enlarged cursor; samples="+Get(Get(Detector,"_mousePositions"),"Count"));
+            A((bool)typeof(AngryMouse.App).GetField("_detectorShaking",Flags).GetValue(App),"Native shake shows the enlarged cursor; samples="+Get(Get(Detector,"_mousePositions"),"Count"));
             Call(Detector,"CancelActivation","shake test finished");
             Settings["ShakeTrackingInterval"]=200;
         }
@@ -356,7 +356,7 @@ internal static class WindowsTests
     }
     private static void ActivationReset()
     {
-        AppInvoke("SetLaserPointerActive",true);Call(Detector,"OnDesktopSwitched");Pump(100);A(!(bool)typeof(rattlepop.App).GetProperty("IsLaserPointerActive",Flags).GetValue(App,null),"Desktop switch clears Laser");
+        AppInvoke("SetLaserPointerActive",true);Call(Detector,"OnDesktopSwitched");Pump(100);A(!(bool)typeof(AngryMouse.App).GetProperty("IsLaserPointerActive",Flags).GetValue(App,null),"Desktop switch clears Laser");
     }
     private static HttpClient Client(Func<HttpRequestMessage,HttpResponseMessage> response,int timeout=300){return new HttpClient(new FakeHandler(response)){Timeout=TimeSpan.FromMilliseconds(timeout)};}
     private static string Hash(byte[] data){using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(data)).Replace("-","").ToLowerInvariant();}

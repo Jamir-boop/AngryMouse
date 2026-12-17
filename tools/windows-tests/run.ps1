@@ -12,7 +12,7 @@ $checks = [Collections.Generic.List[object]]::new()
 $failure = $null
 $version = $null
 $restored = $false
-$mutex = [Threading.Mutex]::new($false,'Global\rattlepop.AutomatedTests')
+$mutex = [Threading.Mutex]::new($false,'Global\AngryMouse.AutomatedTests')
 $ownsLock = $false
 function Save-Journal {
     $temporary=$journalPath+'.tmp'
@@ -56,7 +56,7 @@ try {
     Check $true 'Recovery mutex exclusion and reentrancy'
     foreach($previous in Get-ChildItem -LiteralPath (Split-Path $RunRoot -Parent) -Directory -Filter 'run-*'){
         if($previous.FullName -ne $RunRoot -and (Test-Path (Join-Path $previous.FullName 'state-journal.json'))){
-            $orphans=@(Get-Process -Name 'rattlepop*',uninstall -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($previous.FullName+'\',[StringComparison]::OrdinalIgnoreCase) })
+            $orphans=@(Get-Process -Name 'AngryMouse*',uninstall -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($previous.FullName+'\',[StringComparison]::OrdinalIgnoreCase) })
             foreach($orphan in $orphans){if(-not $orphan.HasExited){$null=$orphan.Handle;Stop-Process -Id $orphan.Id -Force -ErrorAction SilentlyContinue;if(-not $orphan.WaitForExit(5000)){throw 'An interrupted test process did not stop.'}}}
             & (Join-Path $PSScriptRoot 'restore.ps1') -RunRoot $previous.FullName
         }
@@ -68,29 +68,29 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Debug build failed.' }
     & (Join-Path $source 'build.ps1')
     if ($LASTEXITCODE -ne 0) { throw 'Release build or installer failed.' }
-    $version=[Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $source 'rattlepop\bin\Release\rattlepop.exe')).ProductVersion
+    $version=[Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $source 'AngryMouse\bin\Release\AngryMouse.exe')).ProductVersion
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
     $csc = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\Roslyn\csc.exe' | Select-Object -First 1
-    $bin = Join-Path $source 'rattlepop\bin\Debug'
-    $testExe = Join-Path $bin 'rattlepop.WindowsTests.exe'
+    $bin = Join-Path $source 'AngryMouse\bin\Debug'
+    $testExe = Join-Path $bin 'AngryMouse.WindowsTests.exe'
     $ref = Join-Path ${env:ProgramFiles(x86)} 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.7.2'
-    $compilerArgs = @('/nologo','/target:exe','/platform:anycpu','/langversion:7.3','/define:DEBUG',"/win32manifest:$(Join-Path $source 'rattlepop\app.manifest')","/out:$testExe",("/r:"+(Join-Path $bin 'rattlepop.exe')))
+    $compilerArgs = @('/nologo','/target:exe','/platform:anycpu','/langversion:7.3','/define:DEBUG',"/win32manifest:$(Join-Path $source 'AngryMouse\app.manifest')","/out:$testExe",("/r:"+(Join-Path $bin 'AngryMouse.exe')))
     foreach ($name in @('System','System.Core','System.Configuration','System.Drawing','System.Windows.Forms','System.Net.Http','System.Web.Extensions','System.Xml','UIAutomationClient','UIAutomationTypes','WindowsBase','PresentationCore','PresentationFramework','System.Xaml')) { $compilerArgs += "/r:$(Join-Path $ref ($name+'.dll'))" }
     & $csc @compilerArgs (Join-Path $PSScriptRoot 'WindowsTests.cs')
     if ($LASTEXITCODE -ne 0) { throw 'Windows test compilation failed.' }
-    Copy-Item (Join-Path $bin 'rattlepop.exe.config') "$testExe.config"
+    Copy-Item (Join-Path $bin 'AngryMouse.exe.config') "$testExe.config"
     New-Item -ItemType Directory -Force -Path $backup | Out-Null
-    $existing = @(Get-Process -Name rattlepop -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq [Diagnostics.Process]::GetCurrentProcess().SessionId })
+    $existing = @(Get-Process -Name AngryMouse -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq [Diagnostics.Process]::GetCurrentProcess().SessionId })
     if ($existing.Count -gt 1) { throw 'More than one user instance is running.' }
     if ($existing.Count -eq 1) { $journal.Restart=$existing[0].Path; Save-Journal; Run-Exe $journal.Restart '--shutdown'; if (-not $existing[0].WaitForExit(10000)) { throw 'The user instance did not close.' } }
-    $originalExe = Join-Path $env:LOCALAPPDATA 'Programs\rattlepop\rattlepop.exe'
+    $originalExe = Join-Path $env:LOCALAPPDATA 'Programs\AngryMouse\AngryMouse.exe'
     $originalHash = if(Test-Path $originalExe){(Get-FileHash $originalExe).Hash}else{$null}
-    foreach ($path in @("$env:APPDATA\rattlepop", "$env:LOCALAPPDATA\rattlepop", (Join-Path ([Environment]::GetFolderPath('Programs')) 'rattlepop.lnk'), (Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'rattlepop.lnk'))) { Backup-Path $path }
-    foreach ($key in @('HKCU\Software\Jamir-boop\rattlepop','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\083d395670c91532')) { Backup-Registry $key }
+    foreach ($path in @("$env:APPDATA\AngryMouse", "$env:LOCALAPPDATA\AngryMouse", (Join-Path ([Environment]::GetFolderPath('Programs')) 'AngryMouse.lnk'), (Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'AngryMouse.lnk'))) { Backup-Path $path }
+    foreach ($key in @('HKCU\Software\Jamir-boop\AngryMouse','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\083d395670c91532')) { Backup-Registry $key }
     $runKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Run',$true)
-    if ($runKey -and $runKey.GetValueNames() -contains 'rattlepop') { $journal.RunValue=@{Value=$runKey.GetValue('rattlepop',$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames);Kind=[string]$runKey.GetValueKind('rattlepop')} }
+    if ($runKey -and $runKey.GetValueNames() -contains 'AngryMouse') { $journal.RunValue=@{Value=$runKey.GetValue('AngryMouse',$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames);Kind=[string]$runKey.GetValueKind('AngryMouse')} }
     $journal.RunSnapshotTaken=$true; Save-Journal
-    if($journal.RunValue){$runKey.DeleteValue('rattlepop')}
+    if($journal.RunValue){$runKey.DeleteValue('AngryMouse')}
     if($runKey){$runKey.Dispose()}
     Write-Output 'Running native Framework, WPF, mouse and keyboard tests.'
     $process=Start-Process $testExe -ArgumentList "`"$results`"" -PassThru -RedirectStandardOutput (Join-Path $results 'windows-tests.log') -RedirectStandardError (Join-Path $results 'windows-tests.stderr.log')
@@ -103,44 +103,42 @@ try {
     & (Join-Path $source 'smoke-test.ps1')
     if($LASTEXITCODE -ne 0){throw 'Full smoke test failed.'}
     Check $true 'Complete Windows smoke test'
-    Write-Output 'Testing silent install, upgrade, data retention and uninstall.'
+    Write-Output 'Testing silent install, reinstall, data retention and uninstall.'
     $install = Join-Path $RunRoot 'installed'
-    $old = Join-Path $source 'website\public-site\download\rattlepop-setup-3.4.4.exe'
-    if((Get-FileHash $old).Hash -ne '2a0f3bc98846df2ad486db0c2d26309bc6ef559e6a0dcad88475160b3e7d973c'){throw 'Baseline installer checksum mismatch.'}
-    Run-Exe $old "/S /D=$install"
-    $installedExe=Join-Path $install 'rattlepop.exe'
-    Check ([Diagnostics.FileVersionInfo]::GetVersionInfo($installedExe).ProductVersion -eq '3.4.4') 'Baseline installer version'
+    $installer = Get-Item (Join-Path $source 'dist\AngryMouse-setup.exe')
+    Run-Exe $installer.FullName "/S /D=$install"
+    $installedExe=Join-Path $install 'AngryMouse.exe'
+    Check ([Diagnostics.FileVersionInfo]::GetVersionInfo($installedExe).ProductVersion -eq $version) 'Fresh installer version'
     $script:installedStart=[DateTime]::UtcNow
-    $baseline=Start-Process $installedExe -ArgumentList '--autostart' -PassThru
+    $runningApp=Start-Process $installedExe -ArgumentList '--autostart' -PassThru
     Start-Sleep -Seconds 2
-    Check (-not $baseline.HasExited) 'Installed baseline starts'
+    Check (-not $runningApp.HasExited) 'Fresh installation starts'
     Run-Exe $installedExe '--shutdown'
-    $baseline.WaitForExit(10000) | Out-Null
-    $oldConfig=Config-For '3.4.4.0'
+    $runningApp.WaitForExit(10000) | Out-Null
+    $oldConfig=Config-For ([Reflection.AssemblyName]::GetAssemblyName($installedExe).Version.ToString())
     [xml]$config=Get-Content $oldConfig
-    $section=$config.configuration.userSettings.'rattlepop.Properties.Settings'
+    $section=$config.configuration.userSettings.'AngryMouse.Properties.Settings'
     foreach($pair in @(@('ThemeMode','Light'),@('CursorSize','6'))){
         $setting=@($section.setting | Where-Object {$_.name -eq $pair[0]}) | Select-Object -First 1
         if(-not $setting){$setting=$config.CreateElement('setting');$setting.SetAttribute('name',$pair[0]);$setting.SetAttribute('serializeAs','String');$value=$config.CreateElement('value');$setting.AppendChild($value)|Out-Null;$section.AppendChild($setting)|Out-Null}
         $setting.value=$pair[1]
     }
     $config.Save($oldConfig)
-    $marker=Join-Path $env:APPDATA 'rattlepop\CursorCollections\test-preservation.txt'
+    $marker=Join-Path $env:APPDATA 'AngryMouse\CursorCollections\test-preservation.txt'
     Set-Content -LiteralPath $marker -Value 'Preserve this test data.'
-    $baseline=Start-Process $installedExe -ArgumentList '--autostart' -PassThru
+    $runningApp=Start-Process $installedExe -ArgumentList '--autostart' -PassThru
     Start-Sleep -Seconds 1
-    $installer=Get-ChildItem (Join-Path $source 'dist') -Filter 'rattlepop-setup-*.exe' | Select-Object -First 1
     Run-Exe $installer.FullName "/S /D=$install"
-    Check ($baseline.WaitForExit(10000)) 'Upgrade closes the old process'
-    Check ([Diagnostics.FileVersionInfo]::GetVersionInfo($installedExe).ProductVersion -eq $version) 'Upgraded installer version'
-    $upgraded=Start-Process $installedExe -ArgumentList '--autostart' -PassThru
+    Check ($runningApp.WaitForExit(10000)) 'Reinstall closes the old process'
+    Check ([Diagnostics.FileVersionInfo]::GetVersionInfo($installedExe).ProductVersion -eq $version) 'Reinstalled installer version'
+    $reinstalled=Start-Process $installedExe -ArgumentList '--autostart' -PassThru
     Start-Sleep -Seconds 2
-    Check (-not $upgraded.HasExited) 'Upgraded application starts'
-    Run-Exe $installedExe '--shutdown';$upgraded.WaitForExit(10000)|Out-Null
+    Check (-not $reinstalled.HasExited) 'Reinstalled application starts'
+    Run-Exe $installedExe '--shutdown';$reinstalled.WaitForExit(10000)|Out-Null
     [xml]$newConfig=Get-Content (Config-For ([Reflection.AssemblyName]::GetAssemblyName($installedExe).Version.ToString()))
-    $values=@{};foreach($s in $newConfig.configuration.userSettings.'rattlepop.Properties.Settings'.setting){$values[$s.name]=[string]$s.value}
-    Check ($values.ThemeMode -eq 'Light' -and $values.CursorSize -eq '6') 'Upgrade preserves application settings'
-    Check ((Get-Content $marker -Raw).Trim() -eq 'Preserve this test data.') 'Upgrade preserves cursor data'
+    $values=@{};foreach($s in $newConfig.configuration.userSettings.'AngryMouse.Properties.Settings'.setting){$values[$s.name]=[string]$s.value}
+    Check ($values.ThemeMode -eq 'Light' -and $values.CursorSize -eq '6') 'Reinstall preserves application settings'
+    Check ((Get-Content $marker -Raw).Trim() -eq 'Preserve this test data.') 'Reinstall preserves cursor data'
     Run-Exe (Join-Path $install 'uninstall.exe') "/S _?=$install"
     Check (-not (Test-Path $installedExe)) 'Uninstall removes the test executable'
     Check (Test-Path $marker) 'Uninstall retains cursor data'
@@ -152,7 +150,7 @@ catch { $failure=$_.Exception.ToString(); Write-Output "FAIL $failure" }
 finally {
     try {
         if($ownsLock){
-            Get-Process -Name rattlepop,rattlepop.WindowsTests -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($RunRoot+'\',[StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
+            Get-Process -Name AngryMouse,AngryMouse.WindowsTests -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($RunRoot+'\',[StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
             & (Join-Path $PSScriptRoot 'restore.ps1') -RunRoot $RunRoot
             Add-Type 'using System.Runtime.InteropServices; public static class CursorRestore { [DllImport("user32.dll")] public static extern bool SystemParametersInfo(uint a,uint b,System.IntPtr c,uint d); }'
             if(-not [CursorRestore]::SystemParametersInfo(0x57,0,[IntPtr]::Zero,0)){throw 'Native cursor restoration failed.'}

@@ -1,0 +1,447 @@
+<Window x:Class="AngryMouse.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:AngryMouse"
+        mc:Ignorable="d"
+        Title="AngryMouse"
+        Icon="{x:Static local:AppIcon.ImageSource}"
+        Width="1040"
+        Height="820"
+        MinWidth="800"
+        MinHeight="480"
+        ResizeMode="CanResizeWithGrip"
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing"
+        Closed="Window_Closed">
+    <!--
+    THESIS: A tray utility should read like a compact signal panel, not a stacked settings form.
+    OWN-WORLD: Ruled neutral surfaces, cobalt status fields, yellow cursor cues, Barlow Condensed headings, and square controls.
+    STORY: Confirm state, choose one task, change it precisely, and return to the tray.
+    FIRST VIEWPORT: A slim rail, one status ribbon, one focused workspace, and a persistent cursor preview.
+    FORM: Signal Rail, approved composition.
+    FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+    -->
+    <Grid Background="{DynamicResource Theme.WindowBackgroundBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="176" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Column="0" Grid.RowSpan="2"
+                Background="{DynamicResource Theme.RailBackgroundBrush}"
+                BorderBrush="{DynamicResource Theme.BorderBrush}"
+                BorderThickness="0,0,1,0">
+            <Grid Margin="8,14,8,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="10,2,10,18">
+                    <Image Source="{x:Static local:AppIcon.ImageSource}" Width="42" Height="42" HorizontalAlignment="Left" />
+                    <TextBlock Text="AngryMouse" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="1">
+                    <RadioButton x:Name="OverviewNavigationButton" GroupName="SettingsNavigation" Style="{StaticResource RailNavigationStyle}" Tag="Overview" Checked="NavigationButton_OnChecked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="18" Height="18" Margin="0,0,12,0" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.5" Data="M1,1 H7 V7 H1 Z M11,1 H17 V7 H11 Z M1,11 H7 V17 H1 Z M11,11 H17 V17 H11 Z" />
+                            <TextBlock Text="Overview" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="CursorNavigationButton" GroupName="SettingsNavigation" Style="{StaticResource RailNavigationStyle}" Tag="Cursor" Checked="NavigationButton_OnChecked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="18" Height="20" Margin="0,0,12,0" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" Data="M2,1 L16,14 L10,14 L7,20 Z" />
+                            <TextBlock Text="Cursor" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="TriggersNavigationButton" GroupName="SettingsNavigation" Style="{StaticResource RailNavigationStyle}" Tag="Triggers" Checked="NavigationButton_OnChecked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="18" Height="20" Margin="0,0,12,0" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.5" Data="M10,1 L3,11 H9 L7,19 L16,8 H10 Z" />
+                            <TextBlock Text="Triggers" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="AdvancedNavigationButton" GroupName="SettingsNavigation" Style="{StaticResource RailNavigationStyle}" Tag="Advanced" Checked="NavigationButton_OnChecked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Width="18" Height="18" Margin="0,0,12,0" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.5" Data="M9,1 V4 M9,14 V17 M1,9 H4 M14,9 H17 M3.3,3.3 L5.4,5.4 M12.6,12.6 L14.7,14.7 M14.7,3.3 L12.6,5.4 M5.4,12.6 L3.3,14.7 M6,9 A3,3 0 1 1 12,9 A3,3 0 1 1 6,9" />
+                            <TextBlock Text="Advanced" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="AboutNavigationButton" GroupName="SettingsNavigation" Style="{StaticResource RailNavigationStyle}" Tag="About" Checked="NavigationButton_OnChecked">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="18" Height="18" Margin="0,0,12,0" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.5" />
+                            <TextBlock Text="About" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+
+                <Border Grid.Row="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" Padding="6,14,6,0">
+                    <StackPanel>
+                        <TextBlock Text="Theme" FontWeight="SemiBold" Margin="8,0,8,4" />
+                        <RadioButton x:Name="SystemThemeRadioButton" GroupName="Theme" Tag="System" Content="System" Style="{StaticResource ThemeChoiceStyle}" Checked="ThemeModeRadioButton_OnChecked" />
+                        <RadioButton x:Name="LightThemeRadioButton" GroupName="Theme" Tag="Light" Content="Light" Style="{StaticResource ThemeChoiceStyle}" Checked="ThemeModeRadioButton_OnChecked" />
+                        <RadioButton x:Name="DarkThemeRadioButton" GroupName="Theme" Tag="Dark" Content="Dark" Style="{StaticResource ThemeChoiceStyle}" Checked="ThemeModeRadioButton_OnChecked" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Border Grid.Column="1" Grid.Row="0" Background="{DynamicResource Theme.AccentStrongBrush}">
+            <Grid Margin="20,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="16" Height="16" Stroke="White" StrokeThickness="1" Margin="0,0,8,0" />
+                    <TextBlock Text="Ready" Foreground="White" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock x:Name="StatusSummaryTextBlock" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="White" />
+            </Grid>
+        </Border>
+
+        <Grid Grid.Column="1" Grid.Row="1">
+            <ScrollViewer x:Name="MainScrollViewer" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+                <Grid Margin="24,22,24,26">
+                    <Grid x:Name="OverviewPage">
+                        <StackPanel>
+                            <TextBlock Text="OVERVIEW" Style="{StaticResource DisplayHeadingStyle}" />
+                            <TextBlock Text="Your current cursor setup at a glance." Style="{StaticResource PageDescriptionStyle}" Margin="0,3,0,20" />
+                            <Border Style="{StaticResource RulePanelStyle}" Margin="0,0,0,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="56" />
+                                        <RowDefinition Height="56" />
+                                        <RowDefinition Height="56" />
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="Cursor collection" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="OverviewCollectionTextBlock" Grid.Row="0" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Button Grid.Row="0" Grid.Column="2" Content="Open Cursor" Tag="Cursor" Style="{StaticResource LinkButtonStyle}" Click="OverviewRouteButton_OnClick" />
+                                    <Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
+                                    <TextBlock Grid.Row="1" Text="Active triggers" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="OverviewTriggersTextBlock" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Button Grid.Row="1" Grid.Column="2" Content="Open Triggers" Tag="Triggers" Style="{StaticResource LinkButtonStyle}" Click="OverviewRouteButton_OnClick" />
+                                    <Border Grid.Row="2" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
+                                    <TextBlock Grid.Row="2" Text="Windows startup" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="OverviewStartupTextBlock" Grid.Row="2" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Button Grid.Row="2" Grid.Column="2" Content="Open Advanced" Tag="Advanced" Style="{StaticResource LinkButtonStyle}" Click="OverviewRouteButton_OnClick" />
+                                </Grid>
+                            </Border>
+                            <Border Style="{StaticResource RulePanelStyle}" Margin="0,16,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Tray-first by design" Style="{StaticResource SectionHeadingStyle}" />
+                                    <TextBlock Text="Close this window when you are done. AngryMouse continues to run from the notification area." Style="{StaticResource PageDescriptionStyle}" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid x:Name="CursorPage" Visibility="Collapsed">
+                        <Grid x:Name="CursorSettingsPanel">
+                            <StackPanel>
+                                <TextBlock Text="CURSOR" Style="{StaticResource DisplayHeadingStyle}" />
+                                <TextBlock Text="Customize how your cursor looks and behaves." Style="{StaticResource PageDescriptionStyle}" Margin="0,3,0,20" />
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="176" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource RulePanelStyle}" Margin="0,0,14,0">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,14">
+                                                <TextBlock Text="Cursor collection" Style="{StaticResource SectionHeadingStyle}" />
+                                                <Button Content="Manage collections..." HorizontalAlignment="Right" Style="{StaticResource LinkButtonStyle}" Click="ManageCollectionsButton_OnClick" />
+                                            </Grid>
+                                            <ComboBox x:Name="CursorSourceComboBox" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12" AutomationProperties.Name="Cursor source" SelectionChanged="CursorSourceComboBox_OnSelectionChanged">
+                                                <ComboBoxItem Content="Cursor collection" Tag="Collection" />
+                                                <ComboBoxItem Content="Active Windows cursor" Tag="System" />
+                                            </ComboBox>
+                                            <UniformGrid x:Name="BundledCollectionSelector" Columns="4" Margin="0,0,0,20">
+                                                <RadioButton x:Name="StandardCollectionRadioButton" GroupName="BundledCollections" Tag="Standard" Style="{StaticResource SegmentChoiceStyle}" Checked="BundledCollectionRadioButton_OnChecked">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Image x:Name="StandardCollectionImage" Width="24" Height="24" Margin="0,0,7,0" Stretch="Uniform" />
+                                                        <TextBlock Text="Standard" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                                    </StackPanel>
+                                                </RadioButton>
+                                                <RadioButton x:Name="StandardBlackCollectionRadioButton" GroupName="BundledCollections" Tag="Standard Black" Style="{StaticResource SegmentChoiceStyle}" Checked="BundledCollectionRadioButton_OnChecked">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Image x:Name="StandardBlackCollectionImage" Width="24" Height="24" Margin="0,0,7,0" Stretch="Uniform" />
+                                                        <TextBlock Text="Standard Black" VerticalAlignment="Center" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                                    </StackPanel>
+                                                </RadioButton>
+                                                <RadioButton x:Name="ClassicAdwaitaCollectionRadioButton" GroupName="BundledCollections" Tag="Adwaita" Style="{StaticResource SegmentChoiceStyle}" Checked="BundledCollectionRadioButton_OnChecked">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Image x:Name="ClassicAdwaitaCollectionImage" Width="24" Height="24" Margin="0,0,7,0" Stretch="Uniform" />
+                                                        <TextBlock Text="Classic Adwaita" VerticalAlignment="Center" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                                    </StackPanel>
+                                                </RadioButton>
+                                                <RadioButton x:Name="AdwaitaYellowCollectionRadioButton" GroupName="BundledCollections" Tag="Adwaita Yellow" Style="{StaticResource SegmentChoiceStyle}" Checked="BundledCollectionRadioButton_OnChecked">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Image x:Name="AdwaitaYellowCollectionImage" Width="24" Height="24" Margin="0,0,7,0" Stretch="Uniform" />
+                                                        <TextBlock Text="Adwaita Yellow" VerticalAlignment="Center" FontSize="11" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                                                    </StackPanel>
+                                                </RadioButton>
+                                            </UniformGrid>
+                                            <Border BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" Margin="0,0,0,2" />
+                                            <Grid Margin="0,12,0,0">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="150" /><ColumnDefinition Width="*" /><ColumnDefinition Width="60" /></Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions><RowDefinition Height="70" /><RowDefinition Height="70" /><RowDefinition Height="70" /><RowDefinition Height="60" /></Grid.RowDefinitions>
+                                                <TextBlock Grid.Row="0" Text="Cursor size" VerticalAlignment="Center" />
+                                                <Slider x:Name="SizeSlider" Grid.Row="0" Grid.Column="1" Minimum="2" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Cursor size" ValueChanged="SizeSlider_OnValueChanged" />
+                                                <TextBlock x:Name="SizeValueLabel" Grid.Row="0" Grid.Column="2" Text="{Binding ElementName=SizeSlider, Path=Value, StringFormat={}{0:0}}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                <Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
+                                                <TextBlock Grid.Row="1" Text="Grow/shrink speed" VerticalAlignment="Center" />
+                                                <Slider x:Name="AnimationLengthSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="1000" TickFrequency="50" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Grow and shrink speed" ValueChanged="AnimationLengthSlider_OnValueChanged" />
+                                                <TextBlock x:Name="AnimationLengthValueLabel" Grid.Row="1" Grid.Column="2" Text="{Binding ElementName=AnimationLengthSlider, Path=Value, StringFormat={}{0:0} ms}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                <Border Grid.Row="2" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
+                                                <TextBlock Grid.Row="2" Text="Visible duration" VerticalAlignment="Center" />
+                                                <Slider x:Name="VisibleDurationSlider" Grid.Row="2" Grid.Column="1" Minimum="100" Maximum="3000" TickFrequency="100" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Visible duration" ValueChanged="VisibleDurationSlider_OnValueChanged" />
+                                                <TextBlock x:Name="VisibleDurationValueLabel" Grid.Row="2" Grid.Column="2" Text="{Binding ElementName=VisibleDurationSlider, Path=Value, StringFormat={}{0:0} ms}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                <Border Grid.Row="3" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
+                                                <CheckBox x:Name="HideBuiltInCursorCheckBox" Grid.Row="3" Grid.ColumnSpan="3" Content="Hide built-in cursor while AngryMouse cursor is visible" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center" Checked="HideBuiltInCursorCheckBox_OnChanged" Unchecked="HideBuiltInCursorCheckBox_OnChanged" />
+                                            </Grid>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                                <TextBlock x:Name="CursorStatusTextBlock" Style="{StaticResource PageDescriptionStyle}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                                <Button Content="Reset cursor" Style="{StaticResource ToolbarButtonStyle}" Click="ResetCursorSettingsButton_OnClick" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Column="1" Style="{StaticResource RulePanelStyle}" Padding="14">
+                                        <Grid>
+                                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                            <TextBlock Text="Current selection" Style="{StaticResource SectionHeadingStyle}" />
+                                            <TextBlock x:Name="CurrentCollectionNameTextBlock" Grid.Row="1" FontWeight="SemiBold" Margin="0,12,0,0" TextWrapping="Wrap" />
+                                            <Image x:Name="CurrentSelectionImage" Grid.Row="2" MaxWidth="128" MaxHeight="180" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                            <Button Grid.Row="3" Content="Preview cursor" Style="{StaticResource ToolbarButtonStyle}" PreviewMouseLeftButtonDown="PreviewCurrentCursorButton_OnMouseDown" PreviewMouseLeftButtonUp="PreviewCurrentCursorButton_OnMouseUp" MouseLeave="PreviewCurrentCursorButton_OnMouseLeave" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid x:Name="CursorPreviewCenterPanel" Visibility="Collapsed">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                            <Button Grid.Row="0" Content="Back to Cursor settings" HorizontalAlignment="Left" Style="{StaticResource LinkButtonStyle}" Click="BackToCursorSettingsButton_OnClick" />
+                            <Grid Grid.Row="1" Margin="0,10,0,16">
+                                <StackPanel>
+                                    <TextBlock Text="CURSOR PREVIEW CENTER" Style="{StaticResource DisplayHeadingStyle}" />
+                                    <TextBlock Text="Review and manage every pointer in this collection." Style="{StaticResource PageDescriptionStyle}" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                    <Button x:Name="ImportCollectionButton" Content="Import folder" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Click="ImportCollectionButton_OnClick" />
+                                    <Button x:Name="ImportSettingsButton" Content="Import zip" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Click="ImportSettingsButton_OnClick" />
+                                    <Button x:Name="ExportSettingsButton" Content="Export zip" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Click="ExportSettingsButton_OnClick" />
+                                    <Button x:Name="RemoveCollectionButton" Content="Remove" Style="{StaticResource DangerButtonStyle}" Click="RemoveCollectionButton_OnClick" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid Grid.Row="2" Margin="0,0,0,14">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="220" /><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock x:Name="CollectionLabel" Text="Collection" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox x:Name="CollectionComboBox" AutomationProperties.Name="Cursor collection" SelectionChanged="CollectionComboBox_OnSelectionChanged" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                    <TextBlock Text="Removable collection" Style="{StaticResource FieldLabelStyle}" />
+                                    <ComboBox x:Name="RemoveCollectionComboBox" AutomationProperties.Name="Removable cursor collection" SelectionChanged="RemoveCollectionComboBox_OnSelectionChanged" />
+                                </StackPanel>
+                                <StackPanel x:Name="CursorRenderPanel" Grid.Column="2" Margin="18,18,0,0" VerticalAlignment="Top">
+                                    <ProgressBar x:Name="CursorRenderProgressBar" Height="4" Visibility="Collapsed" />
+                                    <TextBlock x:Name="CursorRenderStatusTextBlock" Style="{StaticResource PageDescriptionStyle}" Margin="0,5,0,0" Visibility="Collapsed" />
+                                    <CheckBox x:Name="IncludeCollectionsCheckBox" Content="Package cursor collections with settings zip" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid Grid.Row="3">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="7*" /><ColumnDefinition Width="3*" /></Grid.ColumnDefinitions>
+                                <ListBox x:Name="CursorRoleListBox" Grid.Column="0" Style="{StaticResource ContactSheetListStyle}" ItemContainerStyle="{StaticResource ContactSheetItemStyle}" AutomationProperties.Name="Cursor roles" SelectionChanged="CursorRoleListBox_OnSelectionChanged" MouseLeave="CursorRoleListBox_OnMouseLeave">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid MinHeight="106" Cursor="{Binding RoleCursor}" MouseEnter="CursorRolePreview_OnMouseEnter" MouseLeftButtonDown="CursorRolePreview_OnMouseLeftButtonDown">
+                                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                                <TextBlock Text="{Binding ContactSheetLabel}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <Image Grid.Row="1" Source="{Binding ZoomPreview}" MaxWidth="54" MaxHeight="54" Margin="3" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality" />
+                                                <StackPanel Grid.Row="2" Orientation="Horizontal">
+                                                    <Ellipse Width="9" Height="9" Fill="{Binding StatusForeground}" Margin="0,0,6,0" />
+                                                    <TextBlock Text="{Binding Status}" Foreground="{Binding StatusForeground}" FontSize="12" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                                <Border Grid.Column="1" Style="{StaticResource RulePanelStyle}" Margin="12,0,0,0" Padding="14" DataContext="{Binding SelectedItem, ElementName=CursorRoleListBox}">
+                                    <Grid>
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="136" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                        <TextBlock Text="Selected pointer" FontWeight="SemiBold" />
+                                        <Border Grid.Row="1" Background="{StaticResource GlobalPreviewCheckerBrush}" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="1" Margin="0,12,0,10">
+                                            <Image Source="{Binding ZoomPreview}" Stretch="Uniform" Margin="18" RenderOptions.BitmapScalingMode="HighQuality" MouseEnter="CursorRolePreview_OnMouseEnter" MouseLeave="CursorRolePreview_OnMouseLeave" />
+                                        </Border>
+                                        <TextBlock Grid.Row="2" Text="{Binding Role}" FontWeight="SemiBold" FontSize="16" />
+                                        <TextBlock Grid.Row="3" Text="{Binding AssignedFile}" Style="{StaticResource PageDescriptionStyle}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,9,0,0">
+                                            <Ellipse Width="9" Height="9" Fill="{Binding StatusForeground}" Margin="0,0,6,0" />
+                                            <TextBlock Text="{Binding Status}" Foreground="{Binding StatusForeground}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="5" Text="Hover over or select a pointer to preview it here." Style="{StaticResource PageDescriptionStyle}" Margin="0,18,0,12" />
+                                        <Button Grid.Row="6" Content="Adjust position" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,0,8" IsEnabled="{Binding CanAdjust}" Click="AdjustRoleButton_OnClick" />
+                                        <Button Grid.Row="7" Content="Change file" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,0,8" IsEnabled="{Binding CanEditRole}" Click="ChangeRoleButton_OnClick" />
+                                        <Button Grid.Row="8" Content="Clear" Style="{StaticResource DangerButtonStyle}" IsEnabled="{Binding CanClear}" Click="ClearRoleButton_OnClick" />
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+
+                    <Grid x:Name="TriggersPage" Visibility="Collapsed">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,20">
+                                <StackPanel>
+                                    <TextBlock Text="TRIGGERS" Style="{StaticResource DisplayHeadingStyle}" />
+                                    <TextBlock Text="Choose how AngryMouse appears when you need it." Style="{StaticResource PageDescriptionStyle}" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <Button Content="Reset triggers" HorizontalAlignment="Right" VerticalAlignment="Bottom" Style="{StaticResource ToolbarButtonStyle}" Click="ResetShakeSettingsButton_OnClick" />
+                            </Grid>
+                            <Border Style="{StaticResource RulePanelStyle}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <CheckBox x:Name="ShakeActivationEnabledCheckBox" Content="Enable shake trigger" Style="{StaticResource ToggleSwitchStyle}" FontWeight="SemiBold" Checked="ActivationSourceCheckBox_OnChanged" Unchecked="ActivationSourceCheckBox_OnChanged" />
+                                    <Grid x:Name="ShakeActivationControlsGrid" Margin="0,18,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="160" /><ColumnDefinition Width="*" /><ColumnDefinition Width="70" /></Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition Height="62" /><RowDefinition Height="62" /><RowDefinition Height="62" /></Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Text="Shake window" VerticalAlignment="Center" />
+                                        <Slider x:Name="ShakeTrackingIntervalSlider" Grid.Row="0" Grid.Column="1" Minimum="100" Maximum="2000" TickFrequency="50" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Shake window" ValueChanged="ShakeTrackingIntervalSlider_OnValueChanged" />
+                                        <TextBlock x:Name="ShakeTrackingIntervalValueLabel" Grid.Row="0" Grid.Column="2" Text="{Binding ElementName=ShakeTrackingIntervalSlider, Path=Value, StringFormat={}{0:0} ms}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <Border Grid.Row="1" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
+                                        <TextBlock Grid.Row="1" Text="Shake speed" VerticalAlignment="Center" />
+                                        <Slider x:Name="ShakeMinimumSpeedSlider" Grid.Row="1" Grid.Column="1" Minimum="0.2" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Shake speed" ValueChanged="ShakeMinimumSpeedSlider_OnValueChanged" />
+                                        <TextBlock x:Name="ShakeMinimumSpeedValueLabel" Grid.Row="1" Grid.Column="2" Text="{Binding ElementName=ShakeMinimumSpeedSlider, Path=Value, StringFormat={}{0:0.0} px/ms}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        <Border Grid.Row="2" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
+                                        <TextBlock Grid.Row="2" Text="Direction changes" VerticalAlignment="Center" />
+                                        <Slider x:Name="ShakeMinimumTurnsSlider" Grid.Row="2" Grid.Column="1" Minimum="1" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Direction changes" ValueChanged="ShakeMinimumTurnsSlider_OnValueChanged" />
+                                        <TextBlock x:Name="ShakeMinimumTurnsValueLabel" Grid.Row="2" Grid.Column="2" Text="{Binding ElementName=ShakeMinimumTurnsSlider, Path=Value, StringFormat={}{0:0} turns}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource RulePanelStyle}">
+                                <StackPanel>
+                                    <CheckBox x:Name="HotkeyActivationEnabledCheckBox" Content="Enable keyboard trigger" Style="{StaticResource ToggleSwitchStyle}" FontWeight="SemiBold" Checked="ActivationSourceCheckBox_OnChanged" Unchecked="ActivationSourceCheckBox_OnChanged" />
+                                    <Grid x:Name="HotkeyActivationControlsGrid" Margin="0,18,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="160" /><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition Height="46" /><RowDefinition Height="46" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Text="Mode" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="HotkeyActivationModeComboBox" Grid.Row="0" Grid.Column="1" AutomationProperties.Name="Keyboard trigger mode" SelectionChanged="HotkeyActivationModeComboBox_OnSelectionChanged" />
+                                        <TextBlock Grid.Row="1" Text="Method" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="HotkeyActivationMethodComboBox" Grid.Row="1" Grid.Column="1" AutomationProperties.Name="Keyboard trigger method" SelectionChanged="HotkeyActivationMethodComboBox_OnSelectionChanged" />
+                                        <Label x:Name="HotkeyInputLabel" Grid.Row="2" Content="Shortcut" Padding="0" Margin="0,12,0,0" />
+                                        <StackPanel x:Name="HotkeyRecorderPanel" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,8,0,0">
+                                            <TextBox x:Name="HotkeyDisplayTextBox" Width="220" IsReadOnly="True" VerticalContentAlignment="Center" Margin="0,0,8,0" AutomationProperties.Name="Keyboard shortcut" PreviewKeyDown="HotkeyDisplayTextBox_OnPreviewKeyDown" PreviewKeyUp="HotkeyDisplayTextBox_OnPreviewKeyUp" LostKeyboardFocus="HotkeyDisplayTextBox_OnLostKeyboardFocus" />
+                                            <Button x:Name="HotkeyRecordButton" Content="Record" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Click="HotkeyRecordButton_OnClick" />
+                                            <Button x:Name="HotkeyResetButton" Content="Reset" Style="{StaticResource ToolbarButtonStyle}" Click="HotkeyResetButton_OnClick" />
+                                        </StackPanel>
+                                        <StackPanel x:Name="DoubleControlOptionsPanel" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,8,0,0" Visibility="Collapsed">
+                                            <CheckBox x:Name="HotkeyDoubleControlRequireWindowsKeyCheckBox" Content="Require holding the Windows key" Checked="HotkeyDoubleControlRequireWindowsKeyCheckBox_OnChanged" Unchecked="HotkeyDoubleControlRequireWindowsKeyCheckBox_OnChanged" />
+                                            <TextBlock x:Name="DoubleControlHelpTextBlock" Style="{StaticResource PageDescriptionStyle}" Margin="0,8,0,0" MaxWidth="540" HorizontalAlignment="Left" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource RulePanelStyle}">
+                                <StackPanel>
+                                    <CheckBox x:Name="LaserPointerActiveCheckBox" Content="Laser pointer" Style="{StaticResource ToggleSwitchStyle}" FontWeight="SemiBold" AutomationProperties.Name="Laser pointer active" Checked="LaserPointerActiveCheckBox_OnChanged" Unchecked="LaserPointerActiveCheckBox_OnChanged" />
+                                    <Grid Margin="0,18,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="160" /><ColumnDefinition Width="220" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions><RowDefinition Height="46" /><RowDefinition Height="46" /><RowDefinition Height="62" /></Grid.RowDefinitions>
+                                        <TextBlock Text="Shortcut mode" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="LaserHotkeyActivationModeComboBox" Grid.Column="1" AutomationProperties.Name="Laser pointer shortcut mode" SelectionChanged="LaserHotkeyActivationModeComboBox_OnSelectionChanged" />
+                                        <TextBlock Grid.Row="1" Text="Shortcut" VerticalAlignment="Center" Margin="0,8,0,0" />
+                                        <TextBox x:Name="LaserHotkeyDisplayTextBox" Grid.Row="1" Grid.Column="1" Width="220" IsReadOnly="True" VerticalContentAlignment="Center" Margin="0,8,0,0" AutomationProperties.Name="Laser pointer shortcut" PreviewKeyDown="LaserHotkeyDisplayTextBox_OnPreviewKeyDown" PreviewKeyUp="LaserHotkeyDisplayTextBox_OnPreviewKeyUp" LostKeyboardFocus="LaserHotkeyDisplayTextBox_OnLostKeyboardFocus" />
+                                        <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Margin="8,8,0,0">
+                                            <Button x:Name="LaserHotkeyRecordButton" Content="Record" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,6,0" Click="LaserHotkeyRecordButton_OnClick" />
+                                            <Button x:Name="LaserHotkeyClearButton" Content="Clear" Style="{StaticResource ToolbarButtonStyle}" Click="LaserHotkeyClearButton_OnClick" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="2" Text="Trail duration" VerticalAlignment="Center" />
+                                        <Slider x:Name="LaserTrailDurationSlider" Grid.Row="2" Grid.Column="1" Minimum="250" Maximum="3000" TickFrequency="250" IsSnapToTickEnabled="True" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="Laser trail duration" ValueChanged="LaserTrailDurationSlider_OnValueChanged" />
+                                        <TextBlock x:Name="LaserTrailDurationValueLabel" Grid.Row="2" Grid.Column="2" Text="1.00 s" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock Text="Hold keeps the laser active while you hold the shortcut. Toggle switches it on or off. While active, Laser blocks mouse input from apps underneath. Left-drag to draw a fading red trail. Press Esc to turn the laser pointer off." Style="{StaticResource PageDescriptionStyle}" Margin="0,14,0,0" MaxWidth="700" HorizontalAlignment="Left" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid x:Name="AdvancedPage" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="ADVANCED" Style="{StaticResource DisplayHeadingStyle}" />
+                            <TextBlock Text="Startup, diagnostics, and recovery options." Style="{StaticResource PageDescriptionStyle}" Margin="0,3,0,20" />
+                            <Border Style="{StaticResource RulePanelStyle}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="Startup" Style="{StaticResource SectionHeadingStyle}" />
+                                    <CheckBox x:Name="RunAtWindowsStartupCheckBox" Content="Run AngryMouse at Windows startup" Style="{StaticResource ToggleSwitchStyle}" Margin="0,16,0,0" Checked="RunAtWindowsStartupCheckBox_OnChanged" Unchecked="RunAtWindowsStartupCheckBox_OnChanged" />
+                                    <CheckBox x:Name="StartMinimizedToTrayCheckBox" Content="Open directly to the tray" Style="{StaticResource ToggleSwitchStyle}" Margin="0,14,0,0" Checked="StartMinimizedToTrayCheckBox_OnChanged" Unchecked="StartMinimizedToTrayCheckBox_OnChanged" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource RulePanelStyle}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <TextBlock Text="Diagnostics" Style="{StaticResource SectionHeadingStyle}" />
+                                    <CheckBox x:Name="DebugEnabledCheckBox" Content="Enable debug logging" Style="{StaticResource ToggleSwitchStyle}" Margin="0,16,0,12" Checked="DebugEnabledCheckBox_OnChanged" Unchecked="DebugEnabledCheckBox_OnChanged" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="OpenDebugLogButton" Content="Open debug log" Style="{StaticResource ToolbarButtonStyle}" Margin="0,0,8,0" Click="OpenDebugLogButton_OnClick" />
+                                        <Button Content="Open live diagnostics" Style="{StaticResource ToolbarButtonStyle}" Click="OpenDiagnosticsButton_OnClick" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource RulePanelStyle}">
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="Reset" Style="{StaticResource SectionHeadingStyle}" />
+                                        <TextBlock Text="Restore all settings to their defaults. Your imported cursor files stay on disk." Style="{StaticResource PageDescriptionStyle}" Margin="0,8,0,0" />
+                                    </StackPanel>
+                                    <Button Content="Reset all settings" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource DangerButtonStyle}" Click="ResetDefaultsButton_OnClick" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid x:Name="AboutPage" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Text="ABOUT" Style="{StaticResource DisplayHeadingStyle}" />
+                            <TextBlock Text="Version and system information." Style="{StaticResource PageDescriptionStyle}" Margin="0,3,0,20" />
+                            <Border Style="{StaticResource RulePanelStyle}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="130" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Image Source="{x:Static local:AppIcon.ImageSource}" Width="96" Height="96" VerticalAlignment="Top" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="AngryMouse" Style="{StaticResource DisplayHeadingStyle}" />
+                                        <TextBlock x:Name="VersionTextBlock" Style="{StaticResource PageDescriptionStyle}" Margin="0,3,0,20" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="150" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions><RowDefinition Height="34" /><RowDefinition Height="34" /><RowDefinition Height="34" /><RowDefinition Height="34" /></Grid.RowDefinitions>
+                                            <TextBlock Grid.Row="0" Text="DPI scale" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
+                                            <TextBlock x:Name="AboutDpiTextBlock" Grid.Row="0" Grid.Column="1" />
+                                            <TextBlock Grid.Row="1" Text="Screens" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
+                                            <TextBlock x:Name="AboutScreenCountTextBlock" Grid.Row="1" Grid.Column="1" />
+                                            <TextBlock Grid.Row="2" Text="Cursor source" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
+                                            <TextBlock x:Name="AboutCursorSourceTextBlock" Grid.Row="2" Grid.Column="1" />
+                                            <TextBlock Grid.Row="3" Text="Collection" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" />
+                                            <TextBlock x:Name="AboutCollectionTextBlock" Grid.Row="3" Grid.Column="1" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</Window>

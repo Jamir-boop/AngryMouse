@@ -2,7 +2,7 @@
 param([Parameter(Mandatory=$true)][string]$RunRoot)
 $ErrorActionPreference='Stop'
 if([string]::IsNullOrWhiteSpace($RunRoot) -or [string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)){throw 'Empty test directory.'}
-$testBase=[IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'rattlepop-test-runs'))
+$testBase=[IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'AngryMouse-test-runs'))
 $canonicalRunRoot=[IO.Path]::GetFullPath($RunRoot)
 if(-not $canonicalRunRoot.StartsWith($testBase+'\run-',[StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetDirectoryName($canonicalRunRoot) -ne $testBase -or $canonicalRunRoot -ne $RunRoot){throw 'Unexpected test directory.'}
 $fixtureRoot=Join-Path $canonicalRunRoot 'mutex-fixture'

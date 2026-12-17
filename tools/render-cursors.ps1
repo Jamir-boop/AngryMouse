@@ -17,12 +17,12 @@ $palettes = @(
 )
 
 $inkscapeCommand = Get-Command $Inkscape -ErrorAction Stop
-$tempRoot = Join-Path ([IO.Path]::GetTempPath()) ("rattlepop-cursors-" + [Guid]::NewGuid())
+$tempRoot = Join-Path ([IO.Path]::GetTempPath()) ("AngryMouse-cursors-" + [Guid]::NewGuid())
 [IO.Directory]::CreateDirectory($tempRoot) | Out-Null
 
 try {
     foreach ($palette in $palettes) {
-        $output = Join-Path $root ("rattlepop\Resources\CursorCollections\" + $palette.Name)
+        $output = Join-Path $root ("AngryMouse\Resources\CursorCollections\" + $palette.Name)
         [IO.Directory]::CreateDirectory($output) | Out-Null
 
         foreach ($role in $roles) {

@@ -18,7 +18,7 @@ spec = importlib.util.spec_from_file_location('windows_driver', Path(__file__).r
 driver = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(driver)
 RUN_ID = 'run-0123456789ab'
-REMOTE = rf'C:\Users\superadmin\AppData\Local\rattlepop-test-runs\{RUN_ID}'
+REMOTE = rf'C:\Users\superadmin\AppData\Local\AngryMouse-test-runs\{RUN_ID}'
 RECOVERY = f'powershell -NoProfile -ExecutionPolicy Bypass -File "{REMOTE}\\source\\tools\\windows-tests\\restore.ps1" -RunRoot "{REMOTE}"'
 
 
@@ -64,7 +64,7 @@ class DriverTests(unittest.TestCase):
                 if 'Remove-Item' in script:
                     events.append('delete')
                     self.assertTrue((root / 'dist' / 'version.json').is_file())
-                    self.assertTrue((root / 'dist' / 'rattlepop-setup-3.4.5.exe').is_file())
+                    self.assertTrue((root / 'dist' / 'AngryMouse-setup.exe').is_file())
                 return ''
 
             def run(command, **kwargs):
@@ -76,7 +76,7 @@ class DriverTests(unittest.TestCase):
                         raise copy_error
                     local = Path(command[-1])
                     (local / 'version.json').write_text('{}')
-                    (local / 'rattlepop-setup-3.4.5.exe').write_bytes(b'installer')
+                    (local / 'AngryMouse-setup.exe').write_bytes(b'installer')
 
             def copy(source, destination):
                 events.append('dist-copy')
