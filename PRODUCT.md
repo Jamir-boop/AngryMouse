@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Framework-free static HTML, CSS, and minimal JavaScript, tested with Node's built-in test runner and deployed to Cloudflare Pages through the existing Wrangler script.
+Framework-free static HTML, CSS, and minimal JavaScript, tested with Node's built-in test runner and deployed to GitHub Pages at `https://jamir-boop.github.io/AngryMouse/` by the `.github/workflows/pages.yml` workflow on each push to `master`.
 
 ## Users
 

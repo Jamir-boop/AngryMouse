@@ -1,6 +1,6 @@
 @font-face {
   font-family: "Barlow Condensed";
-  src: url("/fonts/BarlowCondensed-ExtraBold.woff2") format("woff2");
+  src: url("fonts/BarlowCondensed-ExtraBold.woff2") format("woff2");
   font-style: normal;
   font-weight: 800;
   font-display: swap;

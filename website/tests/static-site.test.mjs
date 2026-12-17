@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -22,7 +22,7 @@ test("publishes every route as a free, open-source product", async () => {
     const text = await readFile(file, "utf8");
     assert.doesNotMatch(text, /\$\d/, `Price in ${file}`);
     assert.doesNotMatch(text, /trial|checkout|lemon ?squeezy|creem|LAUNCH10|refund|eula|license key|student|subscription|support@|\.click\b/i, `Paid-product wording in ${file}`);
-    assert.doesNotMatch(text, /href="\/(?:eula|refund|thanks)\/?"/, `Removed page link in ${file}`);
+    assert.doesNotMatch(text, /href="[^"]*\b(?:eula|refund|thanks)\/?"/, `Removed page link in ${file}`);
   }
   assert.equal(existsSync(path.join(site, "version.json")), false);
   assert.equal((await walk(site)).some((file) => /\.(?:exe|sha256)$/.test(file)), false);
@@ -48,19 +48,20 @@ test("publishes the live Meta campaign control", async () => {
   assert.ok(campaign.includes(`href="${installerUrl}"`));
   assert.match(campaign, /name="robots" content="noindex,follow"/);
   assert.match(campaign, /data-meta-pixel-id=""/);
-  assert.match(campaign, /href="\/download\/"/);
-  assert.match(campaign, /src="\/media\/angrymouse-find-demo\.mp4"/);
+  assert.match(campaign, /href="\.\.\/\.\.\/download\/"/);
+  assert.match(campaign, /src="\.\.\/\.\.\/media\/angrymouse-find-demo\.mp4"/);
 });
 
 test("ships real Cursor and Laser product proof", async () => {
   const home = await readFile(path.join(site, "index.html"), "utf8");
   assert.match(home, /Find it\. Then point it out\./);
   assert.match(home, /Leave a fading trail\./);
-  assert.match(home, /src="\/media\/angrymouse-laser-settings\.webp"/);
+  assert.match(home, /src="media\/angrymouse-laser-settings\.webp"/);
   const campaign = await readFile(path.join(site, "go/shake/index.html"), "utf8");
   assert.match(campaign, /<video[^>]+autoplay[^>]+muted[^>]+playsinline/);
   assert.doesNotMatch(campaign, /<video[^>]+loop/);
-  for (const page of [home, campaign]) assert.match(page, /<script src="\/hero-demo\.js" defer><\/script>/);
+  assert.match(home, /<script src="hero-demo\.js" defer><\/script>/);
+  assert.match(campaign, /<script src="\.\.\/\.\.\/hero-demo\.js" defer><\/script>/);
   assert.match(await readFile(path.join(site, "hero-demo.js"), "utf8"), /prefers-reduced-motion: reduce/);
   assert.equal(existsSync(path.join(site, "media/angrymouse-find-demo.mp4")), true);
   assert.equal(existsSync(path.join(site, "media/angrymouse-find-demo-poster.webp")), true);
@@ -69,7 +70,7 @@ test("ships real Cursor and Laser product proof", async () => {
 
 test("publishes privacy and support terms for the free app", async () => {
   const home = await readFile(path.join(site, "index.html"), "utf8");
-  for (const route of ["privacy", "support"]) assert.match(home, new RegExp(`href="/${route}/"`));
+  for (const route of ["privacy", "support"]) assert.match(home, new RegExp(`href="${route}/"`));
 
   const privacy = await readFile(path.join(site, "privacy/index.html"), "utf8");
   assert.match(privacy, /github\.com \(GitHub releases\)/);
@@ -93,14 +94,29 @@ test("references only the optimized logo and WOFF2 font", async () => {
   assert.equal(existsSync(path.join(site, "fonts/BarlowCondensed-ExtraBold.woff2")), true);
 });
 
+test("serves every internal URL under the /AngryMouse/ project path", async () => {
+  const rootAbsolute = /(?:href|src|poster)="\/|url\(\s*["']?\//;
+  for (const file of await walk(site)) {
+    if (!/\.(?:html|css|js)$/.test(file) || file === path.join(site, "404.html")) continue;
+    assert.doesNotMatch(await readFile(file, "utf8"), rootAbsolute, `Root-absolute URL in ${file}`);
+  }
+  // GitHub Pages serves 404.html for a missing path at any depth, so only prefixed absolute URLs work there.
+  const notFound = await readFile(path.join(site, "404.html"), "utf8");
+  const internal = localUrls(notFound);
+  assert.ok(internal.length > 0);
+  for (const url of internal) assert.match(url, /^\/AngryMouse\//, `404.html must use /AngryMouse/ for ${url}`);
+});
+
 test("resolves local page and asset links", async () => {
-  for (const route of routes) {
-    const html = await readFile(path.join(site, route, "index.html"), "utf8");
-    for (const [, href] of html.matchAll(/(?:href|src)="([^"#]+)"/g)) {
-      if (/^(?:https?:|mailto:)/.test(href)) continue;
-      const clean = href.split("?")[0];
-      const target = clean === "/" ? path.join(site, "index.html") : path.join(site, clean.replace(/^\//, ""));
-      assert.equal(existsSync(target) || existsSync(path.join(target, "index.html")), true, `${href} from /${route}`);
+  for (const file of await walk(site)) {
+    if (!/\.(?:html|css)$/.test(file)) continue;
+    for (const url of localUrls(await readFile(file, "utf8"))) {
+      const clean = url.split(/[?#]/)[0];
+      const target = clean.startsWith("/AngryMouse/")
+        ? path.join(site, clean.slice("/AngryMouse/".length))
+        : path.resolve(path.dirname(file), clean);
+      assert.ok(target.startsWith(site), `${url} leaves the site from ${file}`);
+      assert.equal(existsSync(target) && (statSync(target).isFile() || existsSync(path.join(target, "index.html"))), true, `${url} from ${file}`);
     }
   }
 });
@@ -114,7 +130,7 @@ test("uses final slash URLs and no absolute site URLs", async () => {
   for (const file of await walk(site)) {
     if (!file.endsWith(".html")) continue;
     const html = await readFile(file, "utf8");
-    assert.doesNotMatch(html, /href="\/(?:download|privacy|support)"/);
+    assert.doesNotMatch(html, /href="[^"]*\b(?:download|privacy|support)"/, `Missing final slash in ${file}`);
     assert.doesNotMatch(html, /rel="canonical"|property="og:(?:url|image)"/, `Absolute site URL in ${file}`);
   }
 });
@@ -130,6 +146,12 @@ test("uses the same shared blocks on home and campaign pages", async () => {
     assert.equal(pick(campaign), pick(home), `${block} differs`);
   }
 });
+
+function localUrls(text) {
+  return [...text.matchAll(/(?:href|src|poster)="([^"]+)"|url\(\s*["']?([^"')]+)/g)]
+    .map((match) => match[1] ?? match[2])
+    .filter((url) => !/^(?:https?:|mailto:|#)/.test(url));
+}
 
 async function walk(directory) {
   const entries = await readdir(directory, { withFileTypes: true });

@@ -7,10 +7,6 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "test": "node --test tests/static-site.test.mjs",
-    "deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File ./deploy.ps1"
-  },
-  "devDependencies": {
-    "wrangler": "4.118.0"
+    "test": "node --test tests/static-site.test.mjs"
   }
 }
