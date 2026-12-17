@@ -121,7 +121,6 @@ internal static class WindowsTests
             var resources = xaml.DocumentElement.ChildNodes.OfType<System.Xml.XmlElement>().Single(n => n.LocalName == "Application.Resources");
             App.Resources = (ResourceDictionary)System.Windows.Markup.XamlReader.Parse("<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" xmlns:local=\"clr-namespace:rattlepop;assembly=rattlepop\">" + resources.InnerXml.Replace("pack://application:,,,/Resources/Fonts/", "pack://application:,,,/rattlepop;component/Resources/Fonts/") + "</ResourceDictionary>");
             Pump(20);
-            Call(T("Licensing.LicenseState"), "Initialize");
             Call(T("AppTheme"), "Initialize");
             Call(T("Cursors.CursorCollectionManager"), "InitializeDefaults");
             AppSet("_screenInfos", Call(App, "GetScreenInfos"));
@@ -151,9 +150,8 @@ internal static class WindowsTests
             Test("real Double Ctrl toggles on and off", DoubleControl);
             Test("recorded key stays suppressed until release", Recording);
             Test("real mouse release pairing across Laser changes", MousePairing);
-            Test("license loss and desktop switch clear activation", ActivationReset);
+            Test("desktop switch clears Laser", ActivationReset);
             Test("actual Framework HTTP cancellation and verified downloads", Network);
-            Test("activation rollback retains its instance ID", ActivationRollback);
         }
         catch (Exception e) { Failures++; Results.Add(new { name = "test setup", passed = false, error = e.ToString() }); Console.WriteLine(e); }
         finally
@@ -180,7 +178,7 @@ internal static class WindowsTests
 
     private static void SelfChecks()
     {
-        foreach (var type in new[]{"Util.UpdateCheck","Cursors.CursorCollectionManager","Cursors.CursorVisualCache","OverlayWindow","LaserOverlayWindow","LaserTrailSurface","LaserTrailState","Util.DebugLog","Licensing.LicenseService","Licensing.LicenseState"}) { Call(T(type),"RunDebugSelfCheck"); Assertions++; }
+        foreach (var type in new[]{"Util.UpdateCheck","Cursors.CursorCollectionManager","Cursors.CursorVisualCache","OverlayWindow","LaserOverlayWindow","LaserTrailSurface","LaserTrailState","Util.DebugLog"}) { Call(T(type),"RunDebugSelfCheck"); Assertions++; }
         AppCall("RunLaserPointerUiSelfCheck"); Assertions++;
     }
     private static void BundledCursors()
@@ -358,8 +356,6 @@ internal static class WindowsTests
     }
     private static void ActivationReset()
     {
-        Set(Detector,"_toggleActive",true);Call(Detector,"ApplyEffectiveState",DateTime.Now);Set(T("Licensing.LicenseState"),"_isAllowed",false);AppInvoke("LicenseStateOnChanged",null,EventArgs.Empty);Pump(30);
-        A(!(bool)Get(Detector,"_toggleActive"),"Lost license cancels cursor Toggle");Set(T("Licensing.LicenseState"),"_isAllowed",true);
         AppInvoke("SetLaserPointerActive",true);Call(Detector,"OnDesktopSwitched");Pump(100);A(!(bool)typeof(rattlepop.App).GetProperty("IsLaserPointerActive",Flags).GetValue(App,null),"Desktop switch clears Laser");
     }
     private static HttpClient Client(Func<HttpRequestMessage,HttpResponseMessage> response,int timeout=300){return new HttpClient(new FakeHandler(response)){Timeout=TimeSpan.FromMilliseconds(timeout)};}
@@ -398,15 +394,6 @@ internal static class WindowsTests
                 }
             }finally{cancel.Cancel();listener.Stop();server.Wait(2000);cancel.Dispose();}
         }finally{Set(type,"Client",original);}
-    }
-    private static void ActivationRollback()
-    {
-        var service=T("Licensing.LicenseService");var state=T("Licensing.LicenseState");var original=Get(service,"Client");var calls=new List<string>();
-        string json="{\"instance_id\":\"test-instance\",\"plan\":\"lifetime\",\"status\":\"active\"}";
-        Set(service,"Client",Client(r=>{calls.Add(r.RequestUri.AbsolutePath+" "+r.Content.ReadAsStringAsync().GetAwaiter().GetResult());return new HttpResponseMessage(HttpStatusCode.OK){Content=new StringContent(r.RequestUri.AbsolutePath.EndsWith("activate") && !r.RequestUri.AbsolutePath.EndsWith("deactivate") ? json : "{\"deactivated\":true}")};},3000));
-        var path=(string)Get(state,"LicensePath");var attributes=File.GetAttributes(path);File.SetAttributes(path,attributes|FileAttributes.ReadOnly);
-        try{var result=Await(Call(state,"ActivateAsync","synthetic-test-key"));A(!(bool)Get(result,"IsSuccess"),"Failed local save reported");A(calls.Count==2 && calls[1].StartsWith("/v1/deactivate ") && calls[1].Contains("\"instance_id\":\"test-instance\""),"Rollback uses the activated instance");}
-        finally{File.SetAttributes(path,attributes);Set(service,"Client",original);}
     }
     private static void Screenshot(System.Windows.Window window,string name)
     {

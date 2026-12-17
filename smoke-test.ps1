@@ -95,12 +95,10 @@ if ($settingsWindowXaml -notmatch 'MinWidth="800"' -or
     throw "Settings window does not constrain itself to the Windows work area."
 }
 
-$licensePanelXaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\LicensePanel.xaml") -Raw
 $roleAdjustXaml = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\CursorRoleAdjustWindow.xaml") -Raw
-if (-not $licensePanelXaml.Contains('AutomationProperties.Name="License key"') -or
-    -not $roleAdjustXaml.Contains('AutomationProperties.Name="Horizontal cursor offset"') -or
+if (-not $roleAdjustXaml.Contains('AutomationProperties.Name="Horizontal cursor offset"') -or
     -not $roleAdjustXaml.Contains('AutomationProperties.Name="Vertical cursor offset"')) {
-    throw "License or cursor-position inputs are missing accessibility names."
+    throw "Cursor-position inputs are missing accessibility names."
 }
 
 $appSource = Get-Content -LiteralPath (Join-Path $PSScriptRoot "rattlepop\App.xaml.cs") -Raw
@@ -133,10 +131,6 @@ if (-not $installerScript.Contains('Call WaitForAppFileUnlock') -or
     -not $installerScript.Contains('FileOpen $1 "$INSTDIR\rattlepop.exe" a')) {
     throw "Installer does not wait for the running executable to unlock."
 }
-if ($installerScript -notmatch '\$0 != 0' -or
-    $installerScript -notmatch 'License deactivation failed with exit code \$0') {
-    throw "Installer does not report every nonzero license-deactivation exit code."
-}
 if (-not $installerScript.Contains('!define MUI_FINISHPAGE_RUN_PARAMETERS "--show-settings"') -or
     -not $installerScript.Contains('WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "rattlepop" "$\"$INSTDIR\rattlepop.exe$\" --autostart"')) {
     throw "Installer launch arguments do not distinguish setup from Windows sign-in."
@@ -168,4 +162,4 @@ finally {
     }
 }
 
-Write-Host "Smoke test passed: licensing, verified updater, laser lifecycle, cursor refresh, and upgrade handoff."
+Write-Host "Smoke test passed: verified updater, laser lifecycle, cursor refresh, and upgrade handoff."

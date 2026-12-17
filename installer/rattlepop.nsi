@@ -44,7 +44,7 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (c) 2026 ${APP_PUBLISHER}
 !define MUI_FINISHPAGE_RUN_TEXT "Start rattlepop"
 
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipPageOnUpgrade
-!insertmacro MUI_PAGE_LICENSE "..\LICENSE.txt"
+!insertmacro MUI_PAGE_LICENSE "..\LICENSE"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipPageOnUpgrade
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
@@ -174,7 +174,7 @@ Section "rattlepop (required)" SEC_APP
   File "..\rattlepop\bin\Release\rattlepop.exe"
   File "..\rattlepop\bin\Release\rattlepop.exe.config"
   File "..\rattlepop\bin\Release\Gma.System.MouseKeyHook.dll"
-  File "..\LICENSE.txt"
+  File /oname=LICENSE.txt "..\LICENSE"
   File "..\THIRD-PARTY-NOTICES.txt"
 
   RMDir /r "$INSTDIR\Resources\CursorCollections"
@@ -209,13 +209,6 @@ SectionEnd
 Section "Uninstall"
   IfFileExists "$INSTDIR\rattlepop.exe" 0 uninstall_app_closed
   ExecWait '"$INSTDIR\rattlepop.exe" --shutdown'
-  ClearErrors
-  ExecWait '"$INSTDIR\rattlepop.exe" --deactivate-and-exit' $0
-  ${If} ${Errors}
-    DetailPrint "License deactivation could not be started; local activation was retained."
-  ${ElseIf} $0 != 0
-    DetailPrint "License deactivation failed with exit code $0; local activation was retained."
-  ${EndIf}
 
 uninstall_app_closed:
   Delete "$SMPROGRAMS\rattlepop.lnk"

@@ -86,7 +86,7 @@ try {
     $originalExe = Join-Path $env:LOCALAPPDATA 'Programs\rattlepop\rattlepop.exe'
     $originalHash = if(Test-Path $originalExe){(Get-FileHash $originalExe).Hash}else{$null}
     foreach ($path in @("$env:APPDATA\rattlepop", "$env:LOCALAPPDATA\rattlepop", (Join-Path ([Environment]::GetFolderPath('Programs')) 'rattlepop.lnk'), (Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'rattlepop.lnk'))) { Backup-Path $path }
-    foreach ($key in @('HKCU\Software\rattlepop\License','HKCU\Software\Jamir-boop\rattlepop','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\083d395670c91532')) { Backup-Registry $key }
+    foreach ($key in @('HKCU\Software\Jamir-boop\rattlepop','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{B26D41E8-024D-42A1-8387-E6FDD9F27A8D}','HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\083d395670c91532')) { Backup-Registry $key }
     $runKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Run',$true)
     if ($runKey -and $runKey.GetValueNames() -contains 'rattlepop') { $journal.RunValue=@{Value=$runKey.GetValue('rattlepop',$null,[Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames);Kind=[string]$runKey.GetValueKind('rattlepop')} }
     $journal.RunSnapshotTaken=$true; Save-Journal

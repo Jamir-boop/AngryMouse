@@ -4,7 +4,7 @@
   <img src="rattlepop/Resources/IconPng.png" alt="rattlepop icon" width="100" height="100">
 </p>
 
-rattlepop is a Windows utility that makes the pointer grow when you shake the mouse, similar to macOS “shake to locate”.
+rattlepop is a free, open-source Windows utility that makes the pointer grow when you shake the mouse, similar to macOS “shake to locate”.
 
 ## Features
 
@@ -57,7 +57,7 @@ The Release executable is written to `rattlepop\bin\Release\rattlepop.exe`; the 
 
 Run `python3 tools/test-windows.py` with an existing Windows SSH destination as its argument. The Windows account must have administrator access for first-time tool installation and an active, unlocked desktop for input tests.
 
-The runner transfers the current working-tree files to a separate test directory, installs missing build tools, builds Debug and Release, and runs the Windows regression and smoke tests. It also tests silent installation, upgrade from 3.4.4, settings and cursor-data retention, and uninstall. No live license activation is used.
+The runner transfers the current working-tree files to a separate test directory, installs missing build tools, builds Debug and Release, and runs the Windows regression and smoke tests. It also tests silent installation, upgrade from 3.4.4, settings and cursor-data retention, and uninstall.
 
 Tests run through an interactive scheduled task. The runner closes a running rattlepop instance, preserves its data, registry entries, and shortcuts, then restores them and restarts it if necessary. A named mutex prevents overlapping runs. A state journal permits recovery after an interrupted run. Dedicate the desktop to the tests while they run; input is restricted to test-owned windows.
 

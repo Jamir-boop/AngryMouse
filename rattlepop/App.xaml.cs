@@ -3,7 +3,6 @@ using rattlepop.Screen;
 using rattlepop.Util;
 using rattlepop.Startup;
 using rattlepop.Cursors;
-using rattlepop.Licensing;
 using Gma.System.MouseKeyHook;
 using Microsoft.Win32;
 using System;
@@ -69,23 +68,13 @@ namespace rattlepop
 
         private ToolStripMenuItem _updateMenuItem;
 
-        private ToolStripMenuItem _licenseMenuItem;
-
         private ToolStripMenuItem _startupMenuItem;
 
         private ToolStripMenuItem _laserPointerMenuItem;
 
         private UpdateInfo _availableUpdate;
 
-        private bool _updateDownloadActive;
-
         private UpdateWindow _updateWindow;
-
-        private DispatcherTimer _licenseClockTimer;
-
-        private bool _licenseRefreshActive;
-
-        private DateTime _lastLicensePromptUtc = DateTime.MinValue;
 
         /// <summary>
         /// The thing that detects shakes.
@@ -147,7 +136,6 @@ namespace rattlepop
             var autostartLaunch = HasFlag(e.Args, "--autostart");
             var showSettingsLaunch = HasFlag(e.Args, "--show-settings");
             var shutdownLaunch = HasFlag(e.Args, "--shutdown");
-            var deactivateLaunch = HasFlag(e.Args, "--deactivate-and-exit");
             CreateSingleInstanceSignalEvents();
             if (!TryAcquireSingleInstance())
             {
@@ -155,11 +143,6 @@ namespace rattlepop
                 {
                     SignalExistingInstance(SingleInstanceShutdownEventName);
                     WaitForExistingInstanceToExit();
-                }
-                else if (deactivateLaunch)
-                {
-                    Shutdown(2);
-                    return;
                 }
                 else if (showSettingsLaunch || !autostartLaunch)
                 {
@@ -175,23 +158,6 @@ namespace rattlepop
                 StopSingleInstanceSignalListener();
                 ReleaseSingleInstance();
                 Shutdown(0);
-                return;
-            }
-
-            if (deactivateLaunch)
-            {
-                if (!LicenseState.HasLocalState)
-                {
-                    ReleaseSingleInstance();
-                    Shutdown(0);
-                    return;
-                }
-
-                LicenseState.Initialize();
-                var result = LicenseState.DeactivateAsync().GetAwaiter().GetResult();
-                LicenseState.Shutdown();
-                ReleaseSingleInstance();
-                Shutdown(LicenseState.GetDeactivationExitCode(result));
                 return;
             }
 
@@ -213,9 +179,6 @@ namespace rattlepop
             LaserTrailState.RunDebugSelfCheck();
             RunLaserPointerUiSelfCheck();
             DebugLog.RunDebugSelfCheck();
-            LicenseService.RunDebugSelfCheck();
-            LicenseState.RunDebugSelfCheck();
-            LicenseState.Initialize();
             AppTheme.Initialize();
 
             _debug = HasFlag(e.Args, "-d", "--debug");
@@ -232,12 +195,6 @@ namespace rattlepop
             };
 
             CreateContextMenu();
-            LicenseState.Changed += LicenseStateOnChanged;
-            _licenseClockTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
-            _licenseClockTimer.Tick += LicenseClockTimerOnTick;
-            _licenseClockTimer.Start();
-            UpdateLicenseUi();
-            RefreshLicenseInBackground();
             ShellUiDetector.ShellUiActiveChanged += OnShellUiActiveChanged;
             ShellUiDetector.Start();
             rattlepop.Properties.Settings.Default.PropertyChanged += SettingsOnPropertyChanged;
@@ -297,14 +254,6 @@ namespace rattlepop
             CloseLaserOverlayWindows();
             _laserTrailState?.Dispose();
             _laserTrailState = null;
-            if (_licenseClockTimer != null)
-            {
-                _licenseClockTimer.Stop();
-                _licenseClockTimer.Tick -= LicenseClockTimerOnTick;
-                _licenseClockTimer = null;
-            }
-            LicenseState.Changed -= LicenseStateOnChanged;
-            LicenseState.Shutdown();
             ShellUiDetector.ShellUiActiveChanged -= OnShellUiActiveChanged;
             ShellUiDetector.Stop();
             RestoreAllSystemCursors();
@@ -666,9 +615,6 @@ namespace rattlepop
             _laserPointerMenuItem = new ToolStripMenuItem("Laser pointer");
             _laserPointerMenuItem.Click += (s, e) => SetLaserPointerActive(!_laserPointerActive);
             menu.Items.Add(_laserPointerMenuItem);
-            _licenseMenuItem = new ToolStripMenuItem();
-            _licenseMenuItem.Click += (s, e) => OpenLicenseSettings();
-            menu.Items.Add(_licenseMenuItem);
             menu.Items.Add("About").Click += (s, e) => OpenSettingsWindow(SettingsSection.About);
             _updateMenuItem = new ToolStripMenuItem("Check for updates...");
             _updateMenuItem.Click += async (s, e) =>
@@ -793,9 +739,9 @@ namespace rattlepop
         [System.Diagnostics.Conditional("DEBUG")]
         private static void RunLaserPointerUiSelfCheck()
         {
-            var inactiveText = BuildNotifyIconText("rattlepop", "Licensed", false);
-            var activeText = BuildNotifyIconText("rattlepop", "Licensed", true);
-            var longActiveText = BuildNotifyIconText(new string('x', 80), new string('y', 80), true);
+            var inactiveText = BuildNotifyIconText("rattlepop", false);
+            var activeText = BuildNotifyIconText("rattlepop", true);
+            var longActiveText = BuildNotifyIconText(new string('x', 80), true);
             if (inactiveText.IndexOf("Laser on", StringComparison.Ordinal) >= 0 ||
                 activeText.IndexOf("Laser on", StringComparison.Ordinal) < 0 ||
                 longActiveText.Length > 63 ||
@@ -893,7 +839,7 @@ namespace rattlepop
                    nowUtc - lastCheck.ToUniversalTime() >= TimeSpan.FromHours(24);
         }
 
-        private async void OpenUpdatePrompt(UpdateInfo update)
+        private void OpenUpdatePrompt(UpdateInfo update)
         {
             if (_updateWindow != null)
             {
@@ -906,37 +852,8 @@ namespace rattlepop
                 return;
             }
 
-            if (_updateDownloadActive)
-            {
-                return;
-            }
-
-            _updateDownloadActive = true;
-            if (_updateMenuItem != null)
-            {
-                _updateMenuItem.Enabled = false;
-            }
-
             try
             {
-                var entitlement = await LicenseState.ValidateForUpdateAsync();
-                // A Licensed user keeps update access through a server outage; only a definitive Invalid answer blocks it.
-                if (!entitlement.IsSuccess &&
-                    (entitlement.Status == LicenseOperationStatus.Invalid || !LicenseState.IsLicensed))
-                {
-                    if (!LicenseState.IsLicensed)
-                    {
-                        OpenLicenseSettings();
-                    }
-
-                    _notifyIcon?.ShowBalloonTip(
-                        4000,
-                        "Update download unavailable",
-                        entitlement.Message,
-                        ToolTipIcon.Warning);
-                    return;
-                }
-
                 _updateWindow = new UpdateWindow(update);
                 _updateWindow.Closed += (sender, args) => _updateWindow = null;
                 _updateWindow.Show();
@@ -950,14 +867,6 @@ namespace rattlepop
                     "Could not prepare the update",
                     "Check your connection and try again.",
                     ToolTipIcon.Warning);
-            }
-            finally
-            {
-                _updateDownloadActive = false;
-                if (_updateMenuItem != null)
-                {
-                    _updateMenuItem.Enabled = true;
-                }
             }
         }
 
@@ -1001,12 +910,6 @@ namespace rattlepop
             _settingsWindow.Activate();
         }
 
-        private void OpenLicenseSettings()
-        {
-            OpenSettingsWindow(SettingsSection.License);
-            _settingsWindow?.SelectLicenseTab();
-        }
-
         internal void OpenDiagnosticsWindow()
         {
             if (_debugInfoWindow != null)
@@ -1040,97 +943,6 @@ namespace rattlepop
             }
         }
 
-        private void LicenseClockTimerOnTick(object sender, EventArgs e)
-        {
-            LicenseState.ObserveClock();
-            RefreshLicenseInBackground();
-        }
-
-        private void LicenseStateOnChanged(object sender, EventArgs e)
-        {
-            if (!Dispatcher.CheckAccess())
-            {
-                Dispatcher.BeginInvoke(new Action(() => LicenseStateOnChanged(sender, e)));
-                return;
-            }
-
-            if (LicenseState.IsActivationDenied(true))
-            {
-                _detector?.CancelActivation("license required");
-                SetLaserPointerActive(false);
-            }
-
-            UpdateLicenseUi();
-        }
-
-        private void UpdateLicenseUi()
-        {
-            if (_licenseMenuItem != null)
-            {
-                _licenseMenuItem.Text = LicenseState.StatusText;
-            }
-
-            if (_notifyIcon != null)
-            {
-                UpdateNotifyIconText();
-            }
-
-            if (LicenseState.Status == LicenseStatus.Expired &&
-                !LicenseState.HasActivatedLicense &&
-                !LicenseState.TrialExpiryNotified)
-            {
-                _notifyIcon?.ShowBalloonTip(
-                    5000,
-                    "Your rattlepop trial has ended",
-                    "Activate a license to keep using cursor activation.",
-                    ToolTipIcon.Info);
-                LicenseState.MarkTrialExpiryNotified();
-            }
-        }
-
-        private async void RefreshLicenseInBackground()
-        {
-            if (_licenseRefreshActive)
-            {
-                return;
-            }
-
-            _licenseRefreshActive = true;
-            try
-            {
-                var result = await LicenseState.RefreshLicenseAsync(false);
-                if (result.Status == LicenseOperationStatus.Unavailable &&
-                    result.Message.StartsWith("Connect to the internet", StringComparison.Ordinal))
-                {
-                    _notifyIcon?.ShowBalloonTip(
-                        5000,
-                        "License refresh needed",
-                        result.Message,
-                        ToolTipIcon.Warning);
-                }
-            }
-            catch (Exception ex)
-            {
-                DebugLog.WriteException("Background license refresh failed", ex);
-            }
-            finally
-            {
-                _licenseRefreshActive = false;
-            }
-        }
-
-        private void ShowLicensePrompt()
-        {
-            var now = DateTime.UtcNow;
-            if (now - _lastLicensePromptUtc < TimeSpan.FromSeconds(5))
-            {
-                return;
-            }
-
-            _lastLicensePromptUtc = now;
-            OpenLicenseSettings();
-        }
-
         internal void SetHotkeyRecording(bool active)
         {
             _detector?.SetRecordingActive(active);
@@ -1141,13 +953,6 @@ namespace rattlepop
             if (!Dispatcher.CheckAccess())
             {
                 Dispatcher.BeginInvoke(new Action(() => SetLaserPointerActive(active)));
-                return;
-            }
-
-            if (active && LicenseState.IsActivationDenied(true))
-            {
-                ClearLaserPointerState();
-                ShowLicensePrompt();
                 return;
             }
 
@@ -1212,13 +1017,11 @@ namespace rattlepop
 
             _notifyIcon.Text = BuildNotifyIconText(
                 DisplayNameWithVersion,
-                LicenseState.StatusText,
                 _laserPointerActive);
         }
 
-        private static string BuildNotifyIconText(string displayName, string licenseStatus, bool laserActive)
+        private static string BuildNotifyIconText(string text, bool laserActive)
         {
-            var text = displayName + " — " + licenseStatus;
             if (!laserActive)
             {
                 return text.Length > 63 ? text.Substring(0, 63) : text;
@@ -1315,13 +1118,6 @@ namespace rattlepop
             if (!Current.Dispatcher.CheckAccess())
             {
                 Current.Dispatcher.BeginInvoke(new Action(() => OnMouseShake(sender, e)));
-                return;
-            }
-
-            if (LicenseState.IsActivationDenied(e.IsShaking))
-            {
-                _detector?.CancelActivation("license required");
-                ShowLicensePrompt();
                 return;
             }
 

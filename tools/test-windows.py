@@ -32,7 +32,7 @@ def main():
     local.mkdir(parents=True)
     print('Windows run:', remote, flush=True)
     tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
-    include = [p for p in tracked if p and (p.startswith(('rattlepop/', 'installer/', 'website/public-site/fonts/')) or p in ('rattlepop.sln', 'build.ps1', 'smoke-test.ps1', 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt', 'AGENTS.md') or p == 'website/public-site/download/rattlepop-setup-3.4.4.exe')]
+    include = [p for p in tracked if p and (p.startswith(('rattlepop/', 'installer/', 'website/public-site/fonts/')) or p in ('rattlepop.sln', 'build.ps1', 'smoke-test.ps1', 'LICENSE', 'THIRD-PARTY-NOTICES.txt', 'AGENTS.md') or p == 'website/public-site/download/rattlepop-setup-3.4.4.exe')]
     include += [str(p.relative_to(ROOT)) for p in (ROOT / 'tools' / 'windows-tests').glob('*') if p.is_file()]
     with tempfile.TemporaryDirectory(prefix='rattlepop-windows-') as temp:
         archive = Path(temp) / 'source.zip'

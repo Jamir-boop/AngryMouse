@@ -70,12 +70,6 @@
                             <TextBlock Text="Triggers" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton x:Name="LicenseNavigationButton" GroupName="SettingsNavigation" Style="{StaticResource RailNavigationStyle}" Tag="License" Checked="NavigationButton_OnChecked">
-                        <StackPanel Orientation="Horizontal">
-                            <Path Width="18" Height="18" Margin="0,0,12,0" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.5" Data="M7,11 L2,16 L5,19 L10,14 M8,10 A5,5 0 1 1 18,10 A5,5 0 1 1 8,10 M13,8 L13,12 M11,10 L15,10" />
-                            <TextBlock Text="License" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
-                        </StackPanel>
-                    </RadioButton>
                     <RadioButton x:Name="AdvancedNavigationButton" GroupName="SettingsNavigation" Style="{StaticResource RailNavigationStyle}" Tag="Advanced" Checked="NavigationButton_OnChecked">
                         <StackPanel Orientation="Horizontal">
                             <Path Width="18" Height="18" Margin="0,0,12,0" Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.5" Data="M9,1 V4 M9,14 V17 M1,9 H4 M14,9 H17 M3.3,3.3 L5.4,5.4 M12.6,12.6 L14.7,14.7 M14.7,3.3 L12.6,5.4 M5.4,12.6 L3.3,14.7 M6,9 A3,3 0 1 1 12,9 A3,3 0 1 1 6,9" />
@@ -105,7 +99,7 @@
             <Grid Margin="20,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Ellipse Width="16" Height="16" Stroke="White" StrokeThickness="1" Margin="0,0,8,0" />
-                    <TextBlock x:Name="StatusReadyTextBlock" Text="Ready" Foreground="White" VerticalAlignment="Center" />
+                    <TextBlock Text="Ready" Foreground="White" VerticalAlignment="Center" />
                 </StackPanel>
                 <TextBlock x:Name="StatusSummaryTextBlock" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="White" />
             </Grid>
@@ -129,7 +123,6 @@
                                         <RowDefinition Height="56" />
                                         <RowDefinition Height="56" />
                                         <RowDefinition Height="56" />
-                                        <RowDefinition Height="56" />
                                     </Grid.RowDefinitions>
                                     <TextBlock Grid.Row="0" Text="Cursor collection" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" VerticalAlignment="Center" />
                                     <TextBlock x:Name="OverviewCollectionTextBlock" Grid.Row="0" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -139,13 +132,9 @@
                                     <TextBlock x:Name="OverviewTriggersTextBlock" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" />
                                     <Button Grid.Row="1" Grid.Column="2" Content="Open Triggers" Tag="Triggers" Style="{StaticResource LinkButtonStyle}" Click="OverviewRouteButton_OnClick" />
                                     <Border Grid.Row="2" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
-                                    <TextBlock Grid.Row="2" Text="License" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="OverviewLicenseTextBlock" Grid.Row="2" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    <Button Grid.Row="2" Grid.Column="2" Content="Open License" Tag="License" Style="{StaticResource LinkButtonStyle}" Click="OverviewRouteButton_OnClick" />
-                                    <Border Grid.Row="3" Grid.ColumnSpan="3" BorderBrush="{DynamicResource Theme.BorderBrush}" BorderThickness="0,1,0,0" />
-                                    <TextBlock Grid.Row="3" Text="Windows startup" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="OverviewStartupTextBlock" Grid.Row="3" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                    <Button Grid.Row="3" Grid.Column="2" Content="Open Advanced" Tag="Advanced" Style="{StaticResource LinkButtonStyle}" Click="OverviewRouteButton_OnClick" />
+                                    <TextBlock Grid.Row="2" Text="Windows startup" Foreground="{DynamicResource Theme.SecondaryForegroundBrush}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="OverviewStartupTextBlock" Grid.Row="2" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Button Grid.Row="2" Grid.Column="2" Content="Open Advanced" Tag="Advanced" Style="{StaticResource LinkButtonStyle}" Click="OverviewRouteButton_OnClick" />
                                 </Grid>
                             </Border>
                             <Border Style="{StaticResource RulePanelStyle}" Margin="0,16,0,0">
@@ -387,14 +376,6 @@
                                     <TextBlock Text="Hold keeps the laser active while you hold the shortcut. Toggle switches it on or off. While active, Laser blocks mouse input from apps underneath. Left-drag to draw a fading red trail. Press Esc to turn the laser pointer off." Style="{StaticResource PageDescriptionStyle}" Margin="0,14,0,0" MaxWidth="700" HorizontalAlignment="Left" TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
-                        </StackPanel>
-                    </Grid>
-
-                    <Grid x:Name="LicensePage" Visibility="Collapsed">
-                        <StackPanel>
-                            <TextBlock Text="LICENSE" Style="{StaticResource DisplayHeadingStyle}" />
-                            <TextBlock Text="Activate and manage your rattlepop license." Style="{StaticResource PageDescriptionStyle}" Margin="0,3,0,20" />
-                            <Border Style="{StaticResource RulePanelStyle}"><local:LicensePanel x:Name="LicensePanelControl" /></Border>
                         </StackPanel>
                     </Grid>
 

@@ -3,9 +3,7 @@ param(
     [ValidateSet("Debug", "Release")]
     [string]$Configuration = "Release",
 
-    [switch]$SkipInstaller,
-
-    [switch]$AllowUnconfiguredLicensing
+    [switch]$SkipInstaller
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,18 +34,6 @@ if ($SkipInstaller) {
 
 if ($Configuration -ne "Release") {
     throw "The installer can only be built from the Release configuration."
-}
-
-$licenseServicePath = Join-Path $PSScriptRoot "rattlepop\Licensing\LicenseService.cs"
-$licenseSource = Get-Content -LiteralPath $licenseServicePath -Raw
-$licensingConfigured = $licenseSource -match 'private\s+const\s+string\s+BaseUrl\s*=\s*"https://[^"\s]+"\s*;'
-
-if (-not $licensingConfigured) {
-    if (-not $AllowUnconfiguredLicensing) {
-        throw "Release installer blocked: configure a non-empty HTTPS license server BaseUrl first. Use -AllowUnconfiguredLicensing only for local installer testing."
-    }
-
-    Write-Warning "Building a local test installer with unconfigured licensing. Do not publish this build."
 }
 
 $executable = Join-Path $PSScriptRoot "rattlepop\bin\Release\rattlepop.exe"

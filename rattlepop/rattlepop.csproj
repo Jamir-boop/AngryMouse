@@ -90,11 +90,6 @@
     <Compile Include="DebugInfoWindow.xaml.cs">
       <DependentUpon>DebugInfoWindow.xaml</DependentUpon>
     </Compile>
-    <Compile Include="Licensing\LicenseService.cs" />
-    <Compile Include="Licensing\LicenseState.cs" />
-    <Compile Include="LicensePanel.xaml.cs">
-      <DependentUpon>LicensePanel.xaml</DependentUpon>
-    </Compile>
     <Compile Include="LaserOverlayWindow.cs" />
     <Compile Include="Mouse\StaticHook.cs" />
     <Compile Include="Screen\ScreenInfo.cs" />
@@ -132,10 +127,6 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="OverlayWindow.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-    <Page Include="LicensePanel.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>
@@ -210,7 +201,7 @@
     <Content Include="Resources\CursorCollections\**\*.txt">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="..\LICENSE.txt">
+    <Content Include="..\LICENSE">
       <Link>LICENSE.txt</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>

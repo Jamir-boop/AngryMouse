@@ -117,11 +117,11 @@ Panels stay square. Controls use restrained 3px corners. Pills are limited to th
 - While a role cell is hovered, use that role's native pointer inside the cell without changing or saving the Windows cursor scheme.
 - Keep keyboard focus visible and controls at least 36px high where layout permits.
 - End live cursor preview on pointer leave, page change, or window close.
-- Keep Activation language on the License page only; use Triggers for Shake, Hotkey, and Double Ctrl.
+- Use Triggers for Shake, Hotkey, and Double Ctrl.
 
 ### Don't:
 
 - Do not add a UI framework or icon-font dependency.
 - Do not create same-size card walls or nested cards.
-- Do not change cursor rendering, trigger detection, hotspot math, or license behavior for visual work.
+- Do not change cursor rendering, trigger detection, or hotspot math for visual work.
 - Do not rasterize text or controls from approved mockups.

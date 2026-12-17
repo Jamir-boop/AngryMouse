@@ -1,5 +1,4 @@
 using rattlepop.Cursors;
-using rattlepop.Licensing;
 using rattlepop.Startup;
 using rattlepop.Util;
 using Microsoft.Win32;
@@ -25,7 +24,6 @@ namespace rattlepop
         Overview,
         Cursor,
         Triggers,
-        License,
         Advanced,
         About
     }
@@ -45,7 +43,6 @@ namespace rattlepop
         private bool _needsPrewarmRestart;
         private bool _settingsSaveErrorShown;
         private bool _syncingCollectionSelector;
-        private bool _licenseStateSubscribed;
         private bool _cursorSectionInitialized;
         private bool _needsSettingsSave;
         private bool _closed;
@@ -66,7 +63,6 @@ namespace rattlepop
             Title = App.DisplayNameWithVersion;
             VersionTextBlock.Text = App.DisplayNameWithVersion;
             OverviewNavigationButton.IsChecked = true;
-            LicensePanelControl.ActivationCelebrationChanged += LicensePanelControl_OnActivationCelebrationChanged;
             _debounceTimer = new DispatcherTimer
             {
                 Interval = TimeSpan.FromMilliseconds(100)
@@ -99,11 +95,6 @@ namespace rattlepop
             LoadSettingsToControls();
             _loading = false;
             SubscribeLaserPointerState();
-            if (!_licenseStateSubscribed)
-            {
-                LicenseState.Changed += LicenseStateOnChanged;
-                _licenseStateSubscribed = true;
-            }
         }
 
         private void LoadSettingsToControls()
@@ -344,8 +335,6 @@ namespace rattlepop
                     return CursorNavigationButton;
                 case SettingsSection.Triggers:
                     return TriggersNavigationButton;
-                case SettingsSection.License:
-                    return LicenseNavigationButton;
                 case SettingsSection.Advanced:
                     return AdvancedNavigationButton;
                 case SettingsSection.About:
@@ -377,18 +366,12 @@ namespace rattlepop
             OverviewPage.Visibility = section == SettingsSection.Overview ? Visibility.Visible : Visibility.Collapsed;
             CursorPage.Visibility = section == SettingsSection.Cursor ? Visibility.Visible : Visibility.Collapsed;
             TriggersPage.Visibility = section == SettingsSection.Triggers ? Visibility.Visible : Visibility.Collapsed;
-            LicensePage.Visibility = section == SettingsSection.License ? Visibility.Visible : Visibility.Collapsed;
             AdvancedPage.Visibility = section == SettingsSection.Advanced ? Visibility.Visible : Visibility.Collapsed;
             AboutPage.Visibility = section == SettingsSection.About ? Visibility.Visible : Visibility.Collapsed;
 
             if (section != SettingsSection.Cursor)
             {
                 (Application.Current as App)?.EndCursorRolePreview();
-            }
-
-            if (section == SettingsSection.License)
-            {
-                LicensePanelControl.FocusLicenseKey();
             }
 
             if (section == SettingsSection.About)
@@ -956,18 +939,6 @@ namespace rattlepop
             (Application.Current as App)?.EndCursorRolePreview();
         }
 
-        private void LicenseStateOnChanged(object sender, EventArgs e)
-        {
-            if (Dispatcher.CheckAccess())
-            {
-                UpdateShellSummary();
-            }
-            else
-            {
-                Dispatcher.BeginInvoke(new Action(UpdateShellSummary));
-            }
-        }
-
         private void UpdateShellSummary()
         {
             if (!IsLoaded && !_loading)
@@ -977,26 +948,11 @@ namespace rattlepop
 
             var collection = GetCollectionDisplayName(Properties.Settings.Default.CursorCollectionName);
             var triggers = GetEnabledTriggerSummary();
-            if (LicensePanelControl.IsActivationCelebrationVisible)
-            {
-                StatusReadyTextBlock.Text = "License signal confirmed";
-                StatusSummaryTextBlock.Text = "Licensed  ·  " + LicenseState.StatusText;
-            }
-            else
-            {
-                StatusReadyTextBlock.Text = "Ready";
-                StatusSummaryTextBlock.Text = collection + "  ·  " + triggers;
-            }
+            StatusSummaryTextBlock.Text = collection + "  ·  " + triggers;
             OverviewCollectionTextBlock.Text = collection;
             OverviewTriggersTextBlock.Text = triggers;
-            OverviewLicenseTextBlock.Text = LicenseState.StatusText;
             OverviewStartupTextBlock.Text = RunOnStartup.isRunOnStartup() ? "Enabled" : "Disabled";
             CurrentCollectionNameTextBlock.Text = collection;
-        }
-
-        private void LicensePanelControl_OnActivationCelebrationChanged(object sender, EventArgs e)
-        {
-            UpdateShellSummary();
         }
 
         private string GetEnabledTriggerSummary()
@@ -1166,12 +1122,6 @@ namespace rattlepop
             SaveSettings();
         }
 
-        internal void SelectLicenseTab()
-        {
-            SelectSection(SettingsSection.License);
-            LicensePanelControl.FocusLicenseKey();
-        }
-
         private void ResetDefaultsButton_OnClick(object sender, RoutedEventArgs e)
         {
             var result = MessageBox.Show(
@@ -1221,11 +1171,6 @@ namespace rattlepop
 
             (Application.Current as App)?.EndCursorRolePreview();
             UnsubscribeLaserPointerState();
-            if (_licenseStateSubscribed)
-            {
-                LicenseState.Changed -= LicenseStateOnChanged;
-                _licenseStateSubscribed = false;
-            }
         }
 
         private void CursorRolePreview_OnMouseEnter(object sender, Input.MouseEventArgs e)
